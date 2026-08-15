@@ -1,4 +1,4 @@
-function Animal(param0, param1, param2) {
+function Animal(param1, param2) {
     // ──────────────── Block 0 ──────────────── 
     // CODE → <LoadParam>: <Reg8: 2, UInt8: 0>
     // USED → r2 = this;
@@ -15,7 +15,7 @@ function Animal(param0, param1, param2) {
     // CODE → <LoadConstUndefined>: <Reg8: 0>
     // USED → r0 = undefined;
     // CODE → <Call3>: <Reg8: 1, Reg8: 3, Reg8: 0, Reg8: 2, Reg8: 1>
-    r1 = getEnvironment(1)[3].default.call(undefined, this, getEnvironment(0)[0])
+    r1 = getEnvironment(1)[3].default.call(undefined, r2, r1)
     // CODE → <GetGlobalObject>: <Reg8: 1>
     // USED → r1 = globalThis;
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 2, string_id: 99>  # String: 'console' (Identifier)
@@ -25,7 +25,7 @@ function Animal(param0, param1, param2) {
     // CODE → <LoadConstString>: <Reg8: 1, string_id: 2494>  # String: '__BC:Classes/ClassTests/Animal/constructor' (String)
     // USED → r1 = "__BC:Classes/ClassTests/Animal/constructor";
     // CODE → <Call2>: <Reg8: 1, Reg8: 3, Reg8: 4, Reg8: 1>
-    r1 = globalThis.console.log("__BC:Classes/ClassTests/Animal/constructor")
+    console.log("__BC:Classes/ClassTests/Animal/constructor")
     // CODE → <LoadParam>: <Reg8: 1, UInt8: 1>
     // USED → r1 = param1;
     // CODE → <PutById>: <Reg8: 2, Reg8: 1, UInt8: 1, string_id: 176>  # String: 'name' (Identifier)

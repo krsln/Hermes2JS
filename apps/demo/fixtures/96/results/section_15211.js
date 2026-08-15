@@ -1,4 +1,4 @@
-function get(param0) {
+function get() {
     // ──────────────── Block 0 ──────────────── 
     // CODE → <GetGlobalObject>: <Reg8: 0>
     // USED → r0 = globalThis;
@@ -9,7 +9,7 @@ function get(param0) {
     // CODE → <LoadConstString>: <Reg8: 0, string_id: 342>  # String: '__BC:Classes/PrivateStaticTests/Counter/get-value' (String)
     // USED → r0 = "__BC:Classes/PrivateStaticTests/Counter/get-value";
     // CODE → <Call2>: <Reg8: 0, Reg8: 1, Reg8: 2, Reg8: 0>
-    r0 = globalThis.console.log("__BC:Classes/PrivateStaticTests/Counter/get-value")
+    console.log("__BC:Classes/PrivateStaticTests/Counter/get-value")
     // CODE → <GetEnvironment>: <Reg8: 0, UInt8: 1>
     // USED → r0 = getEnvironment(1);
     // CODE → <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 4>
@@ -23,11 +23,11 @@ function get(param0) {
     // CODE → <LoadParam>: <Reg8: 1, UInt8: 0>
     // USED → r1 = this;
     // CODE → <Call3>: <Reg8: 1, Reg8: 4, Reg8: 2, Reg8: 1, Reg8: 3>
-    // USED → r1 = getEnvironment(1)[4].default.call(undefined, this, getEnvironment(1)[5]);
+    // USED → r1 = getEnvironment(1)[4].default.call(undefined, r1, r3);
     // CODE → <LoadFromEnvironment>: <Reg8: 0, Reg8: 0, UInt8: 5>
     // USED → r0 = getEnvironment(1)[5];
     // CODE → <GetByVal>: <Reg8: 0, Reg8: 1, Reg8: 0>
-    // USED → r0 = getEnvironment(1)[4].default.call(undefined, this, getEnvironment(1)[5])[getEnvironment(1)[5]];
+    // USED → r0 = getEnvironment(1)[4].default.call(undefined, r1, r3)[getEnvironment(1)[5]];
     // CODE → <Ret>: <Reg8: 0>
-    return getEnvironment(1)[4].default.call(undefined, this, getEnvironment(1)[5])[getEnvironment(1)[5]];
+    return getEnvironment(1)[4].default.call(undefined, r1, r3)[getEnvironment(1)[5]];
 }

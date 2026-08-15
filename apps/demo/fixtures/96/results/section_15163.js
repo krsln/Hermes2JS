@@ -1,4 +1,4 @@
-function function_15163(param0, param1, param2, param3, param4, param5, param6, param7) {
+function function_15163(param1, param2, param3, param4, param5, param6, param7) {
     // ──────────────── Block 0 ──────────────── 
     // CODE → <CreateEnvironment>: <Reg8: 0>
     // USED → r0 = createEnvironment();
@@ -27,11 +27,11 @@ function function_15163(param0, param1, param2, param3, param4, param5, param6, 
     // CODE → <LoadConstTrue>: <Reg8: 5>
     // USED → r5 = true;
     // CODE → <PutNewOwnByIdShort>: <Reg8: 6, Reg8: 5, string_id: 205>  # String: 'value' (Identifier)
-    // USED → r6 = { value: true };
+    r6.value = true
     // CODE → <LoadConstString>: <Reg8: 5, string_id: 48>  # String: '__esModule' (Identifier)
     // USED → r5 = "__esModule";
     // CODE → <Call4>: <Reg8: 5, Reg8: 7, Reg8: 8, Reg8: 1, Reg8: 5, Reg8: 6>
-    r5 = globalThis.Object.defineProperty(param6, "__esModule", { value: true })
+    r5 = globalThis.Object.defineProperty(r1, "__esModule", r6)
     // CODE → <PutById>: <Reg8: 1, Reg8: 4, UInt8: 1, string_id: 8828>  # String: 'simpleGeneratorTest' (Identifier)
     param6.simpleGeneratorTest = simpleGeneratorTest
     // CODE → <PutById>: <Reg8: 1, Reg8: 3, UInt8: 2, string_id: 8827>  # String: 'generatorWithLoopTest' (Identifier)
@@ -39,9 +39,9 @@ function function_15163(param0, param1, param2, param3, param4, param5, param6, 
     // CODE → <PutById>: <Reg8: 1, Reg8: 2, UInt8: 3, string_id: 8821>  # String: 'generatorTryFinallyTest' (Identifier)
     param6.generatorTryFinallyTest = generatorTryFinallyTest
     // CODE → <CreateClosure>: <Reg8: 0, Reg8: 0, function_id: 15170>  # Function: [#15170 callGeneratorTests of 212 bytes]: 1 params @ offset 0x0026b07d
-    // USED → r0 = callGeneratorTests;
+    // USED → r0 = callGeneratorTests();
     // CODE → <PutById>: <Reg8: 1, Reg8: 0, UInt8: 4, string_id: 11199>  # String: 'callGeneratorTests' (Identifier)
-    param6.callGeneratorTests = callGeneratorTests
+    param6.callGeneratorTests = callGeneratorTests()
     // CODE → <LoadConstUndefined>: <Reg8: 0>
     // USED → r0 = undefined;
     // CODE → <Ret>: <Reg8: 0>

@@ -1,4 +1,4 @@
-function callRegExpTests(param0) {
+function callRegExpTests() {
     // ──────────────── Block 0 ──────────────── 
     // CODE → <GetGlobalObject>: <Reg8: 1>
     // USED → r1 = globalThis;
@@ -9,7 +9,7 @@ function callRegExpTests(param0) {
     // CODE → <LoadConstString>: <Reg8: 2, string_id: 5000>  # String: '__BC:Strings/RegExpTests/callRegExpTests/start' (String)
     // USED → r2 = "__BC:Strings/RegExpTests/callRegExpTests/start";
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("__BC:Strings/RegExpTests/callRegExpTests/start")
+    console.log("__BC:Strings/RegExpTests/callRegExpTests/start")
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -17,7 +17,7 @@ function callRegExpTests(param0) {
     // CODE → <LoadConstString>: <Reg8: 2, string_id: 4999>  # String: '__BC:Strings/RegExpTests/basicRegExpTest/start' (String)
     // USED → r2 = "__BC:Strings/RegExpTests/basicRegExpTest/start";
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("__BC:Strings/RegExpTests/basicRegExpTest/start")
+    console.log("__BC:Strings/RegExpTests/basicRegExpTest/start")
     // CODE → <CreateRegExp>: <Reg8: 5, string_id: 4696, string_id: 6457, UInt32: 155>  # String: '^\\d+$' (String)  # String: '' (Identifier)
     // USED → r5 = /^\\d+$/;
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
@@ -31,7 +31,7 @@ function callRegExpTests(param0) {
     // CODE → <Call2>: <Reg8: 2, Reg8: 2, Reg8: 5, Reg8: 6>
     // USED → r2 = /^\\d+$/.test("abc123");
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log(/^\\d+$/.test("abc123"))
+    console.log(r2)
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -41,9 +41,9 @@ function callRegExpTests(param0) {
     // CODE → <CreateRegExp>: <Reg8: 2, string_id: 6471, string_id: 6578, UInt32: 156>  # String: 'a' (Identifier)  # String: 'g' (Identifier)
     // USED → r2 = /a/g;
     // CODE → <Call2>: <Reg8: 2, Reg8: 5, Reg8: 6, Reg8: 2>
-    // USED → r2 = "abc123".match(/a/g);
+    // USED → r2 = "abc123".match(r2);
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("abc123".match(/a/g))
+    console.log(r2)
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -51,7 +51,7 @@ function callRegExpTests(param0) {
     // CODE → <LoadConstString>: <Reg8: 2, string_id: 4998>  # String: '__BC:Strings/RegExpTests/basicRegExpTest/end' (String)
     // USED → r2 = "__BC:Strings/RegExpTests/basicRegExpTest/end";
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("__BC:Strings/RegExpTests/basicRegExpTest/end")
+    console.log("__BC:Strings/RegExpTests/basicRegExpTest/end")
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -59,7 +59,7 @@ function callRegExpTests(param0) {
     // CODE → <LoadConstString>: <Reg8: 2, string_id: 5003>  # String: '__BC:Strings/RegExpTests/regExpFlagsTest/start' (String)
     // USED → r2 = "__BC:Strings/RegExpTests/regExpFlagsTest/start";
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("__BC:Strings/RegExpTests/regExpFlagsTest/start")
+    console.log("__BC:Strings/RegExpTests/regExpFlagsTest/start")
     // CODE → <CreateRegExp>: <Reg8: 7, string_id: 6140, string_id: 280, UInt32: 157>  # String: 'hello' (String)  # String: 'i' (String)
     // USED → r7 = /hello/i;
     // CODE → <CreateRegExp>: <Reg8: 5, string_id: 4706, string_id: 6516, UInt32: 158>  # String: '^line' (String)  # String: 'm' (Identifier)
@@ -75,7 +75,7 @@ function callRegExpTests(param0) {
     // CODE → <Call2>: <Reg8: 2, Reg8: 2, Reg8: 7, Reg8: 6>
     // USED → r2 = /hello/i.test("Hello\\nline two");
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log(/hello/i.test("Hello\\nline two"))
+    console.log(r2)
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -85,7 +85,7 @@ function callRegExpTests(param0) {
     // CODE → <Call2>: <Reg8: 2, Reg8: 2, Reg8: 5, Reg8: 6>
     // USED → r2 = /^line/m.test("Hello\\nline two");
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log(/^line/m.test("Hello\\nline two"))
+    console.log(r2)
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -95,9 +95,9 @@ function callRegExpTests(param0) {
     // CODE → <CreateRegExp>: <Reg8: 2, string_id: 1961, string_id: 2193, UInt32: 159>  # String: '\\w+' (String)  # String: 'gu' (String)
     // USED → r2 = /\\w+/gu;
     // CODE → <Call2>: <Reg8: 2, Reg8: 5, Reg8: 6, Reg8: 2>
-    // USED → r2 = "Hello\\nline two".match(/\\w+/gu);
+    // USED → r2 = "Hello\\nline two".match(r2);
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("Hello\\nline two".match(/\\w+/gu))
+    console.log(r2)
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -105,7 +105,7 @@ function callRegExpTests(param0) {
     // CODE → <LoadConstString>: <Reg8: 2, string_id: 5001>  # String: '__BC:Strings/RegExpTests/regExpFlagsTest/end' (String)
     // USED → r2 = "__BC:Strings/RegExpTests/regExpFlagsTest/end";
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("__BC:Strings/RegExpTests/regExpFlagsTest/end")
+    console.log("__BC:Strings/RegExpTests/regExpFlagsTest/end")
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -113,7 +113,7 @@ function callRegExpTests(param0) {
     // CODE → <LoadConstString>: <Reg8: 2, string_id: 5007>  # String: '__BC:Strings/RegExpTests/regExpSingleQuotePatternTest/start' (String)
     // USED → r2 = "__BC:Strings/RegExpTests/regExpSingleQuotePatternTest/start";
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("__BC:Strings/RegExpTests/regExpSingleQuotePatternTest/start")
+    console.log("__BC:Strings/RegExpTests/regExpSingleQuotePatternTest/start")
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -127,9 +127,9 @@ function callRegExpTests(param0) {
     // CODE → <CreateRegExp>: <Reg8: 2, string_id: 833, string_id: 6578, UInt32: 160>  # String: "'" (String)  # String: 'g' (Identifier)
     // USED → r2 = /'/g;
     // CODE → <Call3>: <Reg8: 2, Reg8: 6, Reg8: 7, Reg8: 2, Reg8: 5>
-    // USED → r2 = "it's a test - really".replace(/'/g, "\u2019");
+    // USED → r2 = "it's a test - really".replace(r2, "\u2019");
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("it's a test - really".replace(/'/g, "\u2019"))
+    console.log(r2)
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -141,9 +141,9 @@ function callRegExpTests(param0) {
     // CODE → <CreateRegExp>: <Reg8: 2, string_id: 2515, string_id: 6578, UInt32: 161>  # String: "['-]" (String)  # String: 'g' (Identifier)
     // USED → r2 = /['-]/g;
     // CODE → <Call3>: <Reg8: 2, Reg8: 6, Reg8: 7, Reg8: 2, Reg8: 5>
-    // USED → r2 = "it's a test - really".replace(/['-]/g, "_");
+    // USED → r2 = "it's a test - really".replace(r2, "_");
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("it's a test - really".replace(/['-]/g, "_"))
+    console.log(r2)
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -151,7 +151,7 @@ function callRegExpTests(param0) {
     // CODE → <LoadConstString>: <Reg8: 2, string_id: 5006>  # String: '__BC:Strings/RegExpTests/regExpSingleQuotePatternTest/end' (String)
     // USED → r2 = "__BC:Strings/RegExpTests/regExpSingleQuotePatternTest/end";
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("__BC:Strings/RegExpTests/regExpSingleQuotePatternTest/end")
+    console.log("__BC:Strings/RegExpTests/regExpSingleQuotePatternTest/end")
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -159,7 +159,7 @@ function callRegExpTests(param0) {
     // CODE → <LoadConstString>: <Reg8: 2, string_id: 5005>  # String: '__BC:Strings/RegExpTests/regExpGroupsAndReplaceTest/start' (String)
     // USED → r2 = "__BC:Strings/RegExpTests/regExpGroupsAndReplaceTest/start";
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("__BC:Strings/RegExpTests/regExpGroupsAndReplaceTest/start")
+    console.log("__BC:Strings/RegExpTests/regExpGroupsAndReplaceTest/start")
     // CODE → <CreateRegExp>: <Reg8: 5, string_id: 1955, string_id: 6457, UInt32: 162>  # String: '(\\d{4})-(\\d{2})-(\\d{2})' (String)  # String: '' (Identifier)
     // USED → r5 = /(\\d{4})-(\\d{2})-(\\d{2})/;
     // CODE → <LoadConstString>: <Reg8: 4, string_id: 2233>  # String: '2024-01-15' (String)
@@ -167,25 +167,25 @@ function callRegExpTests(param0) {
     // CODE → <GetByIdShort>: <Reg8: 2, Reg8: 4, UInt8: 3, string_id: 180>  # String: 'match' (Identifier)
     // USED → r2 = "2024-01-15".match;
     // CODE → <Call2>: <Reg8: 6, Reg8: 2, Reg8: 4, Reg8: 5>
-    // USED → r6 = "2024-01-15".match(/(\\d{4})-(\\d{2})-(\\d{2})/);
+    // USED → r6 = "2024-01-15".match(r5);
     // CODE → <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r3 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
     // USED → r2 = globalThis.console.log;
     // CODE → <Call2>: <Reg8: 2, Reg8: 2, Reg8: 3, Reg8: 6>
-    r2 = globalThis.console.log("2024-01-15".match(/(\\d{4})-(\\d{2})-(\\d{2})/))
+    console.log(r6)
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 4, string_id: 217>  # String: 'replace' (Identifier)
     // USED → r3 = "2024-01-15".replace;
     // CODE → <LoadConstString>: <Reg8: 2, string_id: 1684>  # String: '$3/$2/$1' (String)
     // USED → r2 = "$3/$2/$1";
     // CODE → <Call3>: <Reg8: 4, Reg8: 3, Reg8: 4, Reg8: 5, Reg8: 2>
-    // USED → r4 = "2024-01-15".replace(/(\\d{4})-(\\d{2})-(\\d{2})/, "$3/$2/$1");
+    // USED → r4 = "2024-01-15".replace(r5, "$3/$2/$1");
     // CODE → <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r3 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
     // USED → r2 = globalThis.console.log;
     // CODE → <Call2>: <Reg8: 2, Reg8: 2, Reg8: 3, Reg8: 4>
-    r2 = globalThis.console.log("2024-01-15".replace(/(\\d{4})-(\\d{2})-(\\d{2})/, "$3/$2/$1"))
+    console.log(r4)
     // CODE → <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -193,7 +193,7 @@ function callRegExpTests(param0) {
     // CODE → <LoadConstString>: <Reg8: 2, string_id: 5004>  # String: '__BC:Strings/RegExpTests/regExpGroupsAndReplaceTest/end' (String)
     // USED → r2 = "__BC:Strings/RegExpTests/regExpGroupsAndReplaceTest/end";
     // CODE → <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = globalThis.console.log("__BC:Strings/RegExpTests/regExpGroupsAndReplaceTest/end")
+    console.log("__BC:Strings/RegExpTests/regExpGroupsAndReplaceTest/end")
     // CODE → <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r3 = globalThis.console;
     // CODE → <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -201,7 +201,7 @@ function callRegExpTests(param0) {
     // CODE → <LoadConstString>: <Reg8: 1, string_id: 4119>  # String: '__BC:Strings/RegExpTests/callRegExpTests/end' (String)
     // USED → r1 = "__BC:Strings/RegExpTests/callRegExpTests/end";
     // CODE → <Call2>: <Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 1>
-    r1 = globalThis.console.log("__BC:Strings/RegExpTests/callRegExpTests/end")
+    console.log("__BC:Strings/RegExpTests/callRegExpTests/end")
     // CODE → <LoadConstUndefined>: <Reg8: 0>
     // USED → r0 = undefined;
     // CODE → <Ret>: <Reg8: 0>

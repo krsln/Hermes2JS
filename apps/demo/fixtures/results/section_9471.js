@@ -1,4 +1,4 @@
-function tryCatchFinallyEarlyReturnTest(param0) {
+function tryCatchFinallyEarlyReturnTest() {
     // ──────────────── Block 0 ──────────────── 
     // CODE → <GetGlobalObject>: <Reg8: 0>
     // USED → r0 = globalThis;
@@ -9,21 +9,21 @@ function tryCatchFinallyEarlyReturnTest(param0) {
     // CODE → <LoadConstString>: <Reg8: 1, string_id: 4864>  # String: '__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/try-block' (String)
     // USED → r1 = "__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/try-block";
     // CODE → <Call2>: <Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 1>
-    r1 = globalThis.console.log("__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/try-block")
+    console.log("__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/try-block")
     // CODE → <TryGetById>: <Reg8: 2, Reg8: 0, UInt8: 2, string_id: 9>  # String: 'Error' (Identifier)
     // USED → r2 = globalThis.Error;
     // CODE → <CreateThisForNew>: <Reg8: 1, Reg8: 2, UInt8: 3>
-    // USED → r1 = __uninitialized_this_for_new__;
+    // USED → r1 = CreateThisForNew(r2);
     // CODE → <LoadConstString>: <Reg8: 4, string_id: 47>  # String: 'test' (Identifier)
     // USED → r4 = "test";
     // CODE → <Mov>: <Reg8: 5, Reg8: 1>
-    // USED → r5 = __uninitialized_this_for_new__;
+    // USED → r5 = CreateThisForNew(r2);
     // CODE → <Construct>: <Reg8: 0, Reg8: 2, UInt8: 2>
-    // USED → r0 = new globalThis.Error("test", __uninitialized_this_for_new__);
+    // USED → r0 = new globalThis.Error("test");
     // CODE → <SelectObject>: <Reg8: 0, Reg8: 1, Reg8: 0>
-    // USED → r0 = new globalThis.Error("test", __uninitialized_this_for_new__);
+    // USED → r0 = new globalThis.Error("test");
     // CODE → <Throw>: <Reg8: 0>
-    throw new globalThis.Error("test", __uninitialized_this_for_new__);
+    throw new globalThis.Error("test");
     // CODE → <Catch>: <Reg8: 0>
     r0 = caughtException
     // CODE → <GetGlobalObject>: <Reg8: 0>
@@ -35,7 +35,7 @@ function tryCatchFinallyEarlyReturnTest(param0) {
     // CODE → <LoadConstString>: <Reg8: 0, string_id: 4863>  # String: '__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/finally-block' (String)
     // USED → r0 = "__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/finally-block";
     // CODE → <Call2>: <Reg8: 0, Reg8: 1, Reg8: 2, Reg8: 0>
-    r0 = globalThis.console.log("__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/finally-block")
+    console.log("__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/finally-block")
     // CODE → <LoadConstFalse>: <Reg8: 0>
     // USED → r0 = false;
     // CODE → <Ret>: <Reg8: 0>
@@ -51,7 +51,7 @@ function tryCatchFinallyEarlyReturnTest(param0) {
     // CODE → <LoadConstString>: <Reg8: 1, string_id: 4863>  # String: '__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/finally-block' (String)
     // USED → r1 = "__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/finally-block";
     // CODE → <Call2>: <Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 1>
-    r1 = globalThis.console.log("__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/finally-block")
+    console.log("__BC:Exceptions/ExceptionTests/tryCatchFinallyEarlyReturnTest/finally-block")
     // CODE → <Throw>: <Reg8: 0>
     throw caughtException;
 }
