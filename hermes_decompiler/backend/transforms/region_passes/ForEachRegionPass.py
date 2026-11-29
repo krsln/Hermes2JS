@@ -518,8 +518,26 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         loop.iterable = obj
         loop.loop_binding = next_instr.dest_reg
 
-        self._strip_next_call_scaffold(header_block, next_instr)
+        self._strip_next_call_scaffold(header_block, next_instr, keep_read_copy=lambda copy: self._copy_is_read(copy, loop))
         self._for_in_loops.append(loop)
+
+    def _copy_is_read(self, copy, loop) -> bool:
+        """A `Mov` in front of `GetNextPName` is not an iterator priming copy: the completion-value copy
+        (`Mov r15, r1`) that the BODY reads again stays (96/5001 `r20 = r15`); reads after the loop do not count."""
+        if copy.dest_reg is None:
+            return False
+
+        # The copies back into the source register (`Mov r1, r15` ends every iteration) are the same scaffolding.
+        source = copy.value.name if isinstance(copy.value, Identifier) else None
+        back = (lambda i: i.handler == "Mov" and i.dest_reg is not None and f"r{i.dest_reg}" == source
+                and isinstance(i.value, Identifier) and i.value.name == f"r{copy.dest_reg}")
+
+        return _reads_register_by_name(SimpleNamespace(blocks=[
+            SimpleNamespace(instructions=[
+                i for i in b.instructions if not (i.handler == "Mov" and i.definition_used) and not back(i)
+            ])
+            for b in self.cfg.blocks if b in loop.covered_blocks
+        ]), copy.dest_reg, copy.address)
 
     def _unwrap_property_list_guard(self, loop: LoopRegion) -> None:
         """Drop `rN = HermesPropertyIterator(obj); if (rN !== undefined) { for ... }`.
@@ -945,7 +963,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
             block.instructions.remove(instr)
 
     @staticmethod
-    def _strip_next_call_scaffold(header_block: BasicBlock, next_instr) -> None:
+    def _strip_next_call_scaffold(header_block: BasicBlock, next_instr, keep_read_copy=None) -> None:
         """Remove `next_instr` plus its Mov-priming neighbor(s), if any.
 
         See `_match_header_call`'s own docstring for why a plain
@@ -975,7 +993,9 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
 
         doomed = [next_instr]
 
-        if idx > 0 and _is_plain_register_copy(instructions[idx - 1]):
+        if idx > 0 and _is_plain_register_copy(instructions[idx - 1]) and not (
+                keep_read_copy is not None and keep_read_copy(instructions[idx - 1])
+        ):
             doomed.append(instructions[idx - 1])
 
         if idx + 1 < len(instructions) and _is_plain_register_copy(instructions[idx + 1]):

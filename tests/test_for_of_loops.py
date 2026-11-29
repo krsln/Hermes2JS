@@ -708,3 +708,19 @@ def test_no_placeholder_or_resume_flag_is_printed():
 
 def test_the_value_is_yielded():
     assert "            yield r4;\n" in _render_15()
+
+
+# ----------------------------------------------------------------------------------------------------
+# for_in_completion_copy_read_in_body
+#
+# `Mov r15, r1` right before `GetNextPName` is the loop's completion-value copy, not an iterator priming copy: the
+# header recognition dropped it although the body reads `r15` again (`r20 = r15`, 96/5001).
+# ----------------------------------------------------------------------------------------------------
+
+
+def test_a_for_in_completion_copy_that_the_body_reads_stays():
+    hasm = (_DATA / "for_in_completion_copy_read_in_body_96_5001.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
+
+    assert "r15 = r1;" in out
+    assert "r20 = r15;" in out
