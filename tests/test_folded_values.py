@@ -1171,3 +1171,20 @@ def test_the_optional_chain_tests_fold_into_one_condition():
 
     assert "goto" not in code
     assert 'typeof param1 === "object" && ((param1 == null ? undefined : param1.blurhash) || ' in code
+
+
+# ----------------------------------------------------------------------------------------------------
+# call_argument_zero_constant
+#
+# `LoadConstZero r8` (the generator's dispatch constant) passed as a call argument: the argument resolver inlined
+# `LoadConstUInt8` but not `LoadConstZero`, so `_setBottom(0)` printed `_setBottom(r8)` with nothing assigning `r8`
+# (98/13824 `updateBottomIfNecessary`).
+# ----------------------------------------------------------------------------------------------------
+
+
+def test_a_zero_constant_is_inlined_as_a_call_argument():
+    hasm = (_DATA / "call_argument_zero_constant_98_13824.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
+
+    assert "_setBottom(0)" in out
+    assert "r8" not in out

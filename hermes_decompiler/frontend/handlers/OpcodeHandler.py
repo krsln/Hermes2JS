@@ -454,12 +454,19 @@ class OpcodeHandler(ABC):
 
         value = state.value
         # _CALL_ARGUMENT_INLINE_OPCODES
+        # A zero a loop counts up from (`r5 = 0; while (...) { f(r5); r5 = r5 + 1 }`) is not the constant on the next iteration.
+        if state.handler == "LoadConstZero" and analysis.is_unsafe_loop_register(reg, state.definition.address):
+            state.mark_read()
+            state.materialize()
+            return Identifier(name=f"r{reg}")
+
         if analysis.may_inline(state) and not cls._parameter_is_rewritten(analysis, state,
                                                                           reg) and state.handler in frozenset({
             "CreateClosure",
             "GetById",
             "GetByIdShort",
             "LoadConstUInt8",
+            "LoadConstZero",
             "LoadConstString",
             "LoadParam",
             "Catch",
