@@ -1145,3 +1145,19 @@ def test_the_switch_discriminant_follows_the_induction_rename():
 
     assert "switch (i.tag) {" in out
     assert "r6.tag" not in out
+
+
+# ----------------------------------------------------------------------------------------------------
+# copy_of_loop_temporary_read_after_the_loop
+#
+# `Mov r4, r11` inside a loop whose body starts with `r11 = undefined`, then `Mov r7, r4` AFTER the loop: the copy was
+# inlined as `r7 = r11`, and `r11` holds the next iteration's reset there, nothing assigns it (98/5415 `getPatternParts`).
+# ----------------------------------------------------------------------------------------------------
+
+
+def test_a_copy_of_a_loop_temporary_is_read_by_its_own_name_after_the_loop():
+    hasm = (_DATA / "copy_of_loop_temporary_read_after_the_loop_98_5415.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
+
+    assert "r7 = r4;" in out
+    assert "r7 = r11;" not in out

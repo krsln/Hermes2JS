@@ -315,6 +315,32 @@ class OpcodeHandler(ABC):
             state.materialize()
             return Identifier(name=f"r{reg}")
 
+        # A copy made inside a loop of a temporary that the loop rewrites each iteration (`Mov r4, r11` where the body
+        # starts with `r11 = undefined`), read AFTER the loop: `r11` no longer holds the copied value there, the copy
+        # is the only holder (98/5415 `r7 = r11` after `for (const [r8, r4] of ...)`).
+        if (
+                state.handler == "Mov" and isinstance(value, Identifier) and cls._is_register_alias(value)
+                and analysis.current_address is not None
+                and any(
+                    start <= state.definition.address <= end < analysis.current_address
+                    and any(start <= write <= end for write in analysis.loop_carried_writes.get(value.name, ()))
+                    for start, end in analysis.loop_ranges
+                )
+                # ...and the loop resets that temporary to a constant (`LoadConstUndefined r11` at the top of each
+                # iteration), so it cannot hold the copied value once the loop is over
+                and any(
+                    earlier.handler in ("LoadConstUndefined", "LoadConstNull", "LoadConstZero")
+                    and earlier.definition is not None
+                    and any(start <= earlier.definition.address <= end
+                            for start, end in analysis.loop_ranges if start <= state.definition.address <= end)
+                    for earlier in analysis.history.get(value.name, ())
+                )
+        ):
+            state.mark_read()
+            state.materialize()
+
+            return Identifier(name=f"r{reg}")
+
         # Loop-safety guard excludes MemberExpression (property-lookup
         # chains, e.g. `console.log`): re-fetched fresh every iteration
         # in typical Hermes output, but landing on the exact same value
