@@ -831,3 +831,19 @@ def test_the_try_body_still_returns_its_value():
     try_part = out[out.index("try {"):out.index("} catch")]
 
     assert "return r1;" in try_part
+
+
+# ----------------------------------------------------------------------------------------------------
+# return_in_handler_reads_the_single_literal
+#
+# `r3 = undefined` before the `try`, `Ret r3` inside the handler: the handler has no entering edge in the flow, so the
+# return stayed `return r3` with nothing assigning it (96/2146 `throwAndUnwindWorkLoop`).
+# ----------------------------------------------------------------------------------------------------
+
+
+def test_a_return_in_a_handler_reads_the_literal_written_once():
+    hasm = (_DATA / "return_in_handler_reads_the_single_literal_96_2146.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
+
+    assert "r3" not in out
+    assert out.count("return undefined;") == 2
