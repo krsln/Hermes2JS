@@ -347,6 +347,8 @@ class ArrayDestructuringCfgPass:
 
         # Dead catch blocks that only feed the cleanup (no handler entry
         # points at them any more) go with it.
+        dead_chains: dict[int, BasicBlock] = {}
+
         for block in self.cfg.blocks:
             if (
                     block.id in dropped_ids or block.id in chain or block is entry
@@ -362,12 +364,17 @@ class ArrayDestructuringCfgPass:
 
             # The cleanup is several blocks (`Catch; JmpTrue done -> T; IteratorClose it, 1; T: Throw ex`, 98/8587
             # `update`): the dead handler goes with the blocks only it reaches.
+            # Two dead `Catch` blocks can meet in one `JmpTrue` (98/13555: `Catch; Jmp T` and `Catch; r2 = undefined; T:`),
+            # so the chains are judged together.
             blocks = _cleanup_chain(block, ctx.iterators)
 
-            if blocks is not None and all(
-                    p.id in {b.id for b in blocks} or p.id in chain for b in blocks for p in b.predecessors
-            ):
-                chain.update({b.id: b for b in blocks})
+            if blocks is not None:
+                dead_chains.update({b.id: b for b in blocks})
+
+        if dead_chains and all(
+                p.id in dead_chains or p.id in chain for b in dead_chains.values() for p in b.predecessors
+        ):
+            chain.update(dead_chains)
 
         for block in chain.values():
             if any(p.id not in chain for p in block.predecessors):

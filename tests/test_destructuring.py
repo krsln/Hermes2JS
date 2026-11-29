@@ -672,3 +672,21 @@ def test_the_multi_block_cleanup_of_a_collapsed_pattern_does_not_print():
     assert "[r9, r8, r7, , r13] = r4;" in out
     assert "caughtException" not in out
     assert ".return()" not in out
+
+
+# ----------------------------------------------------------------------------------------------------
+# two_dead_cleanup_catches_meeting
+#
+# Two patterns in one function leave two dead cleanup `Catch` blocks that meet in one `JmpTrue` (`Catch; Jmp T` and
+# `Catch; r2 = undefined; T: JmpTrue ...`): each chain was judged alone and the other's block was a stranger entering
+# it, so both stayed after the `return` (98/13555).
+# ----------------------------------------------------------------------------------------------------
+
+
+def test_two_dead_cleanup_catches_that_meet_are_dropped_together():
+    hasm = (_DATA / "two_dead_cleanup_catches_meeting_98_13555.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
+
+    assert "[r11, r10] = r5;" in out
+    assert "caughtException" not in out
+    assert ".return()" not in out
