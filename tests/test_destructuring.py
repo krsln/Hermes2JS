@@ -654,3 +654,21 @@ def test_the_output_parses_8(tmp_path: Path):
     done = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
 
     assert done.returncode == 0, done.stderr
+
+
+# ----------------------------------------------------------------------------------------------------
+# dead_cleanup_handler_of_a_hole_pattern
+#
+# `exc handler=0`: the iterator-cleanup `Catch; JmpTrue done; IteratorClose it, 1; Throw ex` is not in the handler table,
+# and it spans three blocks. Only a one-block cleanup was dropped with the pattern, so the rest printed after the
+# `return` (`while (true) { throw caughtException; do { r1.return(); } while (!r2); }`, 98/8587 `update`).
+# ----------------------------------------------------------------------------------------------------
+
+
+def test_the_multi_block_cleanup_of_a_collapsed_pattern_does_not_print():
+    hasm = (_DATA / "dead_cleanup_handler_of_a_hole_pattern_98_8587.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
+
+    assert "[r9, r8, r7, , r13] = r4;" in out
+    assert "caughtException" not in out
+    assert ".return()" not in out

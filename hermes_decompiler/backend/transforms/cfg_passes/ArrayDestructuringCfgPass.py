@@ -358,6 +358,16 @@ class ArrayDestructuringCfgPass:
 
             if all(s.id in chain for s in block.successors):
                 chain[block.id] = block
+                continue
+
+            # The cleanup is several blocks (`Catch; JmpTrue done -> T; IteratorClose it, 1; T: Throw ex`, 98/8587
+            # `update`): the dead handler goes with the blocks only it reaches.
+            blocks = _cleanup_chain(block, ctx.iterators)
+
+            if blocks is not None and all(
+                    p.id in {b.id for b in blocks} or p.id in chain for b in blocks for p in b.predecessors
+            ):
+                chain.update({b.id: b for b in blocks})
 
         for block in chain.values():
             if any(p.id not in chain for p in block.predecessors):
