@@ -263,11 +263,24 @@ class UnfoldedMergeRepairPass(RegionPass):
                 # holds the same node and reads the register one step on.
                 chained = self._chained_reader_movs(readers, holders)
 
-                if len(holders) - len(readers) - len(feeders) - len(chained) > 1 or not readers:
+                # The write's own register went out and came back (`Mov r4, r3` ... `Mov r3, r4`).
+                round_trip = any(
+                    int(self._MOV_SOURCE_RE.match(i.entry.args).group(1)) == write.dest_reg for i in feeders
+                )
+
+                round_trip = round_trip and if_region.else_body is not None and all(
+                    any(i.dest_reg == write.dest_reg for b in self._blocks_of(arm) for i in b.instructions)
+                    for arm in (if_region.then_body, if_region.else_body)
+                )
+
+                if len(holders) - len(readers) - len(feeders) - len(chained) > 1 or not (readers or round_trip):
                     return
 
-                self._repoint_reader_movs(write, if_region, region_blocks, arm_blocks, chained)
-                return
+                # Only the write's own source shares the node (`Mov r4, r3` ... `Mov r3, r4`): nobody reads the
+                # join value through a copy, the repair below applies as for any other write.
+                if readers:
+                    self._repoint_reader_movs(write, if_region, region_blocks, arm_blocks, chained)
+                    return
 
         # Every path writes the same thing: no phi, the inlined copy is right.
         if (
@@ -578,12 +591,24 @@ class UnfoldedMergeRepairPass(RegionPass):
         logger.debug("unfolded merge: r%s read by Mov after the if", write.dest_reg)
         self._reprint_default(if_region, write)
 
+    @staticmethod
+    def _blocks_of(region) -> list:
+        collector = _BlockCollector()
+        collector.visit(region)
+
+        return collector.blocks
+
     def _is_reader_mov_of(self, instruction, write) -> bool:
         """A `Mov rX, rN` (X != N) holding the write's value is its reader."""
         if instruction is write or instruction.dest_reg == write.dest_reg:
             return False
 
         if instruction.entry.opcode not in ("Mov", "MovLong"):
+            return False
+
+        # A copy that runs BEFORE the write (`Mov r4, r3` at the top, then `Mov r3, r4` in an arm: both hold the
+        # parameter's node) read what the register held then, not the arm's value (96/6763: `r3 = r4`).
+        if instruction.address < write.address:
             return False
 
         source = self._MOV_SOURCE_RE.match(instruction.entry.args)

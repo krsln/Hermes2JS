@@ -943,3 +943,21 @@ def test_a_printed_constant_between_nested_ifs_is_not_looked_past():
     assert "param1 !== null && param1 !== undefined" not in code
     assert "if (param1 !== undefined) {" in code
     assert code.index("if (param1 !== null) {") < code.index("if (param1 !== undefined) {")
+
+
+# ----------------------------------------------------------------------------------------------------
+# join_after_an_earlier_copy_of_the_register
+#
+# `Mov r4, r3` at the top, then `if (r3) r3 = r4 else r3 = r5; read r3`: the copy ran BEFORE the arm's write and holds
+# the same parameter node, so the repair took it for a reader of the join: the arm printed `r3 = r4` (nothing assigns
+# `r4`) and the read after the `if` kept `param2` (96/6763 `requireNativeViewManager`).
+# ----------------------------------------------------------------------------------------------------
+
+
+def test_the_read_after_the_join_names_the_register_not_an_unassigned_copy():
+    hasm = (_DATA / "join_after_an_earlier_copy_of_the_register_96_6763.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
+
+    assert "r3 = r4" not in out
+    assert "r3 = param2;" in out
+    assert "displayName = r3;" in out
