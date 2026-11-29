@@ -899,3 +899,20 @@ def test_a_register_callee_replaced_by_another_register_stays_a_plain_call():
     folded = substitute_register(call, "r4", Identifier("r7"))
 
     assert ExpressionPrinter().visit(folded) == "r7(x)"
+
+
+# ----------------------------------------------------------------------------------------------------
+# placeholder_overwritten_name_reused
+#
+# `r26 = f(); r30 = concat(r26); r26 = CreateThisForNew(r27); r31 = r26; new ...(r30)`: the `this` went into the `new`
+# window, but the name is also an ordinary temporary earlier in the function, so the function-wide "nobody mentions
+# it" test kept the placeholder and `r27` printed unassigned (98/5649 `extractPathFromURL`).
+# ----------------------------------------------------------------------------------------------------
+
+
+def test_a_this_placeholder_whose_name_was_only_read_before_it_is_dropped():
+    hasm = (_DATA / "placeholder_overwritten_name_reused_98_5649.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
+
+    assert "r26 = CreateThisForNew(r27);" not in out
+    assert "r22 = new RegExp(r30);" in out

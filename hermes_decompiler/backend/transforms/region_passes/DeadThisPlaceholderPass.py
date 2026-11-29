@@ -99,12 +99,84 @@ class DeadThisPlaceholderPass(RegionPass):
 
                 logger.debug("dropped dead this-placeholder r%s and %d copies", instr.dest_reg, len(copies))
 
+            if copies is None:
+                if self._overwritten_unread(block, instr):
+                    block.instructions.remove(instr)
+                    logger.debug("dropped overwritten this-placeholder r%s", instr.dest_reg)
+                    continue
+
+                dead = self._only_read_after_an_own_write_before(block, instr, mentions)
+
+                if dead is not None:
+                    for gone in (instr, *dead):
+                        block.instructions.remove(gone)
+
+                    logger.debug("dropped this-placeholder r%s only read before it", instr.dest_reg)
+
     @staticmethod
     def _count(node, name: str) -> int:
         found: dict[str, int] = {}
         _names(node, found)
 
         return found.get(name, 0)
+
+    def _only_read_after_an_own_write_before(self, block, instr, mentions: dict[str, int]):
+        """Every mention of the register sits in this block BEFORE the placeholder, each after a write of the
+        register in the same block (96/5649: `r26 = f(); r30 = concat(r26); r26 = CreateThisForNew(r27)`): the
+        placeholder is never read, whatever the earlier lifetime of the name was."""
+        name = f"r{instr.dest_reg}"
+        total = mentions.get(name, 0)
+        written = False
+        seen = 0
+        copies = []
+
+        for other in block.instructions[:block.instructions.index(instr)]:
+            here = sum(self._count(held, name) for held in (other.value, other.statement, other.terminator))
+
+            if here and not written:
+                return None
+
+            seen += here
+
+            if other.dest_reg == instr.dest_reg:
+                written = True
+
+        # Plain copies after the placeholder whose own register nothing reads (`Mov r31, r26`, the `new` window's
+        # copy) go with it.
+        for other in block.instructions[block.instructions.index(instr) + 1:]:
+            if sum(self._count(held, name) for held in (other.value, other.statement, other.terminator)):
+                plain = (
+                        isinstance(other.value, Identifier) and other.value.name == name and other.statement is None
+                        and other.terminator is None and other.dest_reg is not None
+                        and other.dest_reg != instr.dest_reg and not other.definition_used
+                        and mentions.get(f"r{other.dest_reg}", 0) == 0
+                )
+
+                if not plain:
+                    return None
+
+                seen += 1
+                copies.append(other)
+
+            if other.dest_reg == instr.dest_reg:
+                break
+
+        return copies if written and seen == total else None
+
+    def _overwritten_unread(self, block, instr) -> bool:
+        """The register is written again in the same block before anything reads it (96/5649 `r26 =
+        CreateThisForNew(r27)` ... `r26 = ...`, the `this` went into the `new` window): the placeholder is dead
+        although the name is reused elsewhere in the function."""
+        name = f"r{instr.dest_reg}"
+
+        for other in block.instructions[block.instructions.index(instr) + 1:]:
+            if sum(self._count(held, name) for held in (other.value, other.statement, other.terminator)):
+                return False
+
+            if other.dest_reg == instr.dest_reg:
+                return True
+
+        return False
 
     def _dead_copies_before_the_exit(self, block, instr):
         """The copies of a placeholder in a block that ends the function (`throw new Error(..)` after
