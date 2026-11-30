@@ -10,7 +10,7 @@ from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import (
     Expression, Identifier, RawExpression, ObjectExpression,
     ArrayExpression, Literal, CallExpression, MemberExpression, ThisPlaceholder, BinaryExpression, NewExpression,
-    UndefinedLiteral, NullLiteral,
+    UndefinedLiteral, NullLiteral, StringLiteral,
 )
 from .OpcodeTypes import OpcodeContext, ArgsPattern, OperandMode
 
@@ -304,6 +304,17 @@ class OpcodeHandler(ABC):
             # for `UnfoldedMergeRepairPass`, which prints it when no fold took it.
             state.mark_read()
             cls._restore_folded_constants(analysis, state)
+            return Identifier(name=f"r{reg}")
+
+        # The tail of a `a || ""` chain read inside the arm that builds on it (`r6 = r4.displayName || r4.name || ""`, then
+        # `if ("" !== r6) r4 = "ForwardRef(" + r6 + ")"`, 98/2477): the read sees the merged value, not the `""` one path wrote.
+        if (
+                isinstance(value, StringLiteral) and state.handler == "LoadConstString"
+                and analysis.current_entry is not None and analysis.current_entry.opcode in ("Add", "AddS", "AddN")
+                and state.definition.address in analysis.chain_tail_writes
+        ):
+            state.mark_read()
+            state.materialize()
             return Identifier(name=f"r{reg}")
 
         # A `null` that two jumps meet on and a third skips (`switch (typeof p) { case "undefined": case "boolean":

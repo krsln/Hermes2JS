@@ -973,3 +973,13 @@ def test_forward_ref_arm_keeps_the_join_register_and_the_chain_register():
     assert "r3 = r2;\n" in out
     assert "return r3;" in out
     assert '(r2.displayName || r1.name || "")' not in out
+
+
+# F-371: 98/2477 `getComponentNameFromType`: `Add r6, r5, r6` after `r6 = a.displayName || a.name || ""` read the `""` that
+# only the last path of the chain wrote, so the string printed as `"ForwardRef(" + "" + ")"`.
+def test_the_tail_literal_of_a_chain_is_not_the_value_the_arm_reads():
+    hasm = (Path(__file__).parent / "data" / "shared_return_phi_with_handler_98_2477.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 2477, strict=False), verbose=False, raw=False)
+
+    assert '"ForwardRef(" + r6 + ")"' in out
+    assert '"ForwardRef(" + "" + ")"' not in out
