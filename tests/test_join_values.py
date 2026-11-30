@@ -961,3 +961,15 @@ def test_the_read_after_the_join_names_the_register_not_an_unassigned_copy():
     assert "r3 = r4" not in out
     assert "r3 = param2;" in out
     assert "displayName = r3;" in out
+
+
+# F-138: the `ForwardRef` arm of 96/1801 `getComponentNameFromType`. The chain `r2.displayName || r1.name || ""` was
+# copied into a test that stands after `r1`/`r2` were written again, and `return r1` read a register the
+# `displayName`-is-set path never wrote (`r3 = r2` met `r3 = r1` at the join).
+def test_forward_ref_arm_keeps_the_join_register_and_the_chain_register():
+    hasm = (Path(__file__).parent / "data" / "computed_join_copy_96_1801.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 1801, strict=False), verbose=False, raw=False)
+
+    assert "r3 = r2;\n" in out
+    assert "return r3;" in out
+    assert '(r2.displayName || r1.name || "")' not in out

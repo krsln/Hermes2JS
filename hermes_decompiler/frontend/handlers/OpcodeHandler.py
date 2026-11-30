@@ -184,6 +184,23 @@ class OpcodeHandler(ABC):
 
         return Identifier(name=f"r{reg}")
 
+    @classmethod
+    def _is_copy_met_by_a_copy(cls, analysis, state, value) -> bool:
+        """Two copies of different registers meet at the read (`r3 = r2; if (!r2) { ...; r3 = r1 }; r1 = r3`, 96/1801
+        `getComponentNameFromType`): inlining the arm's value is wrong on the path that skips the arm."""
+        if state.handler != "Mov" or not isinstance(value, (Identifier, BinaryExpression)):
+            return False
+
+        if isinstance(value, Identifier) and not cls._is_register_alias(value):
+            return False
+
+        if not analysis.is_join_value(state):
+            return False
+
+        earlier = analysis.history.get(state.definition.name, ())[state.version - 1]
+
+        return earlier.handler == "Mov" and earlier.value != value
+
     @staticmethod
     def _null_is_a_merge(analysis: HermesAnalysis, state) -> bool:
         """The `null` a read sees is only one path's value: a join of paths that carry other values (F-349, F-350,
@@ -280,7 +297,9 @@ class OpcodeHandler(ABC):
         # itself afterwards (`tests/test_default_parameter_merge.py`), and a constant or
         # an environment value would leave a read of a register that prints nowhere
         # (`reject.call(r0, ...)`, 96/2999).
-        if isinstance(value, (Identifier, BinaryExpression)) and analysis.is_nested_join_value(state):
+        if isinstance(value, (Identifier, BinaryExpression)) and (
+                analysis.is_nested_join_value(state) or cls._is_copy_met_by_a_copy(analysis, state, value)
+        ):
             # Like the branch test (`JmpTrue`): the arm's own write is left for a fold or
             # for `UnfoldedMergeRepairPass`, which prints it when no fold took it.
             state.mark_read()
