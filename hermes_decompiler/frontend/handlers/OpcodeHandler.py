@@ -10,7 +10,7 @@ from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import (
     Expression, Identifier, RawExpression, ObjectExpression,
     ArrayExpression, Literal, CallExpression, MemberExpression, ThisPlaceholder, BinaryExpression, NewExpression,
-    UndefinedLiteral, NullLiteral, StringLiteral,
+    UndefinedLiteral, NullLiteral, StringLiteral, BooleanLiteral,
 )
 from .OpcodeTypes import OpcodeContext, ArgsPattern, OperandMode
 
@@ -327,6 +327,18 @@ class OpcodeHandler(ABC):
             for earlier in analysis.history.get(state.definition.name, ())[:state.version]:
                 earlier.materialize()
 
+            return Identifier(name=f"r{reg}")
+
+        # `r2 = false; if (c) { ...; r2 = true }` then `if (r2)` (96/2069 `updateSuspenseComponent`): a `true`/`false` that only
+        # one path wrote is not what the read holds.
+        if (
+                isinstance(value, BooleanLiteral) and state.handler in ("LoadConstTrue", "LoadConstFalse")
+                and analysis.is_join_value(state) and state.version > 0
+                and state.definition.address not in analysis.default_boolean_writes
+        ):
+            state.mark_read()
+            state.materialize()
+            analysis.history.get(state.definition.name, ())[state.version - 1].materialize()
             return Identifier(name=f"r{reg}")
 
         # Try-boundary guard: a read that can throw stays where the `try` put it, so the

@@ -103,6 +103,7 @@ class HermesAnalysis:
         # `LoadConstNull R` addresses that default `R` after a jump testing it (`if (R == null) R = null`).
         self.default_null_writes: set[int] = set()
         self.chain_tail_writes: set[int] = set()
+        self.default_boolean_writes: set[int] = set()
         # `(register name, address)` of every definition that the scratch pass
         # (see `OpcodeDispatcher.dispatch_all`) left PRINTED as a statement of
         # its own (pinned by a bare read, or never folded away). Whether a

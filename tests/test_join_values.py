@@ -983,3 +983,13 @@ def test_the_tail_literal_of_a_chain_is_not_the_value_the_arm_reads():
 
     assert '"ForwardRef(" + r6 + ")"' in out
     assert '"ForwardRef(" + "" + ")"' not in out
+
+
+# F-373: 96/2069 `updateSuspenseComponent`: `r2 = false; if (c) { ...; r2 = true }` then `if (r2)`: the read took the `true` one path
+# wrote and printed `if (true) {`.
+def test_a_boolean_written_on_one_path_is_read_by_name():
+    hasm = (Path(__file__).parent / "data" / "bool_flag_join_96_2069.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 2069, strict=False), verbose=False, raw=False)
+
+    assert "if (r2) {" in out
+    assert "if (true) {" not in out

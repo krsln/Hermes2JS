@@ -93,6 +93,7 @@ class OpcodeDispatcher:
         skip_ranges = OpcodeDispatcher.compute_skip_ranges(entries)
         default_null_writes = OpcodeDispatcher.compute_default_null_writes(entries)
         chain_tail_writes = OpcodeDispatcher.compute_chain_tail_writes(entries)
+        default_boolean_writes = OpcodeDispatcher.compute_default_boolean_writes(entries)
 
         # --- Pass 1 (scratch, discarded) ---------------------------------
         # Runs the exact same dispatch as the real pass, on a throwaway
@@ -109,6 +110,7 @@ class OpcodeDispatcher:
         scratch.skip_ranges = skip_ranges
         scratch.default_null_writes = default_null_writes
         scratch.chain_tail_writes = chain_tail_writes
+        scratch.default_boolean_writes = default_boolean_writes
         OpcodeDispatcher._run_pass(
             entries, scratch, strict=False, function_id=function_id, batch_tables=batch_tables,
         )
@@ -145,6 +147,7 @@ class OpcodeDispatcher:
         analysis.skip_ranges = skip_ranges
         analysis.default_null_writes = default_null_writes
         analysis.chain_tail_writes = chain_tail_writes
+        analysis.default_boolean_writes = default_boolean_writes
         analysis.loop_carried_writes = loop_carried_writes
         OpcodeDispatcher._run_pass(
             entries, analysis, strict=strict, function_id=function_id, batch_tables=batch_tables,
@@ -268,6 +271,19 @@ class OpcodeDispatcher:
 
         if prev.handler.startswith("Call") and isinstance(prev.value, Expression):
             prev.value = AwaitExpression(argument=prev.value)
+
+    @staticmethod
+    def compute_default_boolean_writes(entries: list[OpcodeEntry]) -> set[int]:
+        """Addresses of `LoadConstTrue/False R` right behind a conditional jump that jumps over just that load
+        (`x ?? false`: a comparison jump, not `JmpTrue/JmpFalse`): the ternary/chain fold owns these, a read after them is not renamed."""
+        writes: set[int] = set()
+
+        for jump, load, following in zip(entries, entries[1:], entries[2:]):
+            if load.opcode in ("LoadConstTrue", "LoadConstFalse") and jump.opcode.startswith("J") \
+                    and not jump.opcode.startswith("Jmp") and jump.target_address == following.address:
+                writes.add(load.address)
+
+        return writes
 
     @staticmethod
     def compute_chain_tail_writes(entries: list[OpcodeEntry]) -> set[int]:
