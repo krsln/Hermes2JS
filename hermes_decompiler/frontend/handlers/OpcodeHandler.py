@@ -331,7 +331,12 @@ class OpcodeHandler(ABC):
 
         # Try-boundary guard: a read that can throw stays where the `try` put it, so the
         # reader outside the range reads the register (98/13768 `typeof p.aborted`).
-        if analysis.crosses_try_boundary(state) and any(isinstance(node, MemberExpression) for node in value.walk()):
+        # A register that held another value before the `try` and is written inside it: the reader after the `try` sees
+        # either (the catch path keeps the old one), so it names the register (96/12451 `parse`: `r1 = null; try { r1 = r11 || null }`
+        # then `if (r1)`).
+        if analysis.crosses_try_boundary(state) and (
+                state.version > 0 or any(isinstance(node, MemberExpression) for node in value.walk())
+        ):
             state.mark_read()
             state.materialize()
             return Identifier(name=f"r{reg}")

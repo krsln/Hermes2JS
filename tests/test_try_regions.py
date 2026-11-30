@@ -847,3 +847,13 @@ def test_a_return_in_a_handler_reads_the_literal_written_once():
 
     assert "r3" not in out
     assert out.count("return undefined;") == 2
+
+
+# F-372: 96/12451 `parse`: `r1 = null` before a `try` whose body writes `r1 = r11 || null`, then `if (r1)` / `Mov r12, r1` after
+# it. The reader inlined the try's value (`if (r11 || null)`) and the old `null` (`r12 = null; r12.length`).
+def test_a_register_written_in_a_try_is_read_by_name_after_it():
+    hasm = (Path(__file__).parent / "data" / "parse_try_write_96_12451.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 12451, strict=False), verbose=False, raw=False)
+
+    assert "if (r1) {\n        r12 = r1;" in out
+    assert "r12 = null" not in out

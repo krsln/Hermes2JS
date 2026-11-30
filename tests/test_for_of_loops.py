@@ -346,7 +346,7 @@ def test_a_break_out_of_a_guarded_body_stays_in_the_for_of():
 
     assert "goto" not in out
     assert "for (const r8 of r5) {" in out
-    assert "r0 = r8;\n            break;" in out
+    assert "r0 = r3;\n            break;" in out
     assert "finally" not in out and "while" not in out
 
 
