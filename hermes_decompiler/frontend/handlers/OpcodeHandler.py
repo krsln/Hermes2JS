@@ -337,6 +337,7 @@ class OpcodeHandler(ABC):
                 and (
                     state.definition.address not in analysis.default_boolean_writes
                     or analysis.history.get(state.definition.name, ())[state.version - 1].handler == "LoadParam"
+                    or (analysis.current_entry is not None and analysis.current_entry.opcode.startswith("Jmp"))
                 )
         ):
             state.mark_read()

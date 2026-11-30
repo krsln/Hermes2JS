@@ -1003,3 +1003,13 @@ def test_a_boolean_default_of_a_parameter_is_not_the_value_of_the_tests():
 
     assert "if (r0) {" in out
     assert "if (false) {" not in out
+
+
+# F-375: 96/6201 `InternalTextInput`: `r5 = props.multiline; if (r5 == null) r5 = false;` then `JmpTrue r5`: the branch test took the
+# default `false` and printed `if (false) {`.
+def test_a_branch_on_a_nullish_default_tests_the_register():
+    hasm = (Path(__file__).parent / "data" / "default_flag_branch_96_6201.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 6201, strict=False), verbose=False, raw=False)
+
+    assert "if (r5) {\n            r20 = param1.submitBehavior;" in out
+    assert "if (false) {" not in out

@@ -1,0 +1,400 @@
+
+=> [Function #6201 "InternalTextInput" of 1664 bytes]: 2 params, frame size=43, strict=1, exc handler=0, debug info=0  @ offset 0x001976cd
+
+Bytecode listing:
+
+==> 00000000: <CreateEnvironment>: <Reg8: 7>
+==> 00000002: <LoadParam>: <Reg8: 6, UInt8: 1>
+==> 00000005: <StoreToEnvironment>: <Reg8: 7, UInt8: 0, Reg8: 6>
+==> 00000009: <GetById>: <Reg8: 25, Reg8: 6, UInt8: 1, string_id: 8662>  # String: 'aria-busy' (Identifier)
+==> 0000000f: <GetById>: <Reg8: 21, Reg8: 6, UInt8: 2, string_id: 14575>  # String: 'aria-checked' (Identifier)
+==> 00000015: <GetById>: <Reg8: 18, Reg8: 6, UInt8: 3, string_id: 14952>  # String: 'aria-disabled' (Identifier)
+==> 0000001b: <GetById>: <Reg8: 10, Reg8: 6, UInt8: 4, string_id: 16522>  # String: 'aria-expanded' (Identifier)
+==> 00000021: <GetById>: <Reg8: 9, Reg8: 6, UInt8: 5, string_id: 7909>  # String: 'aria-selected' (Identifier)
+==> 00000027: <GetByIdShort>: <Reg8: 15, Reg8: 6, UInt8: 6, string_id: 57>  # String: 'accessibilityState' (Identifier)
+==> 0000002c: <GetByIdShort>: <Reg8: 13, Reg8: 6, UInt8: 7, string_id: 29>  # String: 'id' (Identifier)
+==> 00000031: <GetById>: <Reg8: 12, Reg8: 6, UInt8: 8, string_id: 12589>  # String: 'tabIndex' (Identifier)
+==> 00000037: <GetById>: <Reg8: 14, Reg8: 6, UInt8: 9, string_id: 11304>  # String: 'selection' (Identifier)
+==> 0000003d: <GetById>: <Reg8: 2, Reg8: 6, UInt8: 10, string_id: 10266>  # String: 'selectionColor' (Identifier)
+==> 00000043: <GetById>: <Reg8: 4, Reg8: 6, UInt8: 11, string_id: 18413>  # String: 'selectionHandleColor' (Identifier)
+==> 00000049: <GetById>: <Reg8: 1, Reg8: 6, UInt8: 12, string_id: 15430>  # String: 'cursorColor' (Identifier)
+==> 0000004f: <GetEnvironment>: <Reg8: 0, UInt8: 0>
+==> 00000052: <LoadFromEnvironment>: <Reg8: 3, Reg8: 0, UInt8: 3>
+==> 00000056: <GetByIdShort>: <Reg8: 8, Reg8: 3, UInt8: 13, string_id: 107>  # String: 'default' (Identifier)
+==> 0000005b: <LoadFromEnvironment>: <Reg8: 5, Reg8: 0, UInt8: 0>
+==> 0000005f: <LoadConstUndefined>: <Reg8: 3>
+==> 00000061: <Call3>: <Reg8: 28, Reg8: 8, Reg8: 3, Reg8: 6, Reg8: 5>
+==> 00000067: <LoadFromEnvironment>: <Reg8: 5, Reg8: 0, UInt8: 14>
+==> 0000006b: <GetByIdShort>: <Reg8: 5, Reg8: 5, UInt8: 14, string_id: 251>  # String: 'useRef' (Identifier)
+==> 00000070: <LoadConstNull>: <Reg8: 11>
+==> 00000072: <Call2>: <Reg8: 20, Reg8: 5, Reg8: 3, Reg8: 11>
+==> 00000077: <StoreToEnvironment>: <Reg8: 7, UInt8: 1, Reg8: 20>
+==> 0000007b: <Eq>: <Reg8: 5, Reg8: 14, Reg8: 11>
+==> 0000007f: <LoadConstNull>: <Reg8: 19>
+==> 00000081: <JmpTrue>: <Addr8: 37, Reg8: 5>  # Address: 000000a6
+==> 00000084: <NewObject>: <Reg8: 5>
+==> 00000086: <GetByIdShort>: <Reg8: 8, Reg8: 14, UInt8: 15, string_id: 231>  # String: 'start' (Identifier)
+==> 0000008b: <PutNewOwnByIdShort>: <Reg8: 5, Reg8: 8, string_id: 231>  # String: 'start' (Identifier)
+==> 0000008f: <GetById>: <Reg8: 8, Reg8: 14, UInt8: 16, string_id: 7508>  # String: 'end' (Identifier)
+==> 00000095: <JNotEqual>: <Addr8: 9, Reg8: 8, Reg8: 11>  # Address: 0000009e
+==> 00000099: <GetByIdShort>: <Reg8: 8, Reg8: 14, UInt8: 15, string_id: 231>  # String: 'start' (Identifier)
+==> 0000009e: <PutNewOwnById>: <Reg8: 5, Reg8: 8, string_id: 7508>  # String: 'end' (Identifier)
+==> 000000a3: <Mov>: <Reg8: 19, Reg8: 5>
+==> 000000a6: <GetByIdShort>: <Reg8: 5, Reg8: 6, UInt8: 17, string_id: 205>  # String: 'value' (Identifier)
+==> 000000ab: <TypeOf>: <Reg8: 5, Reg8: 5>
+==> 000000ae: <LoadConstString>: <Reg8: 14, string_id: 7961>  # String: 'string' (Identifier)
+==> 000000b2: <JStrictEqual>: <Addr8: 27, Reg8: 5, Reg8: 14>  # Address: 000000cd
+==> 000000b6: <GetById>: <Reg8: 5, Reg8: 6, UInt8: 18, string_id: 9768>  # String: 'defaultValue' (Identifier)
+==> 000000bc: <TypeOf>: <Reg8: 5, Reg8: 5>
+==> 000000bf: <LoadConstUndefined>: <Reg8: 8>
+==> 000000c1: <JStrictNotEqual>: <Addr8: 10, Reg8: 5, Reg8: 14>  # Address: 000000cb
+==> 000000c5: <GetById>: <Reg8: 8, Reg8: 6, UInt8: 18, string_id: 9768>  # String: 'defaultValue' (Identifier)
+==> 000000cb: <Jmp>: <Addr8: 7>  # Address: 000000d2
+==> 000000cd: <GetByIdShort>: <Reg8: 8, Reg8: 6, UInt8: 17, string_id: 205>  # String: 'value' (Identifier)
+==> 000000d2: <LoadFromEnvironment>: <Reg8: 5, Reg8: 0, UInt8: 18>
+==> 000000d6: <JmpTrue>: <Addr8: 11, Reg8: 5>  # Address: 000000e1
+==> 000000d9: <GetById>: <Reg8: 14, Reg8: 6, UInt8: 19, string_id: 18230>  # String: 'multiline' (Identifier)
+==> 000000df: <LoadConstUndefined>: <Reg8: 5>
+==> 000000e1: <StoreToEnvironment>: <Reg8: 7, UInt8: 2, Reg8: 5>
+==> 000000e5: <LoadFromEnvironment>: <Reg8: 14, Reg8: 0, UInt8: 14>
+==> 000000e9: <GetByIdShort>: <Reg8: 16, Reg8: 14, UInt8: 20, string_id: 252>  # String: 'useState' (Identifier)
+==> 000000ee: <LoadConstZero>: <Reg8: 14>
+==> 000000f0: <Call2>: <Reg8: 22, Reg8: 16, Reg8: 3, Reg8: 14>
+==> 000000f5: <LoadFromEnvironment>: <Reg8: 16, Reg8: 0, UInt8: 4>
+==> 000000f9: <GetByIdShort>: <Reg8: 17, Reg8: 16, UInt8: 13, string_id: 107>  # String: 'default' (Identifier)
+==> 000000fe: <LoadConstUInt8>: <Reg8: 16, UInt8: 2>
+==> 00000101: <Call3>: <Reg8: 16, Reg8: 17, Reg8: 3, Reg8: 22, Reg8: 16>
+==> 00000107: <GetByVal>: <Reg8: 14, Reg8: 16, Reg8: 14>
+==> 0000010b: <StoreToEnvironment>: <Reg8: 7, UInt8: 3, Reg8: 14>
+==> 0000010f: <LoadConstUInt8>: <Reg8: 30, UInt8: 1>
+==> 00000112: <GetByVal>: <Reg8: 16, Reg8: 16, Reg8: 30>
+==> 00000116: <StoreToEnvironment>: <Reg8: 7, UInt8: 4, Reg8: 16>
+==> 0000011a: <LoadFromEnvironment>: <Reg8: 17, Reg8: 0, UInt8: 24>
+==> 0000011e: <NewObject>: <Reg8: 16>
+==> 00000120: <PutNewOwnByIdShort>: <Reg8: 16, Reg8: 6, string_id: 204>  # String: 'props' (Identifier)
+==> 00000124: <PutNewOwnById>: <Reg8: 16, Reg8: 20, string_id: 12913>  # String: 'inputRef' (Identifier)
+==> 00000129: <PutNewOwnById>: <Reg8: 16, Reg8: 14, string_id: 18214>  # String: 'mostRecentEventCount' (Identifier)
+==> 0000012e: <PutNewOwnById>: <Reg8: 16, Reg8: 19, string_id: 11304>  # String: 'selection' (Identifier)
+==> 00000133: <PutNewOwnByIdShort>: <Reg8: 16, Reg8: 8, string_id: 102>  # String: 'text' (Identifier)
+==> 00000137: <PutNewOwnById>: <Reg8: 16, Reg8: 5, string_id: 18117>  # String: 'viewCommands' (Identifier)
+==> 0000013c: <Call2>: <Reg8: 16, Reg8: 17, Reg8: 3, Reg8: 16>
+==> 00000141: <GetById>: <Reg8: 17, Reg8: 16, UInt8: 21, string_id: 9086>  # String: 'setLastNativeText' (Identifier)
+==> 00000147: <StoreToEnvironment>: <Reg8: 7, UInt8: 5, Reg8: 17>
+==> 0000014b: <GetById>: <Reg8: 16, Reg8: 16, UInt8: 22, string_id: 13936>  # String: 'setLastNativeSelection' (Identifier)
+==> 00000151: <StoreToEnvironment>: <Reg8: 7, UInt8: 6, Reg8: 16>
+==> 00000155: <LoadFromEnvironment>: <Reg8: 16, Reg8: 0, UInt8: 14>
+==> 00000159: <GetById>: <Reg8: 19, Reg8: 16, UInt8: 23, string_id: 18518>  # String: 'useLayoutEffect' (Identifier)
+==> 0000015f: <CreateClosure>: <Reg8: 17, Reg8: 7, function_id: 6202>  # Function: [#6202  of 58 bytes]: 1 params @ offset 0x00197d4d
+==> 00000164: <NewArray>: <Reg8: 16, UInt16: 0>
+==> 00000168: <Call3>: <Reg8: 16, Reg8: 19, Reg8: 3, Reg8: 17, Reg8: 16>
+==> 0000016e: <LoadFromEnvironment>: <Reg8: 16, Reg8: 0, UInt8: 14>
+==> 00000172: <GetByIdShort>: <Reg8: 17, Reg8: 16, UInt8: 24, string_id: 248>  # String: 'useCallback' (Identifier)
+==> 00000177: <NewArray>: <Reg8: 16, UInt16: 2>
+==> 0000017b: <PutOwnByIndex>: <Reg8: 16, Reg8: 14, UInt8: 0>
+==> 0000017f: <PutOwnByIndex>: <Reg8: 16, Reg8: 5, UInt8: 1>
+==> 00000183: <CreateClosure>: <Reg8: 5, Reg8: 7, function_id: 6204>  # Function: [#6204  of 112 bytes]: 2 params @ offset 0x00197dde
+==> 00000188: <Call3>: <Reg8: 17, Reg8: 17, Reg8: 3, Reg8: 5, Reg8: 16>
+==> 0000018e: <LoadFromEnvironment>: <Reg8: 5, Reg8: 0, UInt8: 10>
+==> 00000192: <GetByIdShort>: <Reg8: 16, Reg8: 5, UInt8: 13, string_id: 107>  # String: 'default' (Identifier)
+==> 00000197: <GetById>: <Reg8: 5, Reg8: 6, UInt8: 25, string_id: 7690>  # String: 'forwardedRef' (Identifier)
+==> 0000019d: <Call3>: <Reg8: 29, Reg8: 16, Reg8: 3, Reg8: 17, Reg8: 5>
+==> 000001a3: <GetById>: <Reg8: 5, Reg8: 6, UInt8: 19, string_id: 18230>  # String: 'multiline' (Identifier)
+==> 000001a9: <JNotEqual>: <Addr8: 6, Reg8: 5, Reg8: 11>  # Address: 000001af
+==> 000001ad: <LoadConstFalse>: <Reg8: 5>
+==> 000001af: <GetById>: <Reg8: 16, Reg8: 6, UInt8: 26, string_id: 11856>  # String: 'submitBehavior' (Identifier)
+==> 000001b5: <JNotEqual>: <Addr8: 45, Reg8: 16, Reg8: 11>  # Address: 000001e2
+==> 000001b9: <GetById>: <Reg8: 17, Reg8: 6, UInt8: 27, string_id: 14452>  # String: 'blurOnSubmit' (Identifier)
+==> 000001bf: <JmpTrue>: <Addr8: 19, Reg8: 5>  # Address: 000001d2
+==> 000001c2: <LoadConstString>: <Reg8: 20, string_id: 4719>  # String: 'blurAndSubmit' (String)
+==> 000001c6: <LoadConstFalse>: <Reg8: 16>
+==> 000001c8: <JStrictNotEqual>: <Addr8: 53, Reg8: 17, Reg8: 16>  # Address: 000001fd
+==> 000001cc: <LoadConstString>: <Reg8: 20, string_id: 5207>  # String: 'submit' (String)
+==> 000001d0: <Jmp>: <Addr8: 45>  # Address: 000001fd
+==> 000001d2: <LoadConstString>: <Reg8: 20, string_id: 4719>  # String: 'blurAndSubmit' (String)
+==> 000001d6: <LoadConstTrue>: <Reg8: 16>
+==> 000001d8: <JStrictEqual>: <Addr8: 37, Reg8: 17, Reg8: 16>  # Address: 000001fd
+==> 000001dc: <LoadConstString>: <Reg8: 20, string_id: 2756>  # String: 'newline' (String)
+==> 000001e0: <Jmp>: <Addr8: 29>  # Address: 000001fd
+==> 000001e2: <JmpTrue>: <Addr8: 21, Reg8: 5>  # Address: 000001f7
+==> 000001e5: <GetById>: <Reg8: 16, Reg8: 6, UInt8: 26, string_id: 11856>  # String: 'submitBehavior' (Identifier)
+==> 000001eb: <LoadConstString>: <Reg8: 20, string_id: 4719>  # String: 'blurAndSubmit' (String)
+==> 000001ef: <LoadConstString>: <Reg8: 5, string_id: 2756>  # String: 'newline' (String)
+==> 000001f3: <JStrictEqual>: <Addr8: 10, Reg8: 16, Reg8: 5>  # Address: 000001fd
+==> 000001f7: <GetById>: <Reg8: 20, Reg8: 6, UInt8: 26, string_id: 11856>  # String: 'submitBehavior' (Identifier)
+==> 000001fd: <GetById>: <Reg8: 22, Reg8: 6, UInt8: 28, string_id: 8503>  # String: 'accessible' (Identifier)
+==> 00000203: <GetById>: <Reg8: 5, Reg8: 6, UInt8: 29, string_id: 13517>  # String: 'focusable' (Identifier)
+==> 00000209: <LoadConstFalse>: <Reg8: 17>
+==> 0000020b: <StrictNeq>: <Reg8: 16, Reg8: 5, Reg8: 17>
+==> 0000020f: <GetById>: <Reg8: 32, Reg8: 6, UInt8: 30, string_id: 9171>  # String: 'editable' (Identifier)
+==> 00000215: <StoreToEnvironment>: <Reg8: 7, UInt8: 7, Reg8: 32>
+==> 00000219: <GetById>: <Reg8: 31, Reg8: 6, UInt8: 31, string_id: 10232>  # String: 'hitSlop' (Identifier)
+==> 0000021f: <StoreToEnvironment>: <Reg8: 7, UInt8: 8, Reg8: 31>
+==> 00000223: <GetByIdShort>: <Reg8: 27, Reg8: 6, UInt8: 32, string_id: 129>  # String: 'onPress' (Identifier)
+==> 00000228: <StoreToEnvironment>: <Reg8: 7, UInt8: 9, Reg8: 27>
+==> 0000022c: <GetById>: <Reg8: 26, Reg8: 6, UInt8: 33, string_id: 9702>  # String: 'onPressIn' (Identifier)
+==> 00000232: <StoreToEnvironment>: <Reg8: 7, UInt8: 10, Reg8: 26>
+==> 00000236: <GetById>: <Reg8: 24, Reg8: 6, UInt8: 34, string_id: 14963>  # String: 'onPressOut' (Identifier)
+==> 0000023c: <StoreToEnvironment>: <Reg8: 7, UInt8: 11, Reg8: 24>
+==> 00000240: <GetById>: <Reg8: 5, Reg8: 6, UInt8: 35, string_id: 15474>  # String: 'rejectResponderTermination' (Identifier)
+==> 00000246: <LoadFromEnvironment>: <Reg8: 19, Reg8: 0, UInt8: 14>
+==> 0000024a: <GetByIdShort>: <Reg8: 23, Reg8: 19, UInt8: 36, string_id: 105>  # String: 'useMemo' (Identifier)
+==> 0000024f: <NewArray>: <Reg8: 19, UInt16: 6>
+==> 00000253: <PutOwnByIndex>: <Reg8: 19, Reg8: 32, UInt8: 0>
+==> 00000257: <PutOwnByIndex>: <Reg8: 19, Reg8: 31, UInt8: 1>
+==> 0000025b: <PutOwnByIndex>: <Reg8: 19, Reg8: 27, UInt8: 2>
+==> 0000025f: <PutOwnByIndex>: <Reg8: 19, Reg8: 26, UInt8: 3>
+==> 00000263: <PutOwnByIndex>: <Reg8: 19, Reg8: 24, UInt8: 4>
+==> 00000267: <PutOwnByIndex>: <Reg8: 19, Reg8: 5, UInt8: 5>
+==> 0000026b: <CreateClosure>: <Reg8: 5, Reg8: 7, function_id: 6214>  # Function: [#6214  of 52 bytes]: 1 params @ offset 0x00198087
+==> 00000270: <Call3>: <Reg8: 23, Reg8: 23, Reg8: 3, Reg8: 5, Reg8: 19>
+==> 00000276: <GetById>: <Reg8: 19, Reg8: 6, UInt8: 37, string_id: 16497>  # String: 'caretHidden' (Identifier)
+==> 0000027c: <LoadFromEnvironment>: <Reg8: 5, Reg8: 0, UInt8: 9>
+==> 00000280: <GetByIdShort>: <Reg8: 5, Reg8: 5, UInt8: 13, string_id: 107>  # String: 'default' (Identifier)
+==> 00000285: <GetById>: <Reg8: 5, Reg8: 5, UInt8: 38, string_id: 10219>  # String: 'isTesting' (Identifier)
+==> 0000028b: <JmpFalse>: <Addr8: 5, Reg8: 5>  # Address: 00000290
+==> 0000028e: <LoadConstTrue>: <Reg8: 19>
+==> 00000290: <LoadFromEnvironment>: <Reg8: 5, Reg8: 0, UInt8: 5>
+==> 00000294: <GetByIdShort>: <Reg8: 5, Reg8: 5, UInt8: 13, string_id: 107>  # String: 'default' (Identifier)
+==> 00000299: <Call2>: <Reg8: 24, Reg8: 5, Reg8: 3, Reg8: 23>
+==> 0000029e: <GetById>: <Reg8: 5, Reg8: 24, UInt8: 39, string_id: 11535>  # String: 'onBlur' (Identifier)
+==> 000002a4: <GetById>: <Reg8: 5, Reg8: 24, UInt8: 40, string_id: 11551>  # String: 'onFocus' (Identifier)
+==> 000002aa: <LoadFromEnvironment>: <Reg8: 5, Reg8: 0, UInt8: 3>
+==> 000002ae: <GetByIdShort>: <Reg8: 23, Reg8: 5, UInt8: 13, string_id: 107>  # String: 'default' (Identifier)
+==> 000002b3: <LoadFromEnvironment>: <Reg8: 5, Reg8: 0, UInt8: 1>
+==> 000002b7: <Call3>: <Reg8: 23, Reg8: 23, Reg8: 3, Reg8: 24, Reg8: 5>
+==> 000002bd: <Eq>: <Reg8: 5, Reg8: 6, Reg8: 11>
+==> 000002c1: <LoadConstUndefined>: <Reg8: 26>
+==> 000002c3: <JmpTrue>: <Addr8: 9, Reg8: 5>  # Address: 000002cc
+==> 000002c6: <GetById>: <Reg8: 26, Reg8: 6, UInt8: 41, string_id: 11900>  # String: 'aria-label' (Identifier)
+==> 000002cc: <JNotEqual>: <Addr8: 22, Reg8: 26, Reg8: 11>  # Address: 000002e2
+==> 000002d0: <Eq>: <Reg8: 24, Reg8: 6, Reg8: 11>
+==> 000002d4: <LoadConstUndefined>: <Reg8: 5>
+==> 000002d6: <JmpTrue>: <Addr8: 9, Reg8: 24>  # Address: 000002df
+==> 000002d9: <GetById>: <Reg8: 5, Reg8: 6, UInt8: 42, string_id: 16000>  # String: 'accessibilityLabel' (Identifier)
+==> 000002df: <Mov>: <Reg8: 26, Reg8: 5>
+==> 000002e2: <JNotEqual>: <Addr8: 32, Reg8: 15, Reg8: 11>  # Address: 00000302
+==> 000002e6: <JNotEqual>: <Addr8: 28, Reg8: 25, Reg8: 11>  # Address: 00000302
+==> 000002ea: <JNotEqual>: <Addr8: 24, Reg8: 21, Reg8: 11>  # Address: 00000302
+==> 000002ee: <JNotEqual>: <Addr8: 20, Reg8: 18, Reg8: 11>  # Address: 00000302
+==> 000002f2: <JNotEqual>: <Addr8: 16, Reg8: 10, Reg8: 11>  # Address: 00000302
+==> 000002f6: <Neq>: <Reg8: 5, Reg8: 9, Reg8: 11>
+==> 000002fa: <LoadConstUndefined>: <Reg8: 24>
+==> 000002fc: <JmpFalseLong>: <Addr32: 142, Reg8: 5>  # Address: 0000038a
+==> 00000302: <NewObject>: <Reg8: 5>
+==> 00000304: <JNotEqual>: <Addr8: 22, Reg8: 25, Reg8: 11>  # Address: 0000031a
+==> 00000308: <Eq>: <Reg8: 31, Reg8: 15, Reg8: 11>
+==> 0000030c: <LoadConstUndefined>: <Reg8: 27>
+==> 0000030e: <JmpTrue>: <Addr8: 9, Reg8: 31>  # Address: 00000317
+==> 00000311: <GetById>: <Reg8: 27, Reg8: 15, UInt8: 43, string_id: 8663>  # String: 'busy' (Identifier)
+==> 00000317: <Mov>: <Reg8: 25, Reg8: 27>
+==> 0000031a: <PutNewOwnById>: <Reg8: 5, Reg8: 25, string_id: 8663>  # String: 'busy' (Identifier)
+==> 0000031f: <JNotEqual>: <Addr8: 22, Reg8: 21, Reg8: 11>  # Address: 00000335
+==> 00000323: <Eq>: <Reg8: 27, Reg8: 15, Reg8: 11>
+==> 00000327: <LoadConstUndefined>: <Reg8: 25>
+==> 00000329: <JmpTrue>: <Addr8: 9, Reg8: 27>  # Address: 00000332
+==> 0000032c: <GetById>: <Reg8: 25, Reg8: 15, UInt8: 44, string_id: 14576>  # String: 'checked' (Identifier)
+==> 00000332: <Mov>: <Reg8: 21, Reg8: 25>
+==> 00000335: <PutNewOwnById>: <Reg8: 5, Reg8: 21, string_id: 14576>  # String: 'checked' (Identifier)
+==> 0000033a: <JNotEqual>: <Addr8: 21, Reg8: 18, Reg8: 11>  # Address: 0000034f
+==> 0000033e: <Eq>: <Reg8: 25, Reg8: 15, Reg8: 11>
+==> 00000342: <LoadConstUndefined>: <Reg8: 21>
+==> 00000344: <JmpTrue>: <Addr8: 8, Reg8: 25>  # Address: 0000034c
+==> 00000347: <GetByIdShort>: <Reg8: 21, Reg8: 15, UInt8: 45, string_id: 116>  # String: 'disabled' (Identifier)
+==> 0000034c: <Mov>: <Reg8: 18, Reg8: 21>
+==> 0000034f: <PutNewOwnByIdShort>: <Reg8: 5, Reg8: 18, string_id: 116>  # String: 'disabled' (Identifier)
+==> 00000353: <JNotEqual>: <Addr8: 22, Reg8: 10, Reg8: 11>  # Address: 00000369
+==> 00000357: <Eq>: <Reg8: 21, Reg8: 15, Reg8: 11>
+==> 0000035b: <LoadConstUndefined>: <Reg8: 18>
+==> 0000035d: <JmpTrue>: <Addr8: 9, Reg8: 21>  # Address: 00000366
+==> 00000360: <GetById>: <Reg8: 18, Reg8: 15, UInt8: 46, string_id: 16524>  # String: 'expanded' (Identifier)
+==> 00000366: <Mov>: <Reg8: 10, Reg8: 18>
+==> 00000369: <PutNewOwnById>: <Reg8: 5, Reg8: 10, string_id: 16524>  # String: 'expanded' (Identifier)
+==> 0000036e: <JNotEqual>: <Addr8: 21, Reg8: 9, Reg8: 11>  # Address: 00000383
+==> 00000372: <Eq>: <Reg8: 18, Reg8: 15, Reg8: 11>
+==> 00000376: <LoadConstUndefined>: <Reg8: 10>
+==> 00000378: <JmpTrue>: <Addr8: 8, Reg8: 18>  # Address: 00000380
+==> 0000037b: <GetByIdShort>: <Reg8: 10, Reg8: 15, UInt8: 47, string_id: 222>  # String: 'selected' (Identifier)
+==> 00000380: <Mov>: <Reg8: 9, Reg8: 10>
+==> 00000383: <PutNewOwnByIdShort>: <Reg8: 5, Reg8: 9, string_id: 222>  # String: 'selected' (Identifier)
+==> 00000387: <Mov>: <Reg8: 24, Reg8: 5>
+==> 0000038a: <GetByIdShort>: <Reg8: 15, Reg8: 6, UInt8: 48, string_id: 172>  # String: 'style' (Identifier)
+==> 0000038f: <LoadFromEnvironment>: <Reg8: 5, Reg8: 0, UInt8: 6>
+==> 00000393: <GetByIdShort>: <Reg8: 9, Reg8: 5, UInt8: 13, string_id: 107>  # String: 'default' (Identifier)
+==> 00000398: <GetByIdShort>: <Reg8: 5, Reg8: 6, UInt8: 48, string_id: 172>  # String: 'style' (Identifier)
+==> 0000039d: <Call2>: <Reg8: 18, Reg8: 9, Reg8: 3, Reg8: 5>
+==> 000003a2: <Mov>: <Reg8: 9, Reg8: 15>
+==> 000003a5: <JEqualLong>: <Addr32: 131, Reg8: 18, Reg8: 11>  # Address: 00000428
+==> 000003ac: <Eq>: <Reg8: 10, Reg8: 18, Reg8: 11>
+==> 000003b0: <LoadConstUndefined>: <Reg8: 5>
+==> 000003b2: <JmpTrue>: <Addr8: 8, Reg8: 10>  # Address: 000003ba
+==> 000003b5: <GetByIdShort>: <Reg8: 5, Reg8: 18, UInt8: 49, string_id: 143>  # String: 'fontWeight' (Identifier)
+==> 000003ba: <TypeOf>: <Reg8: 10, Reg8: 5>
+==> 000003bd: <LoadConstString>: <Reg8: 5, string_id: 7552>  # String: 'number' (Identifier)
+==> 000003c1: <LoadConstNull>: <Reg8: 21>
+==> 000003c3: <JStrictNotEqual>: <Addr8: 29, Reg8: 10, Reg8: 5>  # Address: 000003e0
+==> 000003c7: <NewObject>: <Reg8: 5>
+==> 000003c9: <GetByIdShort>: <Reg8: 25, Reg8: 18, UInt8: 49, string_id: 143>  # String: 'fontWeight' (Identifier)
+==> 000003ce: <GetByIdShort>: <Reg8: 10, Reg8: 25, UInt8: 50, string_id: 33>  # String: 'toString' (Identifier)
+==> 000003d3: <Call1>: <Reg8: 10, Reg8: 10, Reg8: 25>
+==> 000003d7: <PutById>: <Reg8: 5, Reg8: 10, UInt8: 1, string_id: 143>  # String: 'fontWeight' (Identifier)
+==> 000003dd: <Mov>: <Reg8: 21, Reg8: 5>
+==> 000003e0: <GetById>: <Reg8: 5, Reg8: 18, UInt8: 51, string_id: 16773>  # String: 'verticalAlign' (Identifier)
+==> 000003e6: <Mov>: <Reg8: 10, Reg8: 21>
+==> 000003e9: <JEqual>: <Addr8: 41, Reg8: 5, Reg8: 11>  # Address: 00000412
+==> 000003ed: <Mov>: <Reg8: 5, Reg8: 21>
+==> 000003f0: <JmpTrue>: <Addr8: 5, Reg8: 21>  # Address: 000003f5
+==> 000003f3: <NewObject>: <Reg8: 5>
+==> 000003f5: <LoadFromEnvironment>: <Reg8: 21, Reg8: 0, UInt8: 22>
+==> 000003f9: <GetById>: <Reg8: 18, Reg8: 18, UInt8: 51, string_id: 16773>  # String: 'verticalAlign' (Identifier)
+==> 000003ff: <GetByVal>: <Reg8: 18, Reg8: 21, Reg8: 18>
+==> 00000403: <PutById>: <Reg8: 5, Reg8: 18, UInt8: 2, string_id: 10200>  # String: 'textAlignVertical' (Identifier)
+==> 00000409: <PutById>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 16773>  # String: 'verticalAlign' (Identifier)
+==> 0000040f: <Mov>: <Reg8: 10, Reg8: 5>
+==> 00000412: <Mov>: <Reg8: 9, Reg8: 15>
+==> 00000415: <JEqual>: <Addr8: 19, Reg8: 10, Reg8: 11>  # Address: 00000428
+==> 00000419: <NewArray>: <Reg8: 5, UInt16: 2>
+==> 0000041d: <PutOwnByIndex>: <Reg8: 5, Reg8: 15, UInt8: 0>
+==> 00000421: <PutOwnByIndex>: <Reg8: 5, Reg8: 10, UInt8: 1>
+==> 00000425: <Mov>: <Reg8: 9, Reg8: 5>
+==> 00000428: <GetById>: <Reg8: 21, Reg8: 6, UInt8: 52, string_id: 16553>  # String: 'autoCapitalize' (Identifier)
+==> 0000042e: <JmpTrue>: <Addr8: 7, Reg8: 21>  # Address: 00000435
+==> 00000431: <LoadConstString>: <Reg8: 21, string_id: 2583>  # String: 'sentences' (String)
+==> 00000435: <Eq>: <Reg8: 5, Reg8: 6, Reg8: 11>
+==> 00000439: <LoadConstUndefined>: <Reg8: 25>
+==> 0000043b: <JmpTrue>: <Addr8: 9, Reg8: 5>  # Address: 00000444
+==> 0000043e: <GetById>: <Reg8: 25, Reg8: 6, UInt8: 53, string_id: 11901>  # String: 'aria-labelledby' (Identifier)
+==> 00000444: <JNotEqual>: <Addr8: 22, Reg8: 25, Reg8: 11>  # Address: 0000045a
+==> 00000448: <Eq>: <Reg8: 10, Reg8: 6, Reg8: 11>
+==> 0000044c: <LoadConstUndefined>: <Reg8: 5>
+==> 0000044e: <JmpTrue>: <Addr8: 9, Reg8: 10>  # Address: 00000457
+==> 00000451: <GetById>: <Reg8: 5, Reg8: 6, UInt8: 54, string_id: 16001>  # String: 'accessibilityLabelledBy' (Identifier)
+==> 00000457: <Mov>: <Reg8: 25, Reg8: 5>
+==> 0000045a: <GetById>: <Reg8: 10, Reg8: 6, UInt8: 55, string_id: 16528>  # String: 'aria-hidden' (Identifier)
+==> 00000460: <LoadConstTrue>: <Reg8: 5>
+==> 00000462: <LoadConstUndefined>: <Reg8: 15>
+==> 00000464: <JStrictNotEqual>: <Addr8: 8, Reg8: 10, Reg8: 5>  # Address: 0000046c
+==> 00000468: <LoadConstString>: <Reg8: 15, string_id: 4755>  # String: 'no-hide-descendants' (String)
+==> 0000046c: <GetById>: <Reg8: 10, Reg8: 6, UInt8: 56, string_id: 8894>  # String: 'placeholder' (Identifier)
+==> 00000472: <JNotEqual>: <Addr8: 8, Reg8: 10, Reg8: 11>  # Address: 0000047a
+==> 00000476: <LoadConstString>: <Reg8: 10, string_id: 7163>  # String: '' (Identifier)
+==> 0000047a: <GetByIdShort>: <Reg8: 32, Reg8: 6, UInt8: 57, string_id: 89>  # String: 'children' (Identifier)
+==> 0000047f: <LoadFromEnvironment>: <Reg8: 18, Reg8: 0, UInt8: 15>
+==> 00000483: <GetById>: <Reg8: 27, Reg8: 18, UInt8: 58, string_id: 8997>  # String: 'Children' (Identifier)
+==> 00000489: <GetById>: <Reg8: 18, Reg8: 27, UInt8: 59, string_id: 7735>  # String: 'count' (Identifier)
+==> 0000048f: <Call2>: <Reg8: 27, Reg8: 18, Reg8: 27, Reg8: 32>
+==> 00000494: <LoadFromEnvironment>: <Reg8: 18, Reg8: 0, UInt8: 12>
+==> 00000498: <GetByIdShort>: <Reg8: 33, Reg8: 18, UInt8: 13, string_id: 107>  # String: 'default' (Identifier)
+==> 0000049d: <GetByIdShort>: <Reg8: 18, Reg8: 6, UInt8: 17, string_id: 205>  # String: 'value' (Identifier)
+==> 000004a2: <Neq>: <Reg8: 18, Reg8: 18, Reg8: 11>
+==> 000004a6: <JmpFalse>: <Addr8: 6, Reg8: 18>  # Address: 000004ac
+==> 000004a9: <Mov>: <Reg8: 18, Reg8: 27>
+==> 000004ac: <Not>: <Reg8: 31, Reg8: 18>
+==> 000004af: <LoadConstString>: <Reg8: 18, string_id: 2732>  # String: 'Cannot specify both value and children.' (String)
+==> 000004b3: <Call3>: <Reg8: 18, Reg8: 33, Reg8: 3, Reg8: 31, Reg8: 18>
+==> 000004b9: <Mov>: <Reg8: 18, Reg8: 32>
+==> 000004bc: <JNotGreater>: <Addr8: 34, Reg8: 27, Reg8: 30>  # Address: 000004de
+==> 000004c0: <LoadFromEnvironment>: <Reg8: 27, Reg8: 0, UInt8: 16>
+==> 000004c4: <GetByIdShort>: <Reg8: 31, Reg8: 27, UInt8: 60, string_id: 122>  # String: 'jsx' (Identifier)
+==> 000004c9: <LoadFromEnvironment>: <Reg8: 27, Reg8: 0, UInt8: 7>
+==> 000004cd: <GetByIdShort>: <Reg8: 30, Reg8: 27, UInt8: 13, string_id: 107>  # String: 'default' (Identifier)
+==> 000004d2: <NewObject>: <Reg8: 27>
+==> 000004d4: <PutNewOwnByIdShort>: <Reg8: 27, Reg8: 32, string_id: 89>  # String: 'children' (Identifier)
+==> 000004d8: <Call3>: <Reg8: 18, Reg8: 31, Reg8: 3, Reg8: 30, Reg8: 27>
+==> 000004de: <NewObject>: <Reg8: 27>
+==> 000004e0: <PutNewOwnById>: <Reg8: 27, Reg8: 2, string_id: 10266>  # String: 'selectionColor' (Identifier)
+==> 000004e5: <JStrictNotEqual>: <Addr8: 7, Reg8: 4, Reg8: 3>  # Address: 000004ec
+==> 000004e9: <Mov>: <Reg8: 4, Reg8: 2>
+==> 000004ec: <PutNewOwnById>: <Reg8: 27, Reg8: 4, string_id: 18413>  # String: 'selectionHandleColor' (Identifier)
+==> 000004f1: <JStrictNotEqual>: <Addr8: 7, Reg8: 1, Reg8: 3>  # Address: 000004f8
+==> 000004f5: <Mov>: <Reg8: 1, Reg8: 2>
+==> 000004f8: <PutNewOwnById>: <Reg8: 27, Reg8: 1, string_id: 15430>  # String: 'cursorColor' (Identifier)
+==> 000004fd: <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 16>
+==> 00000501: <GetByIdShort>: <Reg8: 4, Reg8: 1, UInt8: 60, string_id: 122>  # String: 'jsx' (Identifier)
+==> 00000506: <LoadFromEnvironment>: <Reg8: 2, Reg8: 0, UInt8: 17>
+==> 0000050a: <NewObject>: <Reg8: 1>
+==> 0000050c: <PutNewOwnByIdShort>: <Reg8: 1, Reg8: 29, string_id: 158>  # String: 'ref' (Identifier)
+==> 00000510: <Mov>: <Reg8: 35, Reg8: 1>
+==> 00000513: <Mov>: <Reg8: 34, Reg8: 28>
+==> 00000516: <CallBuiltin>: <Reg8: 28, UInt8: 44, UInt8: 3>  # Built-in function: [#44 copyDataProperties]
+==> 0000051a: <Mov>: <Reg8: 35, Reg8: 1>
+==> 0000051d: <Mov>: <Reg8: 34, Reg8: 27>
+==> 00000520: <CallBuiltin>: <Reg8: 27, UInt8: 44, UInt8: 3>  # Built-in function: [#44 copyDataProperties]
+==> 00000524: <Mov>: <Reg8: 35, Reg8: 1>
+==> 00000527: <Mov>: <Reg8: 34, Reg8: 23>
+==> 0000052a: <CallBuiltin>: <Reg8: 23, UInt8: 44, UInt8: 3>  # Built-in function: [#44 copyDataProperties]
+==> 0000052e: <LoadConstString>: <Reg8: 23, string_id: 16000>  # String: 'accessibilityLabel' (Identifier)
+==> 00000532: <PutOwnByVal>: <Reg8: 1, Reg8: 26, Reg8: 23, UInt8: 1>
+==> 00000537: <LoadConstString>: <Reg8: 23, string_id: 16001>  # String: 'accessibilityLabelledBy' (Identifier)
+==> 0000053b: <PutOwnByVal>: <Reg8: 1, Reg8: 25, Reg8: 23, UInt8: 1>
+==> 00000540: <LoadConstString>: <Reg8: 23, string_id: 57>  # String: 'accessibilityState' (Identifier)
+==> 00000544: <PutOwnByVal>: <Reg8: 1, Reg8: 24, Reg8: 23, UInt8: 1>
+==> 00000549: <StrictNeq>: <Reg8: 22, Reg8: 22, Reg8: 17>
+==> 0000054d: <LoadConstString>: <Reg8: 17, string_id: 8503>  # String: 'accessible' (Identifier)
+==> 00000551: <PutOwnByVal>: <Reg8: 1, Reg8: 22, Reg8: 17, UInt8: 1>
+==> 00000556: <GetById>: <Reg8: 22, Reg8: 6, UInt8: 61, string_id: 12302>  # String: 'experimental_acceptDragAndDropTypes' (Identifier)
+==> 0000055c: <LoadConstString>: <Reg8: 17, string_id: 12303>  # String: 'acceptDragAndDropTypes' (Identifier)
+==> 00000560: <PutOwnByVal>: <Reg8: 1, Reg8: 22, Reg8: 17, UInt8: 1>
+==> 00000565: <LoadConstString>: <Reg8: 17, string_id: 16553>  # String: 'autoCapitalize' (Identifier)
+==> 00000569: <PutOwnByVal>: <Reg8: 1, Reg8: 21, Reg8: 17, UInt8: 1>
+==> 0000056e: <LoadConstString>: <Reg8: 17, string_id: 11856>  # String: 'submitBehavior' (Identifier)
+==> 00000572: <PutOwnByVal>: <Reg8: 1, Reg8: 20, Reg8: 17, UInt8: 1>
+==> 00000577: <LoadConstString>: <Reg8: 17, string_id: 16497>  # String: 'caretHidden' (Identifier)
+==> 0000057b: <PutOwnByVal>: <Reg8: 1, Reg8: 19, Reg8: 17, UInt8: 1>
+==> 00000580: <LoadConstString>: <Reg8: 17, string_id: 89>  # String: 'children' (Identifier)
+==> 00000584: <PutOwnByVal>: <Reg8: 1, Reg8: 18, Reg8: 17, UInt8: 1>
+==> 00000589: <GetById>: <Reg8: 18, Reg8: 6, UInt8: 62, string_id: 10567>  # String: 'disableFullscreenUI' (Identifier)
+==> 0000058f: <LoadConstString>: <Reg8: 17, string_id: 10567>  # String: 'disableFullscreenUI' (Identifier)
+==> 00000593: <PutOwnByVal>: <Reg8: 1, Reg8: 18, Reg8: 17, UInt8: 1>
+==> 00000598: <JStrictEqual>: <Addr8: 7, Reg8: 12, Reg8: 3>  # Address: 0000059f
+==> 0000059c: <Not>: <Reg8: 16, Reg8: 12>
+==> 0000059f: <LoadConstString>: <Reg8: 12, string_id: 13517>  # String: 'focusable' (Identifier)
+==> 000005a3: <PutOwnByVal>: <Reg8: 1, Reg8: 16, Reg8: 12, UInt8: 1>
+==> 000005a8: <LoadConstString>: <Reg8: 12, string_id: 8876>  # String: 'importantForAccessibility' (Identifier)
+==> 000005ac: <PutOwnByVal>: <Reg8: 1, Reg8: 15, Reg8: 12, UInt8: 1>
+==> 000005b1: <LoadConstString>: <Reg8: 12, string_id: 18214>  # String: 'mostRecentEventCount' (Identifier)
+==> 000005b5: <PutOwnByVal>: <Reg8: 1, Reg8: 14, Reg8: 12, UInt8: 1>
+==> 000005ba: <JNotEqual>: <Addr8: 10, Reg8: 13, Reg8: 11>  # Address: 000005c4
+==> 000005be: <GetById>: <Reg8: 13, Reg8: 6, UInt8: 63, string_id: 15635>  # String: 'nativeID' (Identifier)
+==> 000005c4: <LoadConstString>: <Reg8: 12, string_id: 15635>  # String: 'nativeID' (Identifier)
+==> 000005c8: <PutOwnByVal>: <Reg8: 1, Reg8: 13, Reg8: 12, UInt8: 1>
+==> 000005cd: <GetById>: <Reg8: 12, Reg8: 6, UInt8: 64, string_id: 7941>  # String: 'rows' (Identifier)
+==> 000005d3: <JNotEqual>: <Addr8: 10, Reg8: 12, Reg8: 11>  # Address: 000005dd
+==> 000005d7: <GetById>: <Reg8: 12, Reg8: 6, UInt8: 65, string_id: 14596>  # String: 'numberOfLines' (Identifier)
+==> 000005dd: <LoadConstString>: <Reg8: 11, string_id: 14596>  # String: 'numberOfLines' (Identifier)
+==> 000005e1: <PutOwnByVal>: <Reg8: 1, Reg8: 12, Reg8: 11, UInt8: 1>
+==> 000005e6: <CreateClosure>: <Reg8: 12, Reg8: 7, function_id: 6212>  # Function: [#6212 _onBlur of 70 bytes]: 2 params @ offset 0x0019801b
+==> 000005eb: <LoadConstString>: <Reg8: 11, string_id: 11535>  # String: 'onBlur' (Identifier)
+==> 000005ef: <PutOwnByVal>: <Reg8: 1, Reg8: 12, Reg8: 11, UInt8: 1>
+==> 000005f4: <CreateClosure>: <Reg8: 12, Reg8: 7, function_id: 6209>  # Function: [#6209 _onChange of 124 bytes]: 2 params @ offset 0x00197efc
+==> 000005f9: <LoadConstString>: <Reg8: 11, string_id: 11543>  # String: 'onChange' (Identifier)
+==> 000005fd: <PutOwnByVal>: <Reg8: 1, Reg8: 12, Reg8: 11, UInt8: 1>
+==> 00000602: <CreateClosure>: <Reg8: 12, Reg8: 7, function_id: 6211>  # Function: [#6211 _onFocus of 70 bytes]: 2 params @ offset 0x00197fd5
+==> 00000607: <LoadConstString>: <Reg8: 11, string_id: 11551>  # String: 'onFocus' (Identifier)
+==> 0000060b: <PutOwnByVal>: <Reg8: 1, Reg8: 12, Reg8: 11, UInt8: 1>
+==> 00000610: <CreateClosure>: <Reg8: 12, Reg8: 7, function_id: 6213>  # Function: [#6213 _onScroll of 38 bytes]: 2 params @ offset 0x00198061
+==> 00000615: <LoadConstString>: <Reg8: 11, string_id: 9263>  # String: 'onScroll' (Identifier)
+==> 00000619: <PutOwnByVal>: <Reg8: 1, Reg8: 12, Reg8: 11, UInt8: 1>
+==> 0000061e: <CreateClosure>: <Reg8: 11, Reg8: 7, function_id: 6210>  # Function: [#6210 _onSelectionChange of 93 bytes]: 2 params @ offset 0x00197f78
+==> 00000623: <LoadConstString>: <Reg8: 7, string_id: 11555>  # String: 'onSelectionChange' (Identifier)
+==> 00000627: <PutOwnByVal>: <Reg8: 1, Reg8: 11, Reg8: 7, UInt8: 1>
+==> 0000062c: <LoadConstString>: <Reg8: 7, string_id: 8894>  # String: 'placeholder' (Identifier)
+==> 00000630: <PutOwnByVal>: <Reg8: 1, Reg8: 10, Reg8: 7, UInt8: 1>
+==> 00000635: <LoadConstString>: <Reg8: 7, string_id: 172>  # String: 'style' (Identifier)
+==> 00000639: <PutOwnByVal>: <Reg8: 1, Reg8: 9, Reg8: 7, UInt8: 1>
+==> 0000063e: <LoadConstString>: <Reg8: 7, string_id: 102>  # String: 'text' (Identifier)
+==> 00000642: <PutOwnByVal>: <Reg8: 1, Reg8: 8, Reg8: 7, UInt8: 1>
+==> 00000647: <GetById>: <Reg8: 7, Reg8: 6, UInt8: 66, string_id: 9607>  # String: 'textBreakStrategy' (Identifier)
+==> 0000064d: <LoadConstString>: <Reg8: 6, string_id: 9607>  # String: 'textBreakStrategy' (Identifier)
+==> 00000651: <PutOwnByVal>: <Reg8: 1, Reg8: 7, Reg8: 6, UInt8: 1>
+==> 00000656: <Call3>: <Reg8: 4, Reg8: 4, Reg8: 3, Reg8: 2, Reg8: 1>
+==> 0000065c: <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 16>
+==> 00000660: <GetByIdShort>: <Reg8: 2, Reg8: 1, UInt8: 60, string_id: 122>  # String: 'jsx' (Identifier)
+==> 00000665: <LoadFromEnvironment>: <Reg8: 0, Reg8: 0, UInt8: 8>
+==> 00000669: <GetByIdShort>: <Reg8: 1, Reg8: 0, UInt8: 13, string_id: 107>  # String: 'default' (Identifier)
+==> 0000066e: <NewObject>: <Reg8: 0>
+==> 00000670: <PutNewOwnByIdShort>: <Reg8: 0, Reg8: 5, string_id: 205>  # String: 'value' (Identifier)
+==> 00000674: <PutNewOwnByIdShort>: <Reg8: 0, Reg8: 4, string_id: 89>  # String: 'children' (Identifier)
+==> 00000678: <Call3>: <Reg8: 0, Reg8: 2, Reg8: 3, Reg8: 1, Reg8: 0>
+==> 0000067e: <Ret>: <Reg8: 0>
+
+
