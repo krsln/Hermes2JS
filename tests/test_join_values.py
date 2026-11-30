@@ -993,3 +993,13 @@ def test_a_boolean_written_on_one_path_is_read_by_name():
 
     assert "if (r2) {" in out
     assert "if (true) {" not in out
+
+
+# F-374: 98/13208 `flattenChild`: `param2 = false` as a default (`LoadParam r0; if (r0 === undefined) r0 = false`); the branch tests read
+# the `false` and printed `if (false) {` although the caller may pass `true`.
+def test_a_boolean_default_of_a_parameter_is_not_the_value_of_the_tests():
+    hasm = (Path(__file__).parent / "data" / "default_flag_param_98_13208.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 13208, strict=False), verbose=False, raw=False)
+
+    assert "if (r0) {" in out
+    assert "if (false) {" not in out

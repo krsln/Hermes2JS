@@ -334,7 +334,10 @@ class OpcodeHandler(ABC):
         if (
                 isinstance(value, BooleanLiteral) and state.handler in ("LoadConstTrue", "LoadConstFalse")
                 and analysis.is_join_value(state) and state.version > 0
-                and state.definition.address not in analysis.default_boolean_writes
+                and (
+                    state.definition.address not in analysis.default_boolean_writes
+                    or analysis.history.get(state.definition.name, ())[state.version - 1].handler == "LoadParam"
+                )
         ):
             state.mark_read()
             state.materialize()

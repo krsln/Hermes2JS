@@ -1,0 +1,102 @@
+
+=> [Function #13208 "flattenChild" of 399 bytes]: 2 params, frame size=25, strict=1, exc handler=0, debug info=0  @ offset 0x002551d8
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 0, UInt8: 2>
+==> 00000003: <LoadConstUndefined>: <Reg8: 2>
+==> 00000005: <JStrictNotEqual>: <Addr8: 6, Reg8: 0, Reg8: 2>  # Address: 0000000b
+==> 00000009: <LoadConstFalse>: <Reg8: 0>
+==> 0000000b: <GetParentEnvironment>: <Reg8: 5, UInt8: 0>
+==> 0000000e: <CreateFunctionEnvironment>: <Reg8: 7, UInt8: 1>
+==> 00000011: <LoadParam>: <Reg8: 4, UInt8: 1>
+==> 00000014: <StoreNPToEnvironment>: <Reg8: 7, UInt8: 0, Reg8: 2>
+==> 00000018: <GetParentEnvironment>: <Reg8: 8, UInt8: 2>
+==> 0000001b: <LoadFromEnvironment>: <Reg8: 6, Reg8: 8, UInt8: 7>
+==> 0000001f: <GetById>: <Reg8: 6, Reg8: 6, UInt8: 0, string_id: 17544>  # String: 'isScreen' (Identifier)
+==> 00000025: <GetParentEnvironment>: <Reg8: 9, UInt8: 1>
+==> 00000028: <LoadFromEnvironment>: <Reg8: 14, Reg8: 9, UInt8: 2>
+==> 0000002c: <Call3>: <Reg8: 6, Reg8: 6, Reg8: 2, Reg8: 4, Reg8: 14>
+==> 00000032: <JmpTrueLong>: <Addr32: 299, Reg8: 6>  # Address: 0000015d
+==> 00000038: <LoadFromEnvironment>: <Reg8: 6, Reg8: 8, UInt8: 3>
+==> 0000003c: <GetById>: <Reg8: 10, Reg8: 6, UInt8: 1, string_id: 9982>  # String: 'isNativeTabTrigger' (Identifier)
+==> 00000042: <Call3>: <Reg8: 10, Reg8: 10, Reg8: 2, Reg8: 4, Reg8: 14>
+==> 00000048: <JmpTrueLong>: <Addr32: 158, Reg8: 10>  # Address: 000000e6
+==> 0000004e: <LoadFromEnvironment>: <Reg8: 10, Reg8: 8, UInt8: 6>
+==> 00000052: <GetById>: <Reg8: 10, Reg8: 10, UInt8: 2, string_id: 14713>  # String: 'isProtectedReactElement' (Identifier)
+==> 00000058: <Call2>: <Reg8: 10, Reg8: 10, Reg8: 2, Reg8: 4>
+==> 0000005d: <JmpTrue>: <Addr8: 75, Reg8: 10>  # Address: 000000a8
+==> 00000060: <LoadFromEnvironment>: <Reg8: 9, Reg8: 9, UInt8: 1>
+==> 00000064: <JmpTrue>: <Addr8: 50, Reg8: 9>  # Address: 00000096
+==> 00000067: <GetGlobalObject>: <Reg8: 9>
+==> 00000069: <TryGetById>: <Reg8: 11, Reg8: 9, UInt8: 3, string_id: 108>  # String: 'console' (Identifier)
+==> 0000006f: <GetByIdShort>: <Reg8: 10, Reg8: 11, UInt8: 4, string_id: 253>  # String: 'warn' (Identifier)
+==> 00000074: <TryGetById>: <Reg8: 9, Reg8: 9, UInt8: 5, string_id: 10>  # String: 'HermesInternal' (Identifier)
+==> 0000007a: <GetByIdShort>: <Reg8: 13, Reg8: 9, UInt8: 6, string_id: 105>  # String: 'concat' (Identifier)
+==> 0000007f: <LoadConstString>: <Reg8: 12, string_id: 1489>  # String: '/_layout"' (String)
+==> 00000083: <LoadConstString>: <Reg8: 9, string_id: 2573>  # String: 'Layout children must be of type Screen, all other children are ignored. To use custom children, create a custom <Layout />. Update Layout Route at: "app' (String)
+==> 00000087: <Call3>: <Reg8: 9, Reg8: 13, Reg8: 9, Reg8: 14, Reg8: 12>
+==> 0000008d: <Call2>: <Reg8: 9, Reg8: 10, Reg8: 11, Reg8: 9>
+==> 00000092: <LoadConstNull>: <Reg8: 1>
+==> 00000094: <Ret>: <Reg8: 1>
+==> 00000096: <LoadFromEnvironment>: <Reg8: 10, Reg8: 5, UInt8: 0>
+==> 0000009a: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 7, string_id: 88>  # String: 'push' (Identifier)
+==> 0000009f: <Call2>: <Reg8: 9, Reg8: 9, Reg8: 10, Reg8: 4>
+==> 000000a4: <LoadConstNull>: <Reg8: 1>
+==> 000000a6: <Ret>: <Reg8: 1>
+==> 000000a8: <Mov>: <Reg8: 1, Reg8: 0>
+==> 000000ab: <JmpTrue>: <Addr8: 17, Reg8: 1>  # Address: 000000bc
+==> 000000ae: <GetByIdShort>: <Reg8: 9, Reg8: 4, UInt8: 8, string_id: 210>  # String: 'props' (Identifier)
+==> 000000b3: <GetById>: <Reg8: 9, Reg8: 9, UInt8: 9, string_id: 8240>  # String: 'guard' (Identifier)
+==> 000000b9: <Not>: <Reg8: 1, Reg8: 9>
+==> 000000bc: <StoreNPToEnvironment>: <Reg8: 7, UInt8: 0, Reg8: 1>
+==> 000000c0: <LoadFromEnvironment>: <Reg8: 8, Reg8: 8, UInt8: 1>
+==> 000000c4: <GetById>: <Reg8: 10, Reg8: 8, UInt8: 10, string_id: 8717>  # String: 'Children' (Identifier)
+==> 000000ca: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 11, string_id: 148>  # String: 'forEach' (Identifier)
+==> 000000cf: <GetByIdShort>: <Reg8: 8, Reg8: 4, UInt8: 8, string_id: 210>  # String: 'props' (Identifier)
+==> 000000d4: <GetByIdShort>: <Reg8: 8, Reg8: 8, UInt8: 12, string_id: 101>  # String: 'children' (Identifier)
+==> 000000d9: <CreateClosure>: <Reg8: 7, Reg8: 7, function_id: 13876>  # Function: [#13876  of 29 bytes]: 2 params @ offset 0x00264972
+==> 000000de: <Call3>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 8, Reg8: 7>
+==> 000000e4: <Ret>: <Reg8: 2>
+==> 000000e6: <JmpTrue>: <Addr8: 93, Reg8: 0>  # Address: 00000143
+==> 000000e9: <GetById>: <Reg8: 7, Reg8: 6, UInt8: 13, string_id: 16603>  # String: 'convertTabPropsToOptions' (Identifier)
+==> 000000ef: <GetByIdShort>: <Reg8: 6, Reg8: 4, UInt8: 8, string_id: 210>  # String: 'props' (Identifier)
+==> 000000f4: <Call2>: <Reg8: 9, Reg8: 7, Reg8: 2, Reg8: 6>
+==> 000000f9: <GetById>: <Reg8: 6, Reg8: 9, UInt8: 14, string_id: 9710>  # String: 'hidden' (Identifier)
+==> 000000ff: <LoadConstFalse>: <Reg8: 1>
+==> 00000101: <JStrictEqual>: <Addr8: 30, Reg8: 6, Reg8: 1>  # Address: 0000011f
+==> 00000105: <LoadFromEnvironment>: <Reg8: 8, Reg8: 5, UInt8: 2>
+==> 00000109: <GetByIdShort>: <Reg8: 7, Reg8: 8, UInt8: 15, string_id: 79>  # String: 'add' (Identifier)
+==> 0000010e: <GetByIdShort>: <Reg8: 6, Reg8: 4, UInt8: 8, string_id: 210>  # String: 'props' (Identifier)
+==> 00000113: <GetByIdShort>: <Reg8: 6, Reg8: 6, UInt8: 16, string_id: 187>  # String: 'name' (Identifier)
+==> 00000118: <Call2>: <Reg8: 6, Reg8: 7, Reg8: 8, Reg8: 6>
+==> 0000011d: <Jmp>: <Addr8: 62>  # Address: 0000015b
+==> 0000011f: <LoadFromEnvironment>: <Reg8: 8, Reg8: 5, UInt8: 1>
+==> 00000123: <GetByIdShort>: <Reg8: 7, Reg8: 8, UInt8: 7, string_id: 88>  # String: 'push' (Identifier)
+==> 00000128: <NewObject>: <Reg8: 6>
+==> 0000012a: <GetByIdShort>: <Reg8: 15, Reg8: 4, UInt8: 8, string_id: 210>  # String: 'props' (Identifier)
+==> 0000012f: <Mov>: <Reg8: 16, Reg8: 6>
+==> 00000132: <CallBuiltin>: <Reg8: 10, UInt8: 46, UInt8: 3>  # Built-in function: [#46 copyDataProperties]
+==> 00000136: <DefineOwnById>: <Reg8: 6, Reg8: 9, UInt8: 0, string_id: 130>  # String: 'options' (Identifier)
+==> 0000013c: <Call2>: <Reg8: 6, Reg8: 7, Reg8: 8, Reg8: 6>
+==> 00000141: <Jmp>: <Addr8: 26>  # Address: 0000015b
+==> 00000143: <LoadFromEnvironment>: <Reg8: 8, Reg8: 5, UInt8: 2>
+==> 00000147: <GetByIdShort>: <Reg8: 7, Reg8: 8, UInt8: 15, string_id: 79>  # String: 'add' (Identifier)
+==> 0000014c: <GetByIdShort>: <Reg8: 6, Reg8: 4, UInt8: 8, string_id: 210>  # String: 'props' (Identifier)
+==> 00000151: <GetByIdShort>: <Reg8: 6, Reg8: 6, UInt8: 16, string_id: 187>  # String: 'name' (Identifier)
+==> 00000156: <Call2>: <Reg8: 6, Reg8: 7, Reg8: 8, Reg8: 6>
+==> 0000015b: <Ret>: <Reg8: 2>
+==> 0000015d: <JmpTrue>: <Addr8: 24, Reg8: 0>  # Address: 00000175
+==> 00000160: <LoadFromEnvironment>: <Reg8: 8, Reg8: 5, UInt8: 1>
+==> 00000164: <GetByIdShort>: <Reg8: 7, Reg8: 8, UInt8: 7, string_id: 88>  # String: 'push' (Identifier)
+==> 00000169: <GetByIdShort>: <Reg8: 6, Reg8: 4, UInt8: 8, string_id: 210>  # String: 'props' (Identifier)
+==> 0000016e: <Call2>: <Reg8: 6, Reg8: 7, Reg8: 8, Reg8: 6>
+==> 00000173: <Jmp>: <Addr8: 26>  # Address: 0000018d
+==> 00000175: <LoadFromEnvironment>: <Reg8: 6, Reg8: 5, UInt8: 2>
+==> 00000179: <GetByIdShort>: <Reg8: 5, Reg8: 6, UInt8: 15, string_id: 79>  # String: 'add' (Identifier)
+==> 0000017e: <GetByIdShort>: <Reg8: 4, Reg8: 4, UInt8: 8, string_id: 210>  # String: 'props' (Identifier)
+==> 00000183: <GetByIdShort>: <Reg8: 4, Reg8: 4, UInt8: 16, string_id: 187>  # String: 'name' (Identifier)
+==> 00000188: <Call2>: <Reg8: 4, Reg8: 5, Reg8: 6, Reg8: 4>
+==> 0000018d: <Ret>: <Reg8: 2>
+
+
