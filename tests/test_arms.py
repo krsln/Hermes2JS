@@ -740,3 +740,12 @@ def test_the_labeled_output_parses(tmp_path: Path):
     done = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
 
     assert done.returncode == 0, done.stderr
+
+
+# F-369: `if (A) { } else if (B) { X }` loses its empty arm and leaves `if (A) { if (B) { X } }`; the nested `if`s
+# without an `else` are one condition.
+def test_nested_ifs_without_an_else_become_one_condition():
+    hasm = (_DATA / "anonymous_96_5101.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 5101, strict=False), verbose=False, raw=False)
+
+    assert "if (r3 && !r2) {" in out

@@ -26,6 +26,7 @@ from .ConditionalContinueRegionPass import ConditionalContinueRegionPass
 from .LoopExitBreakRegionPass import LoopExitBreakRegionPass
 from .UnfoldedMergeRepairPass import UnfoldedMergeRepairPass
 from .LoopCarriedDefinitionPass import LoopCarriedDefinitionPass
+from .NestedIfMergeRegionPass import NestedIfMergeRegionPass
 
 __all__ = [
     "RegionPass",
@@ -46,6 +47,7 @@ __all__ = [
     "LoopGuardInitializerPass",
     "LoopInductionAliasPass",
     "LoopContinueRegionPass",
+    "NestedIfMergeRegionPass",
     "NullishAssignmentRegionPass",
     "RedundantJumpRegionPass",
     "ReturnValueResolutionPass",

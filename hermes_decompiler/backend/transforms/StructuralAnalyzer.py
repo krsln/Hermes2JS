@@ -25,6 +25,7 @@ from hermes_decompiler.backend.transforms.region_passes import (
     GeneratorStateMachineRegionPass,
     ResumedReturnCollapseRegionPass,
     InductionVariableNamingPass,
+    NestedIfMergeRegionPass,
     IfTailMergeRegionPass,
     LoopConditionRegionPass,
     LoopContinueRegionPass,
@@ -320,6 +321,9 @@ class StructuralAnalyzer:
         # behind once they have folded or removed what the arm held: it
         # must see their final result, so it comes after all of them.
         EmptyIfArmRegionPass(graph, self.cfg).run()
+
+        # `if (A) { if (B) { X } }` -> `if (A && B) { X }`; needs the empty arms gone first.
+        NestedIfMergeRegionPass(graph, self.cfg).run()
 
         # Purely cosmetic, purely presentational - must be the very LAST
         # transform pass. It rewrites a for-loop's induction register into
