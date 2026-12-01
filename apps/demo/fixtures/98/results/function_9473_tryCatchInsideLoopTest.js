@@ -48,10 +48,6 @@ function tryCatchInsideLoopTest(param1) {
                     // ──────────────── Block 3 ──────────────── 
                     // CODE → addr:100 | <TryGetById>: <Reg8: 13, Reg8: 1, UInt8: 3, string_id: 9>  # String: 'Error' (Identifier)
                     // USED → r13 = Error;
-                    // CODE → addr:106 | <CreateThisForNew>: <Reg8: 14, Reg8: 13, UInt8: 4>
-                    r14 = CreateThisForNew(Error);
-                    // CODE → addr:110 | <Mov>: <Reg8: 18, Reg8: 14>
-                    r18 = r14;
                     // CODE → addr:113 | <Mov>: <Reg8: 17, Reg8: 6>
                     r17 = "negative value";
                     // CODE → addr:116 | <Construct>: <Reg8: 13, Reg8: 13, UInt8: 2>
@@ -60,18 +56,19 @@ function tryCatchInsideLoopTest(param1) {
                     // USED → r13 = new Error(r17);
                     // CODE → addr:124 | <Throw>: <Reg8: 13>
                     throw new Error(r17);
+                } else {
+                    // ──────────────── Block 2 ──────────────── 
+                    // CODE → addr: 74 | <TryGetById>: <Reg8: 14, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
+                    // USED → r14 = console;
+                    // CODE → addr: 80 | <GetByIdShort>: <Reg8: 13, Reg8: 14, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
+                    // USED → r13 = console.log;
+                    // CODE → addr: 85 | <GetByVal>: <Reg8: 12, Reg8: 10, Reg8: 2>
+                    r12 = param1[r2];
+                    // CODE → addr: 89 | <Call3>: <Reg8: 12, Reg8: 13, Reg8: 14, Reg8: 5, Reg8: 12>
+                    console.log("__BC:Exceptions/ExceptionTests/tryCatchInsideLoopTest/ok", r12);
+                    // CODE → addr: 95 | <Mov>: <Reg8: 12, Reg8: 11>
+                    r12 = r11;
                 }
-                // ──────────────── Block 2 ──────────────── 
-                // CODE → addr: 74 | <TryGetById>: <Reg8: 14, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
-                // USED → r14 = console;
-                // CODE → addr: 80 | <GetByIdShort>: <Reg8: 13, Reg8: 14, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
-                // USED → r13 = console.log;
-                // CODE → addr: 85 | <GetByVal>: <Reg8: 12, Reg8: 10, Reg8: 2>
-                r12 = param1[r2];
-                // CODE → addr: 89 | <Call3>: <Reg8: 12, Reg8: 13, Reg8: 14, Reg8: 5, Reg8: 12>
-                console.log("__BC:Exceptions/ExceptionTests/tryCatchInsideLoopTest/ok", r12);
-                // CODE → addr: 95 | <Mov>: <Reg8: 12, Reg8: 11>
-                r12 = r11;
             } catch (caughtException) {
                 // ──────────────── Block 4 ──────────────── 
                 // CODE → addr:128 | <TryGetById>: <Reg8: 14, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)

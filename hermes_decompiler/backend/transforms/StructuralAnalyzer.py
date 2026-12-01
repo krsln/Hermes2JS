@@ -12,17 +12,21 @@ from hermes_decompiler.backend.transforms.region_passes import (
     ConditionalExpressionRegionPass,
     UnfoldedMergeRepairPass,
     ConditionalContinueRegionPass,
+    LoopExitBreakRegionPass,
     GuardExitRegionPass,
     GuardIntoConditionRegionPass,
     LoopCarriedDefinitionPass,
     DeadThisPlaceholderPass,
     DeadMovEliminationPass,
+    FreshValueCopyFoldPass,
     DeadUndefinedStorePass,
     EmptyIfArmRegionPass,
     FlowSnapshot,
     ForEachRegionPass,
     GeneratorStateMachineRegionPass,
+    ResumedReturnCollapseRegionPass,
     InductionVariableNamingPass,
+    NestedIfMergeRegionPass,
     IfTailMergeRegionPass,
     LoopConditionRegionPass,
     LoopContinueRegionPass,
@@ -97,12 +101,13 @@ class StructuralAnalyzer:
         # this pass performs can no longer be expressed as a simple
         # CFG edit.
         # A value diamond that is only tested becomes one test block first.
-        ValueConditionFoldCfgPass(self.cfg).run()
+        # Counted BEFORE the fold: it removes blocks too, and the analyses below must be redone for them.
         blocks_before = len(self.cfg.blocks)
+        ValueConditionFoldCfgPass(self.cfg).run()
         ShortCircuitConditionCfgPass(self.cfg).run()
 
         if len(self.cfg.blocks) != blocks_before:
-            # A merged-away test block that sat in a loop is still a member of the
+            # A folded-away or merged-away test block that sat in a loop is still a member of the
             # loop (and a node of the dominator trees) the analyses found earlier.
             alive = set(self.cfg.blocks)
 
@@ -112,6 +117,8 @@ class StructuralAnalyzer:
             self.cfg.compute_dominators()
             self.cfg.compute_post_dominators()
             self.cfg.compute_loops()
+
+        self.cfg.loop_analysis.include_protected_blocks()
 
         flow = FlowSnapshot(self.cfg)
 
@@ -217,6 +224,9 @@ class StructuralAnalyzer:
         # a `continue` statement. This requires the final If/Loop nesting.
         LoopContinueRegionPass(graph, self.cfg).run()
 
+        # `while (true) { try { ...; break } catch { } }`: the way out of the body is a jump to the code after the loop.
+        LoopExitBreakRegionPass(graph, self.cfg).run()
+
         # `if (c) continue;` compiled as a conditional branch back to the loop.
         ConditionalContinueRegionPass(graph, self.cfg).run()
 
@@ -268,6 +278,7 @@ class StructuralAnalyzer:
         # and the identity-sensitive-expression check in
         # `_resolve_register`.
         GeneratorStateMachineRegionPass(graph, self.cfg).run()
+        ResumedReturnCollapseRegionPass(graph, self.cfg).run()
 
         # Folds a bare `return rN;`/`throw rN;` (see Ret.py/Throw.py's
         # own opcode-handler docstrings) back into its defining
@@ -293,6 +304,7 @@ class StructuralAnalyzer:
         # rather than risking a copy some earlier pass still expected
         # to find in place.
         DeadMovEliminationPass(graph, self.cfg).run()
+        FreshValueCopyFoldPass(graph, self.cfg).run()
 
         # Removes the function-entry `rN = undefined;` of a binding whose real
         # value is assigned later (Hermes initialises every local). Needs real
@@ -311,6 +323,9 @@ class StructuralAnalyzer:
         # behind once they have folded or removed what the arm held: it
         # must see their final result, so it comes after all of them.
         EmptyIfArmRegionPass(graph, self.cfg).run()
+
+        # `if (A) { if (B) { X } }` -> `if (A && B) { X }`; needs the empty arms gone first.
+        NestedIfMergeRegionPass(graph, self.cfg).run()
 
         # Purely cosmetic, purely presentational - must be the very LAST
         # transform pass. It rewrites a for-loop's induction register into

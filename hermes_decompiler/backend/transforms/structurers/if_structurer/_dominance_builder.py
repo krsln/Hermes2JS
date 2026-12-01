@@ -205,6 +205,15 @@ class _DominanceIfBuilder(RegionStructurer):
 
     # -------------------------------------------------------------
 
+    @staticmethod
+    def _is_break_stub(block: BasicBlock) -> bool:
+        """The block `LoopBreakStructurer` made for an `if (c) break;`: it keeps its branch block's address but is
+        no node of the dominator tree, so it follows the item before it like an address-less block."""
+        return (
+            len(block.instructions) == 1
+            and getattr(block.instructions[0].entry, "bytecode", "") == "<synthetic>: BreakStatement"
+        )
+
     def _convert(self, region: SequenceRegion, block: BasicBlock) -> bool:
         """Try to convert `block` into an IfRegion; return success.
 
@@ -300,7 +309,201 @@ class _DominanceIfBuilder(RegionStructurer):
             if self._is_reachable(then_entry, goto_block):
                 merge_block = goto_block
 
-        if (
+        if self._arm_joins_the_target(
+                region, then_start, then_root, then_entry, goto_block, merge_block, block, branch
+        ):
+            # The fallthrough arm itself flows into the branch target, so
+            # the target is the join, not an `else` arm. The post-dominator
+            # can miss it when another path of the arm leaves the region
+            # (`if (a) { if (b) break; } x();` with `x` the loop latch).
+            # Gated on such a carved-out exit: a plain case-fallthrough
+            # chain (`switchTest`) needs `has_else` at every link.
+            merge_block = goto_block
+
+        if merge_block is None and self._is_entered_from_outside_its_handler(block, goto_block):
+            # Code of a `catch` that something outside the handler jumps into is the code after the
+            # `try`, not an `else` arm of the catch's own test (98/6705: the `if (!(e instanceof Error))`
+            # guard falls out of the catch into what the `try` body also jumps to).
+            merge_block = goto_block
+
+        if merge_block is None and goto_block is not None:
+            merge_block = self._join_of_both_arms(block, then_entry, goto_block)
+
+        has_else = goto_block is not merge_block and goto_block is not None
+
+        # else_root = None
+        else_entry = None
+
+        if has_else and goto_block is not None:
+
+            else_root = self.graph.find_covering_item(region, goto_block)
+
+            if (
+                    else_root is None
+                    # Nothing of REST jumps to T itself (those jumps would stay `goto`s next to the `if`).
+                    and not any(
+                pred is not block and self.cfg.dominator_tree.dominates(then_entry, pred)
+                for pred in goto_block.predecessors
+            )
+                    and self._finishing_the_arm_reaches(region, goto_block)
+            ):
+                # `if (c) goto T; REST` at the end of an arm whose finish runs T next: the target is no
+                # sibling here, it is what follows the enclosing `if`s, so the branch only skips REST
+                # (98/2186 `splitGradients`, 98/3265 `dispatchEvent`). No `else`: `if (!c) { REST }`.
+                merge_block = goto_block
+                has_else = False
+            elif else_root is None or else_root is then_root:
+                # goto target isn't a distinct sibling in this region -
+                # bail rather than guess.
+                return False
+            else:
+                else_entry = representative_block(else_root)
+
+        # -------------------------------------------------------------
+        # Classify region.children[then_start:] by dominance until the
+        # merge point (or end of region) is reached.
+        # -------------------------------------------------------------
+
+        then_items, else_items, boundary = self._classify_by_dominance(
+            region, then_start, then_entry, else_entry, has_else, merge_block
+        )
+
+        if has_else and not else_items:
+            # else_root dominates itself and must have been classified
+            # above; empty here means something upstream is
+            # inconsistent. Bail rather than build a broken else.
+            return False
+
+        # A trailing unconditional jump to merge_block is the
+        # compiled-away "goto past the if/else" and would otherwise
+        # print as a confusing literal `goto label_N;`. Only a jump to
+        # *this* merge_block, on the branch's last block, is stripped;
+        # jumps elsewhere (genuine tail-merged code) are left alone -
+        # that's labeled break/continue support, not handled here.
+        if merge_block is not None:
+            self._strip_trailing_jump_to(then_items, merge_block)
+            if has_else:
+                self._strip_trailing_jump_to(else_items, merge_block)
+
+        # Prefer RegionGraph mutation APIs so covered_blocks stays in sync.
+        self.graph.splice_out(region, then_start, boundary)
+
+        then_body = SequenceRegion()
+        else_body = SequenceRegion() if has_else else None
+
+        if has_else and else_body is not None:
+
+            self.graph.transfer(then_items, else_body)
+            self.graph.transfer(else_items, then_body)
+
+            condition = branch.condition
+
+        else:
+
+            self.graph.transfer(then_items, then_body)
+
+            condition = negate_condition(branch.condition)
+
+        if_region = IfRegion()
+        if_region.condition = condition
+        if_region.source_block = block
+        if_region.then_body = then_body
+        if_region.else_body = else_body
+
+        # The ConditionalBranch is now represented by the IfRegion.
+        if block.instructions[-1].terminator is None:
+            raise StructurerInvariantError(
+                f"block {block.id}'s last instruction lost its terminator "
+                "before the IfRegion could replace it"
+            )
+        block.instructions.pop()
+        block.terminator = None
+
+        insert_at = region.children.index(block) + 1
+        self.graph.insert_at(region, insert_at, if_region)
+
+        return True
+
+    # -------------------------------------------------------------
+    # Reachability fallback (see `_convert`'s own comment)
+    # -------------------------------------------------------------
+
+    def _classify_by_dominance(self, region, then_start, then_entry, else_entry, has_else, merge_block):
+        """Sort `region.children[then_start:]` into the fall-through arm and the branch-target arm by dominance,
+        up to the merge point (or the end of the region): `(then_items, else_items, boundary)`."""
+        dominators = self.cfg.dominator_tree
+
+        then_items: list = []
+        else_items: list = []
+
+        index = then_start
+        boundary = len(region.children)
+        last_side: list | None = None
+
+        while index < len(region.children):
+
+            item = region.children[index]
+
+            if item is merge_block:
+                boundary = index
+                break
+
+            rep = representative_block(item)
+
+            if rep is not None and last_side is not None and (rep.address < 0 or self._is_break_stub(rep)):
+                # A region made only of synthetic blocks (`if (c) break;`
+                # after the loop structurers ran) has no node in the
+                # dominator tree. It stays with the item it follows:
+                # that item's conditional branch is what it replaced.
+                last_side.append(item)
+
+            elif dominators.dominates(then_entry, rep):
+                then_items.append(item)
+                last_side = then_items
+
+            elif has_else and dominators.dominates(else_entry, rep):
+                else_items.append(item)
+                last_side = else_items
+
+            else:
+                # Neither side dominates - this is the true merge
+                # point. `merge_block` is only a heuristic shortcut for
+                # finding it in advance and can legitimately differ,
+                # e.g., when a break (or other loop-exit edge) already
+                # carved out into its own region bypasses the merge on
+                # the raw CFG. Safe to stop here regardless, since
+                # `then_root` always self-dominates and is guaranteed
+                # to already be in `then_items` by this point.
+                boundary = index
+                break
+
+            index += 1
+
+        return then_items, else_items, boundary
+
+    def _is_entered_from_outside_its_handler(self, block: BasicBlock, goto_block: BasicBlock | None) -> bool:
+        """Is the target of a `catch`'s own test also jumped into from outside the handler? Then it is the code
+        after the `try`, not an `else` arm of the test (98/6705)."""
+        if goto_block is None or not goto_block.successors:
+            return False
+
+        dominators = self.cfg.dominator_tree
+
+        return (
+            not dominators.dominates(block, goto_block)
+            and any(not dominators.dominates(block, pred) for pred in goto_block.predecessors if pred is not block)
+            and self._in_handler(block)
+        )
+
+    def _arm_joins_the_target(self, region, then_start, then_root, then_entry, goto_block, merge_block, block,
+                              branch) -> bool:
+        """Is the branch target the join of the fall-through arm (so no `else` arm, and `merge_block` becomes it)?
+
+        True when the arm itself runs into the target although post-dominance does not name it: one clause for each
+        shape the compiler gives such a join (an arm that leaves the region, an arm test that jumps to the target, a
+        loop that ends into it, a returning target, ...), each explained where it stands.
+        """
+        return (
                 goto_block is not None
                 and goto_block is not merge_block
                 and (
@@ -324,6 +527,32 @@ class _DominanceIfBuilder(RegionStructurer):
                                 self._arm_tests_into(then_entry, goto_block)
                                 or self._arm_runs_into(then_entry, goto_block, block)
                         )
+                )
+                or (
+                        # The stubs of a loop body were laid out behind the arm's tests (the `loop_stubs` rung): a
+                        # test of the arm that jumps to the branch target says the target follows the `if`, the
+                        # arm's other paths all `continue` (98/8045). Without that layout a loop body is always on a
+                        # cycle and this reading is left to the clauses above.
+                        getattr(self.cfg, "loop_stubs", False)
+                        and merge_block is None
+                        and goto_block.successors
+                        and any(
+                            pred is not block
+                            and isinstance(pred.terminator, TerminatorConditionalBranch)
+                            and pred.terminator.target == goto_block.address
+                            and self.cfg.dominator_tree.dominates(then_entry, pred)
+                            for pred in goto_block.predecessors
+                        )
+                )
+                or (
+                        # The arm is one such stub: it only jumps back to the loop header, so the branch target
+                        # follows the `if` however many other tests enter it.
+                        getattr(self.cfg, "loop_stubs", False)
+                        and merge_block is None
+                        and len(then_entry.successors) == 1
+                        and isinstance(then_entry.terminator, TerminatorJump)
+                        and then_entry.successors[0].address <= then_entry.address
+                        and then_entry.predecessors == [block]
                 )
                 or (
                         # `if (a) { ...; x(); } return null` where the branch skips to a
@@ -396,177 +625,7 @@ class _DominanceIfBuilder(RegionStructurer):
             pred is not block and self.cfg.dominator_tree.dominates(then_entry, pred)
             for pred in goto_block.predecessors
         )
-        ):
-            # The fallthrough arm itself flows into the branch target, so
-            # the target is the join, not an `else` arm. The post-dominator
-            # can miss it when another path of the arm leaves the region
-            # (`if (a) { if (b) break; } x();` with `x` the loop latch).
-            # Gated on such a carved-out exit: a plain case-fallthrough
-            # chain (`switchTest`) needs `has_else` at every link.
-            merge_block = goto_block
-
-        if (
-                merge_block is None
-                and goto_block is not None
-                and goto_block.successors
-                and not self.cfg.dominator_tree.dominates(block, goto_block)
-                and any(
-            not self.cfg.dominator_tree.dominates(block, pred)
-            for pred in goto_block.predecessors
-            if pred is not block
         )
-                and self._in_handler(block)
-        ):
-            # Code of a `catch` that something outside the handler jumps into is the code after the
-            # `try`, not an `else` arm of the catch's own test (98/6705: the `if (!(e instanceof Error))`
-            # guard falls out of the catch into what the `try` body also jumps to).
-            merge_block = goto_block
-
-        if merge_block is None and goto_block is not None:
-            merge_block = self._join_of_both_arms(block, then_entry, goto_block)
-
-        has_else = goto_block is not merge_block and goto_block is not None
-
-        # else_root = None
-        else_entry = None
-
-        if has_else and goto_block is not None:
-
-            else_root = self.graph.find_covering_item(region, goto_block)
-
-            if (
-                    else_root is None
-                    # Nothing of REST jumps to T itself (those jumps would stay `goto`s next to the `if`).
-                    and not any(
-                pred is not block and self.cfg.dominator_tree.dominates(then_entry, pred)
-                for pred in goto_block.predecessors
-            )
-                    and self._finishing_the_arm_reaches(region, goto_block)
-            ):
-                # `if (c) goto T; REST` at the end of an arm whose finish runs T next: the target is no
-                # sibling here, it is what follows the enclosing `if`s, so the branch only skips REST
-                # (98/2186 `splitGradients`, 98/3265 `dispatchEvent`). No `else`: `if (!c) { REST }`.
-                merge_block = goto_block
-                has_else = False
-            elif else_root is None or else_root is then_root:
-                # goto target isn't a distinct sibling in this region -
-                # bail rather than guess.
-                return False
-            else:
-                else_entry = representative_block(else_root)
-
-        # -------------------------------------------------------------
-        # Classify region.children[then_start:] by dominance until the
-        # merge point (or end of region) is reached.
-        # -------------------------------------------------------------
-
-        dominators = self.cfg.dominator_tree
-
-        then_items: list = []
-        else_items: list = []
-
-        index = then_start
-        boundary = len(region.children)
-        last_side: list | None = None
-
-        while index < len(region.children):
-
-            item = region.children[index]
-
-            if item is merge_block:
-                boundary = index
-                break
-
-            rep = representative_block(item)
-
-            if rep is not None and rep.address < 0 and last_side is not None:
-                # A region made only of synthetic blocks (`if (c) break;`
-                # after the loop structurers ran) has no node in the
-                # dominator tree. It stays with the item it follows:
-                # that item's conditional branch is what it replaced.
-                last_side.append(item)
-
-            elif dominators.dominates(then_entry, rep):
-                then_items.append(item)
-                last_side = then_items
-
-            elif has_else and dominators.dominates(else_entry, rep):
-                else_items.append(item)
-                last_side = else_items
-
-            else:
-                # Neither side dominates - this is the true merge
-                # point. `merge_block` is only a heuristic shortcut for
-                # finding it in advance and can legitimately differ,
-                # e.g., when a break (or other loop-exit edge) already
-                # carved out into its own region bypasses the merge on
-                # the raw CFG. Safe to stop here regardless, since
-                # `then_root` always self-dominates and is guaranteed
-                # to already be in `then_items` by this point.
-                boundary = index
-                break
-
-            index += 1
-
-        if has_else and not else_items:
-            # else_root dominates itself and must have been classified
-            # above; empty here means something upstream is
-            # inconsistent. Bail rather than build a broken else.
-            return False
-
-        # A trailing unconditional jump to merge_block is the
-        # compiled-away "goto past the if/else" and would otherwise
-        # print as a confusing literal `goto label_N;`. Only a jump to
-        # *this* merge_block, on the branch's last block, is stripped;
-        # jumps elsewhere (genuine tail-merged code) are left alone -
-        # that's labeled break/continue support, not handled here.
-        if merge_block is not None:
-            self._strip_trailing_jump_to(then_items, merge_block)
-            if has_else:
-                self._strip_trailing_jump_to(else_items, merge_block)
-
-        # Prefer RegionGraph mutation APIs so covered_blocks stays in sync.
-        self.graph.splice_out(region, then_start, boundary)
-
-        then_body = SequenceRegion()
-        else_body = SequenceRegion() if has_else else None
-
-        if has_else and else_body is not None:
-
-            self.graph.transfer(then_items, else_body)
-            self.graph.transfer(else_items, then_body)
-
-            condition = branch.condition
-
-        else:
-
-            self.graph.transfer(then_items, then_body)
-
-            condition = negate_condition(branch.condition)
-
-        if_region = IfRegion()
-        if_region.condition = condition
-        if_region.source_block = block
-        if_region.then_body = then_body
-        if_region.else_body = else_body
-
-        # The ConditionalBranch is now represented by the IfRegion.
-        if block.instructions[-1].terminator is None:
-            raise StructurerInvariantError(
-                f"block {block.id}'s last instruction lost its terminator "
-                "before the IfRegion could replace it"
-            )
-        block.instructions.pop()
-        block.terminator = None
-
-        insert_at = region.children.index(block) + 1
-        self.graph.insert_at(region, insert_at, if_region)
-
-        return True
-
-    # -------------------------------------------------------------
-    # Reachability fallback (see `_convert`'s own comment)
-    # -------------------------------------------------------------
 
     def _finishing_the_arm_reaches(self, region: SequenceRegion, target: BasicBlock) -> bool:
         """True when finishing `region` (an arm, or the body of an `if`) runs `target` next: up the
@@ -661,6 +720,20 @@ class _DominanceIfBuilder(RegionStructurer):
             pred is not block
             and (
                     (pred.terminator is None and not exits_must_return)
+                    # A guard `LoopBreakStructurer` already took out of the block (`if (r11) return r2;` in
+                    # the loop body): its branch is gone but the edges to the lone `return` and on into the
+                    # target stay (96/12510 `sortRoutes`, once `A && B` is one test).
+                    or (
+                            pred.terminator is None
+                            and exits_must_return
+                            and pred is then_entry
+                            and len(pred.successors) == 2
+                            and goto_block in pred.successors
+                            and any(
+                        self._is_lone_return(x.address)
+                        for x in pred.successors if x is not goto_block
+                    )
+                    )
                     or (
                             isinstance(pred.terminator, TerminatorConditionalBranch)
                             and pred.terminator.target != goto_block.address

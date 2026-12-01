@@ -17,13 +17,13 @@ function spreadFunctionArgsTest() {
     // CODE → addr: 33 | <NewArray>: <Reg8: 6, UInt16: 0>
     r6 = [];
     // CODE → addr: 37 | <LoadConstZero>: <Reg8: 7>
-    r7 = 0;
+    // USED → r7 = 0;
     // CODE → addr: 39 | <NewArrayWithBuffer>: <Reg8: 8, UInt16: 3, UInt16: 3, UInt16: 19164>  # Array: [1, 2, 3]
     r8 = [1, 2, 3];
     // CODE → addr: 47 | <Mov>: <Reg8: 9, Reg8: 6>
     r9 = r6;
     // CODE → addr: 50 | <CallBuiltin>: <Reg8: 0, UInt8: 48, UInt8: 4>  # Built-in function: [#48 arraySpread]
-    r0 = arraySpread(r9, r8, r7);
+    r0 = arraySpread(r9, r8, 0);
     // CODE → addr: 54 | <LoadConstUndefined>: <Reg8: 1>
     r1 = undefined;
     // CODE → addr: 56 | <CreateClosure>: <Reg8: 9, Reg8: 1, function_id: 12477>  # Function: [#12477 sum of 19 bytes]: 4 params @ offset 0x00243e3c

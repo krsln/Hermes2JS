@@ -19,9 +19,9 @@ function spreadArrayTest() {
     // CODE → addr: 37 | <Mov>: <Reg8: 12, Reg8: 3>
     r12 = r3;
     // CODE → addr: 40 | <LoadConstZero>: <Reg8: 11>
-    r11 = 0;
+    // USED → r11 = 0;
     // CODE → addr: 42 | <CallBuiltin>: <Reg8: 11, UInt8: 48, UInt8: 4>  # Built-in function: [#48 arraySpread]
-    r11 = arraySpread(r13, r12, r11);
+    r11 = arraySpread(r13, r12, 0);
     // CODE → addr: 46 | <NewArrayWithBuffer>: <Reg8: 12, UInt16: 3, UInt16: 3, UInt16: 11325>  # Array: [4, 5, 6]
     r12 = [4, 5, 6];
     // CODE → addr: 54 | <Mov>: <Reg8: 13, Reg8: 0>

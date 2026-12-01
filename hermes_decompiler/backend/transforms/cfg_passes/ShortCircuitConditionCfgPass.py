@@ -4,14 +4,18 @@ import copy
 import dataclasses
 import re
 
+from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
 from hermes_decompiler.core.Exceptions import StructurerInvariantError
 from hermes_decompiler.ir import LogicalOperator, Node
-from hermes_decompiler.ir.Operators import BinaryOperator
-from hermes_decompiler.ir.expressions import BinaryExpression, Identifier, Literal, UndefinedLiteral
+from hermes_decompiler.ir.Operators import AssignmentOperator, BinaryOperator
+from hermes_decompiler.ir.expressions import (
+    AssignmentExpression, BinaryExpression, CallExpression, Identifier, Literal, MemberExpression, UndefinedLiteral,
+)
 from hermes_decompiler.ir.terminators import TerminatorConditionalBranch, TerminatorJump
 from hermes_decompiler.backend.transforms.shared import (
     negate_condition, TRIVIAL_NODE_TYPES, has_side_effects, keep_call_this_unbound, substitute_register,
+    is_dead_on_entry, mentions_register, reads_operand, OPERAND_REGISTER_RE,
 )
 
 
@@ -97,6 +101,32 @@ class ShortCircuitConditionCfgPass:
 
         return frozenset(blocks)
 
+    def _crossed_test_inside_the_loop(self, block, successor, branch) -> bool:
+        """`if (0 === t) goto A; if (11 !== t && 15 !== t) goto END; A:` in a loop body (98/2658): the first test falls
+        into a second one whose fall-through is the first one's target, and no target of either leaves the loop, so
+        neither test is the loop's own condition: they are one `||` inside the body, whatever block is the header."""
+        if successor is None or not isinstance(successor.terminator, TerminatorConditionalBranch):
+            return False
+
+        if not self._falls_into(successor, branch.target) or successor.terminator.target <= successor.address:
+            return False
+
+        by_address = {b.address: b for b in self.cfg.blocks}
+        targets = [by_address.get(branch.target), by_address.get(successor.terminator.target)]
+
+        if any(t is None for t in targets):
+            return False
+
+        loops = [
+            loop for loop in self.cfg.loop_analysis.loops.values()
+            if loop.header is block or block in loop.members
+        ]
+
+        return bool(loops) and all(
+            all(t is loop.header or t in loop.members for t in targets) and successor in loop.members
+            for loop in loops
+        )
+
     def _both_tests_leave_the_loop(self, block, successor, branch) -> bool:
         """`if (a) break-to-X; if (b) break-to-X;` inside a loop body.
 
@@ -159,7 +189,11 @@ class ShortCircuitConditionCfgPass:
 
         successor = self._fallthrough(block)
 
-        if block in self._loop_blocks and not self._both_tests_leave_the_loop(block, successor, branch):
+        if (
+                block in self._loop_blocks
+                and not self._both_tests_leave_the_loop(block, successor, branch)
+                and not self._crossed_test_inside_the_loop(block, successor, branch)
+        ):
             # Loop header/latch/member - never fold its condition into
             # or out of another block. See _collect_loop_blocks.
             return False
@@ -189,6 +223,10 @@ class ShortCircuitConditionCfgPass:
                 # The same register is not the same value when the second block loads it again
                 # (98/2621: `r20 = r21.tag; if (22 !== r20)` then `r20 = r21.memoizedState; if (null !== r20)`).
                 and not self._reloads_the_subject(successor, branch.condition)
+                # The second test falls into the first one's target: `0 === t || 11 === t || 15 === t` lowered as
+                # `if (0 === t) goto A; if (11 === t) goto A; if (15 !== t) goto END; A:`, the crossed form; no
+                # `switch` has a body that a later test's fall-through enters (98/2658).
+                and not self._falls_into(successor, branch.target)
                 and (
                 successor.terminator.target != branch.target
                 or self._case_chain_has_another_body(block, successor, branch.target)
@@ -282,6 +320,7 @@ class ShortCircuitConditionCfgPass:
         arm = self._arm_of(block, branch)
         end_block = next((x for x in successor.successors if x.address == next_branch.target), None)
         sunk: list = []
+        already: list = []
 
         if not self._is_inlined_setup_block(successor):
             if end_block is None or arm in self._loop_headers:
@@ -290,6 +329,12 @@ class ShortCircuitConditionCfgPass:
             # Join copies (`Mov r4, r3`) the arm overwrites anyway only matter
             # on the way to END: they move onto that edge (see `_sink_copies`).
             sunk = self._copies_for_the_end_edge(successor, arm, end_block)
+
+            # A copy the path into the test already made (`r0 = r3; r28 = r18;` ahead of the first test,
+            # repeated between the two tests with nothing written in between) needs no edge copy: the
+            # register still holds the value on the way to END (98/4238 `computeWindowedRenderLimits`).
+            already = [i for i in sunk if self._copy_already_made(block, i)]
+            sunk = [i for i in sunk if i not in already]
 
             # A constant the test reads AND END reads (`r1 = 0; ... a[r1]` in the
             # test, `a[r1]` again in END): the test takes the value, END gets its
@@ -304,8 +349,9 @@ class ShortCircuitConditionCfgPass:
             # A pure value the second test reads through its register
             # (`r0 = arguments[1]; if (r0 !== undefined)`): the test takes the
             # value itself when nothing reads the register afterwards.
+            self._kept_effects = []
             second = self._fold_pure_setup(
-                successor, second, [arm, end_block], skip=sunk, rematerialized=constants,
+                successor, second, [arm, end_block], skip=[*sunk, *already], rematerialized=constants, end_reads=True,
             )
 
             if second is None:
@@ -313,7 +359,7 @@ class ShortCircuitConditionCfgPass:
 
             sunk = sorted([*sunk, *constants], key=lambda i: i.address)
 
-        if self._setup_feeds_a_join(successor, arm, ignore={i.dest_reg for i in sunk}):
+        if self._setup_feeds_a_join(successor, arm, ignore={i.dest_reg for i in [*sunk, *already]}):
             return False
 
         edge = None
@@ -336,7 +382,60 @@ class ShortCircuitConditionCfgPass:
 
         # `block` now jumps to Y's old target and falls through to `A`.
         self._rewire_crossed(block, successor, branch, merged, end_block, edge)
+
+        # A call kept in the test as `(rN = f(x))` stays a definition of `rN` for the lookups that walk the
+        # blocks back from a reader (`return rN` must not take an earlier write of the register): `rN = rN`.
+        for effect in getattr(self, "_kept_effects", []):
+            silent = copy.copy(effect)
+            silent.value = Identifier(name=f"r{effect.dest_reg}")
+            silent.statement = None
+            silent.terminator = None
+            silent.definition_used = False
+
+            for index, instruction in enumerate(block.instructions):
+                if instruction.terminator is merged:
+                    block.instructions.insert(index, silent)
+                    break
+
+        self._kept_effects = []
+
         return True
+
+    def _copy_already_made(self, block: BasicBlock, copy_instruction) -> bool:
+        """Did every path into `block` (walking back through single predecessors) already run the same
+        `Mov rD, rS`, with neither register written since?"""
+        if copy_instruction.entry.opcode not in ("Mov", "MovLong"):
+            return False
+
+        destination = copy_instruction.dest_reg
+        sources = self._source_registers(copy_instruction)
+
+        if destination is None or len(sources) != 1:
+            return False
+
+        current = block
+
+        for _ in range(6):
+            for instruction in reversed(current.instructions):
+                if instruction.terminator is not None or instruction.dest_reg is None:
+                    continue
+
+                if (
+                        instruction.dest_reg == destination
+                        and instruction.entry.opcode in ("Mov", "MovLong")
+                        and self._source_registers(instruction) == sources
+                ):
+                    return True
+
+                if instruction.dest_reg == destination or instruction.dest_reg in sources:
+                    return False
+
+            if len(current.predecessors) != 1:
+                return False
+
+            current = current.predecessors[0]
+
+        return False
 
     def _copies_for_the_end_edge(self, successor: BasicBlock, arm: BasicBlock, end_block: BasicBlock) -> list:
         """The `Mov`s of the second test block that only END reads: dead on entry
@@ -350,17 +449,17 @@ class ShortCircuitConditionCfgPass:
                     instruction.dest_reg is None
                     or instruction.value is None
                     or instruction.statement is not None
-                    or not self._dead_on_entry(arm, instruction.dest_reg, set())
-                    or not all(self._dead_on_entry(b, instruction.dest_reg, set()) for b in self._handlers())
+                    or not is_dead_on_entry(arm, instruction.dest_reg, set())
+                    or not all(is_dead_on_entry(b, instruction.dest_reg, set()) for b in self._handlers())
             ):
                 continue
 
             if instruction.entry.opcode in ("Mov", "MovLong"):
                 if not any(
                         other is not instruction and (
-                                self._reads_operand(other, instruction.dest_reg)
+                                reads_operand(other, instruction.dest_reg)
                                 or (other.value is not None
-                                    and self._mentions(other.value, f"r{instruction.dest_reg}"))
+                                    and mentions_register(other.value, f"r{instruction.dest_reg}"))
                         )
                         for other in successor.instructions
                 ):
@@ -379,8 +478,11 @@ class ShortCircuitConditionCfgPass:
                     self._in_try(successor) or self._in_try(end_block) or self._in_try(arm)
                     # A rotated loop's guard and its body test share registers (96/956 `replacer`).
                     or successor in self._loop_blocks or end_block in self._loop_blocks or arm in self._loop_blocks
+                    # (a handler counts only where the register still holds the test's value on the way to its
+                    # protected range: a `for-of` after END writes the iterator first, 96/11000)
                     or not all(
-                self._dead_on_entry(h, d, set()) for h in self._handlers() for d in self._written(successor))
+                is_dead_on_entry(h, d, set()) for d in self._written(successor)
+                for h in self._handlers_reached(successor, d))
             ):
                 return []
         elif list(end_block.predecessors) != [successor]:
@@ -405,8 +507,8 @@ class ShortCircuitConditionCfgPass:
                     # The block's LAST write of the register is what END reads (96/3450: `r2 = env[3]; r6 = r2.status;
                     # r2 = 200`); the earlier ones only feed the test.
                     or [i for i in successor.instructions if i.dest_reg == instruction.dest_reg][-1] is not instruction
-                    or not self._dead_on_entry(arm, instruction.dest_reg, set())
-                    or self._dead_on_entry(end_block, instruction.dest_reg, set())
+                    or not is_dead_on_entry(arm, instruction.dest_reg, set())
+                    or is_dead_on_entry(end_block, instruction.dest_reg, set())
             ):
                 continue
 
@@ -453,9 +555,7 @@ class ShortCircuitConditionCfgPass:
         edge = BasicBlock(max(b.id for b in blocks) + 1, end_block.address - 1)
 
         for instruction in copies:
-            duplicate = copy.copy(instruction)
-            duplicate.value = copy.deepcopy(instruction.value)
-            edge.instructions.append(duplicate)
+            edge.instructions.append(clone_instruction(instruction, statement=False))
 
         if last.terminator is None:
             last.terminator = TerminatorJump(target=end_block.address)
@@ -479,7 +579,44 @@ class ShortCircuitConditionCfgPass:
                 and sum(1 for i in setup if has_side_effects(i.value)) <= 1
         )
 
-    def _fold_pure_setup(self, successor: BasicBlock, condition, exits: list, skip=(), rematerialized=()):
+    def _effect_read_by_end(self, setup: list, exits: list) -> bool:
+        """The setup of a crossed test holds ONE effect (a call) whose register END reads again while the arm
+        (the exit the first test also reaches) writes it first: the call stays in the test as an assignment."""
+        if len(exits) != 2:
+            return False
+
+        effects = [
+            i for i in setup
+            if i.dest_reg is not None and i.value is not None and has_side_effects(i.value)
+        ]
+
+        if len(effects) != 1:
+            return False
+
+        register = effects[0].dest_reg
+
+        if is_dead_on_entry(exits[1], register, set()) or not is_dead_on_entry(exits[0], register, set()):
+            return False
+
+        # END must read the register BY NAME: a read the frontend already inlined from an earlier write
+        # (`return r12.notFound` for `Ret r2`) would keep that stale value once the call is in the test.
+        name = f"r{register}"
+
+        for instruction in exits[1].instructions:
+            nodes = [instruction.value, instruction.statement, getattr(instruction.terminator, "condition", None),
+                     getattr(instruction.terminator, "value", None)]
+
+            if reads_operand(instruction, register):
+                return any(n is not None and mentions_register(n, name) for n in nodes)
+
+            if instruction.dest_reg == register and instruction.terminator is None:
+                return False
+
+        return False
+
+    def _fold_pure_setup(
+            self, successor: BasicBlock, condition, exits: list, skip=(), rematerialized=(), end_reads=False
+    ):
         """The second test's condition with its pure setup instructions
         substituted in, or None when that is not exact.
 
@@ -488,6 +625,9 @@ class ShortCircuitConditionCfgPass:
         on every path), so dropping the write loses nothing."""
         setup = [i for i in successor.instructions if i.terminator is None and not any(i is k for k in skip)]
         effect_seen = False
+        assigned: set[int] = set()  # effects whose register END reads: kept as `(rN = value)` in the test
+        relaxed = end_reads and self._effect_read_by_end(setup, exits)
+        dead = self._dead_for_fold if relaxed else is_dead_on_entry
         probe = condition  # what the later instructions have made of it (only to count uses)
 
         for position in range(len(setup) - 1, -1, -1):
@@ -506,6 +646,22 @@ class ShortCircuitConditionCfgPass:
                     return None
                 effect_seen = True
 
+                # The call's result is read again on the way to END (the exit only this test reaches): it stays
+                # an assignment inside the condition, `(r19 = f(x)) != null`; the other exit must not read it.
+                if (
+                        relaxed and instruction.dest_reg is not None
+                        and not all(is_dead_on_entry(b, instruction.dest_reg, set()) for b in exits)
+                        and all(is_dead_on_entry(b, instruction.dest_reg, set()) for b in exits[:1])
+                ):
+                    assigned.add(id(instruction))
+                    self._kept_effects.append(instruction)
+
+            dead_copy = (
+                    instruction.dest_reg is not None
+                    and getattr(getattr(instruction, "entry", None), "opcode", None) in ("Mov", "MovLong")
+                    and self._copy_only_feeds_dead_copies(successor, instruction)
+            )
+
             if (
                     instruction.dest_reg is None
                     or instruction.value is None
@@ -519,21 +675,36 @@ class ShortCircuitConditionCfgPass:
                         # A value `ValueConditionFoldCfgPass` computed (`r7 = r4 && f(r4)`) is not a plain copy.
                         and not any(instruction is f for f in getattr(self.cfg, "folded_values", ()))
                         and not any(later.dest_reg == instruction.dest_reg for later in setup[position + 1:])
-                        and not self._copy_feeds_the_test(successor, instruction, probe, setup[position + 1:]))
+                        and not self._copy_feeds_the_test(successor, instruction, probe, setup[position + 1:])
+                        and not self._copy_is_the_call_receiver(instruction, probe, setup[position + 1:])
+                        and not self._copy_is_private_to_the_block(successor, instruction, setup[position + 1:])
+                        and not self._copy_dies_with_the_test(successor, instruction, setup[position + 1:], exits,
+                                                              probe)
+                        # A crossed test whose copy only the test reads: the exits copy the register on into
+                        # registers nobody reads (`r1 = r22` at every `continue`), which liveness sees through.
+                        and not ((relaxed or end_reads) and self._copy_dead_by_liveness(instruction, exits))
+                        and not dead_copy)
                     or not (
                     # The global object is the same on every path and every reader
                     # already inlined it: nothing is left to read the register.
                     instruction.entry.opcode == "GetGlobalObject"
+                    # A copy only other dead copies read has no reader to protect.
+                    or dead_copy
                     # A load END gets its own copy of is only dead on the first exit.
-                    or all(self._dead_on_entry(b, instruction.dest_reg, set())
+                    or all(dead(b, instruction.dest_reg, set())
                            for b in (exits[:1] if any(
                 instruction.dest_reg == r.dest_reg for r in rematerialized) else exits))
+                    # Written again later in the same block: the exits only ever see the later value.
+                    or ((relaxed or end_reads) and any(
+                later.dest_reg == instruction.dest_reg for later in setup[position + 1:]))
+                    or id(instruction) in assigned
             )
                     # A handler is entered by an edge the CFG does not have: it
                     # may read the register the try body had set.
                     or not (
                     instruction.entry.opcode == "GetGlobalObject"
-                    or all(self._dead_on_entry(b, instruction.dest_reg, set())
+                    or dead_copy
+                    or all(dead(b, instruction.dest_reg, set())
                            for b in self._handlers_reached(successor, instruction.dest_reg))
             )
             ):
@@ -567,6 +738,12 @@ class ShortCircuitConditionCfgPass:
             # A copy: the setup's own node stays the identity a later repair looks for.
             value = copy.deepcopy(self._substitute_all(instruction.value, current, resolved))
             resolved[id(instruction.value)] = value
+
+            if id(instruction) in assigned:
+                value = AssignmentExpression(
+                    left=Identifier(name=f"r{instruction.dest_reg}"), operator=AssignmentOperator.ASSIGN, right=value
+                )
+
             current[f"r{instruction.dest_reg}"] = value
 
         return self._substitute_all(condition, current, resolved)
@@ -587,6 +764,165 @@ class ShortCircuitConditionCfgPass:
                 and before.terminator.condition.name == name
                 and not any(i.dest_reg is not None and f"r{i.dest_reg}" == source.name for i in later)
                 and sum(1 for n in probe.walk() if isinstance(n, Identifier) and n.name == name) == 1
+        )
+
+    def _copy_only_feeds_dead_copies(self, block: BasicBlock, copy_instruction) -> bool:
+        """Is the register a copy writes read only by other plain copies that nothing reads either?
+
+        `r12 = r13` ... `r6 = r12` ... `r12 = r6` is a loop-carried cycle of copies (96/2158
+        `captureCommitPhaseError`, React's `Ya`): every read is a copy into a register that is
+        written again before anything real reads it, so dropping one copy loses nothing. Followed
+        forward from the copy with the set of registers still carrying its value."""
+        # A handler is entered by an edge the CFG does not have: the copies it could still see must be dead
+        # there too (98/2474: a `try`/`finally` function whose `||` of two length tests reuses r9/r8).
+        if self.cfg.exception_handlers and not all(
+                is_dead_on_entry(handler, copy_instruction.dest_reg, set())
+                for handler in self._handlers_reached(block, copy_instruction.dest_reg)
+        ):
+            return False
+
+        start = block.instructions.index(copy_instruction) + 1
+        seen: set = set()
+
+        def reads(instruction, register: int) -> bool:
+            described = bool(
+                getattr(getattr(instruction, "entry", None), "args", "")) and instruction.terminator is None
+            name = f"r{register}"
+            nodes = [] if described else [
+                instruction.value, instruction.statement, getattr(instruction.terminator, "condition", None),
+                getattr(instruction.terminator, "value", None),
+            ]
+
+            return reads_operand(instruction, register) or any(
+                n is not None and mentions_register(n, name) for n in nodes)
+
+        def walk(current: BasicBlock, index: int, carried: frozenset) -> bool:
+            for instruction in current.instructions[index:]:
+                for register in carried:
+                    if not reads(instruction, register):
+                        continue
+
+                    is_copy = (
+                            instruction.terminator is None
+                            and instruction.dest_reg is not None
+                            and instruction.entry.opcode in ("Mov", "MovLong")
+                            and self._source_registers(instruction) == {register}
+                    )
+
+                    if not is_copy:
+                        return False
+
+                    carried = carried | {instruction.dest_reg}
+
+                if instruction.terminator is None and instruction.dest_reg in carried and not any(
+                        reads(instruction, r) for r in carried):
+                    carried = carried - {instruction.dest_reg}
+
+                if not carried:
+                    return True
+
+            if (current, carried) in seen:
+                return True
+
+            seen.add((current, carried))
+
+            return all(walk(successor, 0, carried) for successor in current.successors)
+
+        return walk(block, start, frozenset({copy_instruction.dest_reg}))
+
+    @staticmethod
+    def _copy_is_the_call_receiver(copy_instruction, probe, later: list) -> bool:
+        """`r12 = r10; r11 = r12.includes(...)`: the copy exists only to be the receiver of the one call the test
+        makes, so the call takes the source register (98/12172 `a.includes("x") || a.includes("y")`).
+        Every read of the copy in the test is such a receiver, and nothing after it writes the source."""
+        name = f"r{copy_instruction.dest_reg}"
+        source = copy_instruction.value
+
+        if not isinstance(source, Identifier) or any(
+                i.dest_reg is not None and f"r{i.dest_reg}" == source.name for i in later
+        ):
+            return False
+
+        reads = sum(1 for n in probe.walk() if isinstance(n, Identifier) and n.name == name)
+        receivers = sum(
+            1 for n in probe.walk()
+            if isinstance(n, CallExpression) and isinstance(n.callee, MemberExpression)
+            and isinstance(n.callee.obj, Identifier) and n.callee.obj.name == name
+        )
+
+        return reads == 1 and receivers == 1
+
+    def _copy_is_private_to_the_block(self, successor: BasicBlock, copy_instruction, later: list) -> bool:
+        """`r11 = r7; ... r8[r11] ... r8[r11]` (the key the test indexes twice): no other block reads the copy's
+        register, by operand or by an inlined name, and nothing after it writes the source, so the readers the
+        test inlines are all there is to it (96/9613 `a[k] && deepEqual(a[k], b[k])` inside a for-of)."""
+        source = copy_instruction.value
+
+        if not isinstance(source, Identifier) or any(
+                i.dest_reg is not None and f"r{i.dest_reg}" == source.name for i in later
+        ):
+            return False
+
+        register = copy_instruction.dest_reg
+        name = f"r{register}"
+
+        for block in self.cfg.blocks:
+            if block is successor:
+                continue
+
+            # A block that writes the register before it reads it does not see the copy (`r6 = 'function'` in
+            # the next test, 96/1998 `updateActionStateImpl`).
+            for other in block.instructions:
+                if reads_operand(other, register) or (
+                        other.value is not None and mentions_register(other.value, name)
+                ):
+                    return False
+
+                if other.dest_reg == register:
+                    break
+
+        return True
+
+    def _copy_dies_with_the_test(
+            self, successor: BasicBlock, copy_instruction, later: list, exits: list, probe
+    ) -> bool:
+        """`r9 = r12` whose register nothing reads once the test is over: written before any read on every
+        path from both exits and from every handler the test can still be inside of, and the source is not
+        rewritten after it. `_copy_is_private_to_the_block` asks the same flow-insensitively (any block that
+        reads the register before writing it fails it, including a loop's own tests that read the value an
+        earlier block of the loop set: 98/2474 `r5 === a.length || r12 === b.length` before the loops)."""
+        source = copy_instruction.value
+        register = copy_instruction.dest_reg
+
+        if successor in self._loop_blocks or not isinstance(source, Identifier) or any(
+                i.dest_reg is not None and f"r{i.dest_reg}" == source.name for i in later
+        ):
+            return False
+
+        # The test no longer mentions the copy (an earlier link of the setup took its value: 96/2153
+        # `r7 = r1; r5 = r7 & 42; if (0 !== r5)`), or it is a comparison taking the copy once as a plain operand
+        # (`r9 === r8`).
+        mentions = sum(1 for n in probe.walk() if isinstance(n, Identifier) and n.name == f"r{register}")
+
+        if mentions > 1 or (
+                mentions == 1
+                and not (
+                isinstance(probe, BinaryExpression)
+                and any(
+            isinstance(side, Identifier) and side.name == f"r{register}" for side in (probe.left, probe.right))
+                # A comparison with a constant is a link of a `case` chain, which SwitchStructurer wants apart.
+                and not any(isinstance(n, (Literal, UndefinedLiteral)) for n in (probe.left, probe.right))
+        )
+        ):
+            return False
+
+        # A copy the test no longer mentions, in a register both exits write, is the join's value register (`r6 = e` / `r6 = e.message` of a ternary,
+        # 96/13916): the copy is one arm's value, whatever the test says. Folding it away leaves the chain half folded.
+        if mentions == 0 and all(any(i.dest_reg == register for i in b.instructions) for b in exits):
+            return False
+
+        return all(is_dead_on_entry(b, register, set()) for b in exits) and all(
+            is_dead_on_entry(b, register, set()) for b in self._handlers_reached(successor, register)
         )
 
     @classmethod
@@ -663,7 +999,7 @@ class ShortCircuitConditionCfgPass:
     def _source_registers(cls, instruction) -> set:
         """The registers the BYTECODE instruction reads (its operands after the destination)."""
         entry = getattr(instruction, "entry", None)
-        operands = [int(m) for m in cls._OPERAND_RE.findall(getattr(entry, "args", "") or "")]
+        operands = [int(m) for m in OPERAND_REGISTER_RE.findall(getattr(entry, "args", "") or "")]
 
         if instruction.dest_reg is not None and operands and operands[0] == instruction.dest_reg:
             operands = operands[1:]
@@ -742,61 +1078,121 @@ class ShortCircuitConditionCfgPass:
         return [b for b in self._handlers() if id(b) in reached]
 
     def _handlers(self) -> list[BasicBlock]:
-        return [b for b in self.cfg.blocks if not b.predecessors and b is not self.cfg.entry]
+        return [
+            b for b in self.cfg.blocks
+            if not b.predecessors and b is not self.cfg.entry and not self._is_suspend_return(b)
+        ]
 
-    @classmethod
-    def _dead_on_entry(cls, block: BasicBlock, register: int, visited: set) -> bool:
-        """True if no path from the start of `block` reads `rN` before writing it."""
-        if block in visited:
+    def _is_suspend_return(self, block: BasicBlock) -> bool:
+        """The `Ret` a `SaveGenerator` is followed by (`await`'s suspend): nothing enters it by an edge, but it
+        runs straight after the save and reads what that block computed, never a test's registers before it
+        (96/6029 `_anon_0`: `r1` of the call, not of the `height` test)."""
+        if not block.instructions or getattr(getattr(block.instructions[0], "entry", None), "opcode", None) != "Ret":
+            return False
+
+        before = [b for b in self.cfg.blocks if b.address is not None and b.address < block.address]
+
+        if not before:
+            return False
+
+        previous = max(before, key=lambda b: b.address)
+
+        return bool(previous.instructions) and getattr(
+            getattr(previous.instructions[-1], "entry", None), "opcode", None) == "SaveGenerator"
+
+    def _live_in(self) -> dict:
+        """Registers live on entry to each block (by block id), where a plain copy `Mov d <- s` reads `s` only
+        if `d` is live after it. Loop-carried leftovers of the register allocator (`r1 = r22` at every
+        `continue`, `r22 = r1` at the header, both overwritten before anyone reads them) are not reads."""
+        key = (len(self.cfg.blocks), sum(len(b.instructions) for b in self.cfg.blocks))
+        cached = getattr(self, "_live_cache", None)
+
+        if cached is not None and cached[0] == key:
+            return cached[1]
+
+        def reads_of(instruction) -> set[int]:
+            entry = getattr(instruction, "entry", None)
+            args = getattr(entry, "args", "") or ""
+
+            if args:
+                operands = [int(m) for m in OPERAND_REGISTER_RE.findall(args)]
+
+                if instruction.dest_reg is not None and operands and operands[0] == instruction.dest_reg:
+                    operands = operands[1:]
+
+                found = set(operands)
+            else:
+                found = set()
+
+            # A name inside an inlined value reads that register too (a call's arguments sit in consecutive
+            # registers its operands do not list): more reads only ever make a register live.
+            if True:
+                for node in (instruction.value, instruction.statement,
+                             getattr(instruction.terminator, "condition", None),
+                             getattr(instruction.terminator, "value", None)):
+                    if isinstance(node, Node):
+                        for n in node.walk():
+                            if isinstance(n, Identifier) and re.fullmatch(r"r\d+", n.name):
+                                found.add(int(n.name[1:]))
+
+            return found
+
+        plan = {}
+
+        for block in self.cfg.blocks:
+            steps = []
+
+            for instruction in block.instructions:
+                entry = getattr(instruction, "entry", None)
+                is_copy = (
+                        getattr(entry, "opcode", None) in ("Mov", "MovLong") and instruction.terminator is None
+                        and instruction.dest_reg is not None and len(reads_of(instruction)) == 1
+                )
+                steps.append((instruction.dest_reg if instruction.terminator is None else None,
+                              reads_of(instruction), is_copy))
+
+            plan[block.id] = steps
+
+        live_in: dict = {b.id: set() for b in self.cfg.blocks}
+        changed = True
+
+        while changed:
+            changed = False
+
+            for block in reversed(self.cfg.blocks):
+                live = set()
+
+                for successor in block.successors:
+                    live |= live_in.get(successor.id, set())
+
+                for dest, reads, is_copy in reversed(plan[block.id]):
+                    was_live = dest in live
+
+                    if dest is not None:
+                        live.discard(dest)
+
+                    if not is_copy or was_live:
+                        live |= reads
+
+                if live != live_in[block.id]:
+                    live_in[block.id] = live
+                    changed = True
+
+        self._live_cache = (key, live_in)
+
+        return live_in
+
+    def _copy_dead_by_liveness(self, copy_instruction, exits: list) -> bool:
+        live = self._live_in()
+
+        return all(copy_instruction.dest_reg not in live.get(b.id, {copy_instruction.dest_reg}) for b in exits)
+
+    def _dead_for_fold(self, block: BasicBlock, register: int, visited: set) -> bool:
+        """`_dead_on_entry`, or - when a path only copies the register into registers nobody reads - dead by liveness."""
+        if is_dead_on_entry(block, register, visited):
             return True
 
-        visited.add(block)
-        name = f"r{register}"
-
-        for instruction in block.instructions:
-            # The bytecode operands are the reads at THIS point. A name inside an
-            # inlined value is only where the value was defined (a join read
-            # prints the arm's copy: `r2[0] = r3` for a read of r1), so names count
-            # only where no operands describe the instruction: a condition merged
-            # from several tests, or an instruction a pass made.
-            described = bool(
-                getattr(getattr(instruction, "entry", None), "args", "")) and instruction.terminator is None
-            nodes = [] if described else [
-                instruction.value, instruction.statement, getattr(instruction.terminator, "condition", None),
-                getattr(instruction.terminator, "value", None),
-            ]
-
-            if any(n is not None and cls._mentions(n, name) for n in nodes) or cls._reads_operand(instruction,
-                                                                                                  register):
-                return False
-
-            if instruction.dest_reg == register and instruction.terminator is None:
-                return True
-
-        return all(cls._dead_on_entry(succ, register, visited) for succ in block.successors)
-
-    _OPERAND_RE = re.compile(r"Reg(?:8|32):\s*(\d+)")
-
-    @classmethod
-    def _reads_operand(cls, instruction, register: int) -> bool:
-        """Does the BYTECODE instruction read `rN`? Readers were linearly inlined
-        before any control flow was known, so a read of a join register may no
-        longer name it in the printed tree; the operands still do. The first
-        operand of a writing instruction is its destination."""
-        entry = getattr(instruction, "entry", None)
-        operands = [int(m) for m in cls._OPERAND_RE.findall(getattr(entry, "args", "") or "")]
-
-        if instruction.dest_reg is not None and operands and operands[0] == instruction.dest_reg:
-            operands = operands[1:]
-
-        return register in operands
-
-    @classmethod
-    def _mentions(cls, node, name: str) -> bool:
-        if isinstance(node, Identifier):
-            return node.name == name
-
-        return isinstance(node, Node) and any(isinstance(n, Identifier) and n.name == name for n in node.walk())
+        return register not in self._live_in().get(block.id, {register})
 
     @staticmethod
     def _is_inlined_setup_block(block: BasicBlock) -> bool:
@@ -829,7 +1225,7 @@ class ShortCircuitConditionCfgPass:
 
         if end_block is not None:
             # Only a register the exit goes on to read is a join.
-            written = {r for r in written if not cls._dead_on_entry(end_block, r, set())}
+            written = {r for r in written if not is_dead_on_entry(end_block, r, set())}
 
         return (
                 end_block is not None
@@ -898,6 +1294,11 @@ class ShortCircuitConditionCfgPass:
 
         return None
 
+    def _falls_into(self, block: BasicBlock, address: int) -> bool:
+        following = self._fallthrough(block)
+
+        return following is not None and following.address == address
+
     def _case_chain_has_another_body(self, block, successor, target: int) -> bool:
         """Does the `case` chain these two tests belong to jump anywhere else?
 
@@ -931,7 +1332,8 @@ class ShortCircuitConditionCfgPass:
             if not same_subject(following):
                 break
 
-            if following.terminator.target != target:
+            # A test that falls into the body (`15 !== t` jumping to END) is the end of this `||`, not another body.
+            if following.terminator.target != target and not self._falls_into(following, target):
                 return True
 
             current = following
@@ -959,7 +1361,7 @@ class ShortCircuitConditionCfgPass:
         subject = cls._compared_constant(condition)
 
         return subject is not None and any(
-            i.terminator is None and i.dest_reg is not None and cls._mentions(subject, f"r{i.dest_reg}")
+            i.terminator is None and i.dest_reg is not None and mentions_register(subject, f"r{i.dest_reg}")
             for i in block.instructions
         )
 
@@ -1037,9 +1439,7 @@ class ShortCircuitConditionCfgPass:
         copies = []
 
         for instruction in rematerialize:
-            duplicate = copy.copy(instruction)
-            duplicate.value = copy.deepcopy(instruction.value)
-            copies.append(duplicate)
+            copies.append(clone_instruction(instruction, statement=False))
 
         successor.instructions.clear()
 

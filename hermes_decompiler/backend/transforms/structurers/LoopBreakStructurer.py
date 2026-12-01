@@ -308,7 +308,7 @@ class LoopBreakStructurer(RegionStructurer):
         if isinstance(exit_terminator, TerminatorJump):
             natural_merge = self._natural_loop_merge(loop)
             if natural_merge is None or exit_terminator.target != natural_merge:
-                return False
+                return self._convert_terminal_region(loop, block, branch, exit_block, condition)
             return self._convert_break_shape(
                 loop, block, branch, exit_block, exit_terminator, condition,
             )
@@ -331,14 +331,14 @@ class LoopBreakStructurer(RegionStructurer):
                     or len(successors) != 1
                     or successors[0].address != natural_merge
             ):
-                return False
+                return self._convert_terminal_region(loop, block, branch, exit_block, condition)
             return self._convert_break_shape_fallthrough(loop, block, branch, exit_block, condition)
 
         # ---- Shape B: exit body terminates the function directly ----
         if isinstance(exit_terminator, (TerminatorReturn, TerminatorThrow)):
             return self._convert_terminal_shape(loop, block, branch, exit_block, condition)
 
-        return False
+        return self._convert_terminal_region(loop, block, branch, exit_block, condition)
 
     def _convert_break_shape_fallthrough(
             self,
@@ -431,6 +431,131 @@ class LoopBreakStructurer(RegionStructurer):
             return False
 
         self._splice_exit_block_as_then(loop, block, exit_block, condition)
+        return True
+
+    # -------------------------------------------------------------
+    # Shape E: a several-block exit body that only ends the function
+    # -------------------------------------------------------------
+
+    def _terminal_region(
+            self, loop: LoopRegion, block: BasicBlock, exit_block: BasicBlock, merge: int | None = None,
+            leaves: list | None = None,
+    ) -> list | None:
+        """The blocks of an exit body that is entered only through `exit_block` and never leaves again.
+
+        Every block's predecessors lie inside the body (`exit_block`'s is `block`), every successor too,
+        and the body ends in `return`/`throw` leaves only (96/2158 `captureCommitPhaseError`: the found
+        branch of `for (; r10 !== null; r10 = r10.return)` runs a body of several blocks and returns, laid
+        out behind the loop). Anything that reaches back into the loop or on to code another path shares
+        is not such a body."""
+        covered = loop.body.covered_blocks
+        owner = self.graph.owner(exit_block)
+        region: list = []
+        seen: set = set()
+        stack = [exit_block]
+
+        address_to_block = self._address_to_block_map(loop) if merge is not None else {}
+
+        def lands_on_merge(candidate: BasicBlock) -> bool:
+            return merge is not None and self._chase_trampoline_address(
+                candidate.address, covered, address_to_block
+            ) == merge
+
+        while stack:
+            current = stack.pop()
+
+            if current in seen:
+                continue
+
+            if current in covered or self.graph.owner(current) is not owner or len(seen) >= 60:
+                return None
+
+            seen.add(current)
+            region.append(current)
+            stack.extend(s for s in current.successors if not lands_on_merge(s))
+
+        for member in region:
+            allowed = seen | {block} if member is exit_block else seen
+
+            if any(p not in allowed for p in member.predecessors):
+                return None
+
+            if not member.successors and not isinstance(member.terminator, (TerminatorReturn, TerminatorThrow)):
+                return None
+
+            # A leaf that rejoins the loop's own merge (Shape F): an unconditional jump or a fallthrough to it
+            # only; the caller turns each into a `break`.
+            if leaves is not None and member.successors and all(lands_on_merge(s) for s in member.successors):
+                if len(member.successors) != 1 or not (
+                        member.terminator is None or isinstance(member.terminator, TerminatorJump)
+                ):
+                    return None
+
+                leaves.append(member)
+            elif any(lands_on_merge(s) for s in member.successors):
+                return None
+
+        return region
+
+    def _convert_terminal_region(self, loop, block, branch, exit_block, condition) -> bool:
+        """Shape E: splice a several-block, function-ending exit body in as `if (cond) { ... }`."""
+        region = self._terminal_region(loop, block, exit_block)
+        leaves: list = []
+
+        if region is None:
+            # Shape F: the body may also end by rejoining the loop's natural merge (each such end is a `break`).
+            merge = self._natural_loop_merge(loop)
+
+            if merge is not None:
+                region = self._terminal_region(loop, block, exit_block, merge, leaves)
+
+        if region is None or len(region) < 2:
+            return False
+
+        if any(
+                leaf.terminator is not None and not (leaf.instructions and leaf.instructions[-1].terminator is leaf.terminator)
+                for leaf in leaves
+        ):
+            return False
+
+        if not self._strip_block_branch(block, branch):
+            return False
+
+        for leaf in leaves:
+            if leaf.terminator is not None:
+                last = leaf.instructions[-1] if leaf.instructions else None
+
+                if last is None or last.terminator is not leaf.terminator:
+                    raise StructurerInvariantError(
+                        f"LoopBreakStructurer: block {leaf.id}'s jump is not its last instruction's terminator"
+                    )
+
+                last.terminator = None
+                last.value = None
+                last.statement = BreakStatement(label=None)
+                leaf.terminator = None
+            else:
+                from hermes_decompiler.frontend.opcode import OpcodeEntry, OpcodeResult
+
+                entry = OpcodeEntry(bytecode="<synthetic>: BreakStatement", hex_address="")
+                leaf.instructions.append(OpcodeResult(entry, statement=BreakStatement(label=None)))
+
+        owner_children = self.graph.owner(exit_block).children
+        ordered = sorted(region, key=lambda b: owner_children.index(b))
+
+        for member in ordered:
+            self.graph.extract_block(member)
+
+        then_body = SequenceRegion()
+        self.graph.transfer(ordered, then_body)
+
+        if_region = IfRegion()
+        if_region.condition = condition
+        if_region.then_body = then_body
+        if_region.else_body = None
+
+        self.graph.insert_at(loop.body, loop.body.children.index(block) + 1, if_region)
+
         return True
 
     # -------------------------------------------------------------
@@ -643,7 +768,18 @@ class LoopBreakStructurer(RegionStructurer):
         # sharing its block's address it would shadow that block in the address lookups (98/10142 `BezierEasing`:
         # the `if` jumping to the block no longer found it). The others keep the address; the output of
         # 98/3265 `dispatchEvent` and 98/8192 `inc` depends on the shadowing.
-        break_block = BasicBlock(new_id, address=-1 if forwarded else block.address)
+        # A block left holding only plain copies (`r8 = r12` ahead of the exit test) is shadowed by its own break
+        # too: the `if` of the test before it then ends at the copies and leaves the break outside, so the
+        # guarded copy is all the loop's first test covers (98/2474: `if (1 <= r8) { r8 = r12; }` then the
+        # second test's `break`). A block with real work in front of the test keeps its address (98/2211).
+        copies_only = (
+                block is not loop.header_block
+                and bool(block.instructions)
+                and all(
+            getattr(getattr(i, "entry", None), "opcode", None) in ("Mov", "MovLong") for i in block.instructions)
+        )
+
+        break_block = BasicBlock(new_id, address=-1 if forwarded or copies_only else block.address)
 
         entry = OpcodeEntry(bytecode="<synthetic>: BreakStatement", hex_address="")
         break_block.instructions.append(OpcodeResult(entry, statement=BreakStatement(label=None)))
@@ -711,6 +847,9 @@ class LoopBreakStructurer(RegionStructurer):
         if_region.condition = condition
         if_region.then_body = then_body
         if_region.else_body = None
+
+        # `block`'s own branch became this `if`: a jump table that lands on `block` finds the `if` (98/2672)
+        if_region.source_block = block
 
         insert_at = loop.body.children.index(block) + 1
         self.graph.insert_at(loop.body, insert_at, if_region)

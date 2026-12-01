@@ -19,11 +19,11 @@ function spreadFunctionArgsTest() {
     // CODE → addr: 37 | <NewArrayWithBuffer>: <Reg8: 7, UInt16: 3, UInt16: 3, UInt16: 23374>  # Array: [1, 2, 3]
     r7 = [1, 2, 3];
     // CODE → addr: 45 | <LoadConstZero>: <Reg8: 6>
-    r6 = 0;
+    // USED → r6 = 0;
     // CODE → addr: 47 | <Mov>: <Reg8: 8, Reg8: 5>
     r8 = r5;
     // CODE → addr: 50 | <CallBuiltin>: <Reg8: 0, UInt8: 46, UInt8: 4>  # Built-in function: [#46 arraySpread]
-    r0 = arraySpread(r8, r7, r6);
+    r0 = arraySpread(r8, r7, 0);
     // CODE → addr: 54 | <CreateEnvironment>: <Reg8: 0>
     r0 = createEnvironment();
     // CODE → addr: 56 | <CreateClosure>: <Reg8: 8, Reg8: 0, function_id: 15121>  # Function: [#15121 sum of 19 bytes]: 4 params @ offset 0x00269ebf

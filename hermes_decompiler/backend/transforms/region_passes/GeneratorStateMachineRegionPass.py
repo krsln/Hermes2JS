@@ -6,11 +6,14 @@ from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor, IfRegion, SequenceRegion
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.frontend.opcode import OpcodeResult
-from hermes_decompiler.ir.expressions import AwaitExpression, Identifier, YieldExpression
+from hermes_decompiler.ir.expressions import AwaitExpression, Identifier, UnaryExpression, YieldExpression
+from hermes_decompiler.ir.expressions.Operations import UnaryOperator
+from hermes_decompiler.backend.transforms.shared._repoint import repoint_references
 from ._base import RegionPass
 
 logger = get_logger(__name__)
 
+_RETURN_PROTOCOL_HANDLERS = frozenset({"IteratorClose", "CompleteGenerator", "Ret"})
 _RESUME_FLAG_NAME = "__resumeIsReturn"
 _SAVE_GENERATOR_HANDLERS = ("SaveGenerator", "SaveGeneratorLong")
 _RESUME_GENERATOR_HANDLER = "ResumeGenerator"
@@ -169,6 +172,9 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
             if not (isinstance(child, BasicBlock) and not child.instructions)
         ]
 
+        for child in region.children:
+            self._normalize_guard(child)
+
         index = 0
 
         while index < len(region.children):
@@ -179,6 +185,28 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
                 continue
 
             index += 1
+
+    def _normalize_guard(self, node) -> None:
+        """`if (!__resumeIsReturn) { body } else { landing pad }` is the guard with its arms the other way round
+        (96/14945: the structurer made the larger arm the `then`, behind a long jump): swap them when the pad
+        then fits the guard, so the fold below sees the one shape it knows."""
+        if not isinstance(node, IfRegion) or node.else_body is None:
+            return
+
+        condition = node.condition
+
+        if not (
+                isinstance(condition, UnaryExpression)
+                and condition.operator == UnaryOperator.LOGICAL_NOT
+                and isinstance(condition.operand, Identifier)
+                and condition.operand.name == _RESUME_FLAG_NAME
+        ):
+            return
+
+        node.condition, node.then_body, node.else_body = condition.operand, node.else_body, node.then_body
+
+        if not self._is_resume_guard(node, True):
+            node.condition, node.then_body, node.else_body = condition, node.else_body, node.then_body
 
     # ------------------------------------------------------------------
     # Main pattern
@@ -221,10 +249,18 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
 
         if_region = self._child_at(region, index + offset + 1)
 
-        if not self._is_resume_guard(if_region):
-            return False
+        keep_guard = False
+
+        if not self._is_resume_guard(if_region, self._suspends_on_a_real_await(yield_block)):
+            # `try { yield x } finally { cleanup }`: the return arm runs the cleanup's own copy before it
+            # leaves, so it is code, not the protocol (96/8059). The yield still folds; the test stays.
+            if yield_block is None or not self._is_a_resume_test(if_region):
+                return False
+
+            keep_guard = True
 
         resumed_reg = resume_block.instructions[pair_at].dest_reg
+        resumed_placeholder = resume_block.instructions[pair_at].value
 
         # The guard's `then` arm is a lone terminal `Ret`, so everything that runs after
         # the guard is its other arm, wherever the structurer put it: in `else_body`, or
@@ -282,12 +318,23 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
         # statement of a loop iteration) - there's nothing after it to
         # check (the trailing_siblings guard above confirms this
         # holds), which is fine; treat it the same as "not referenced".
-        resumed_is_read = (
+        resumed_is_read = keep_guard or (
                                   if_region.else_body is not None
                                   and self._register_is_referenced(if_region.else_body, resumed_reg)
                           ) or self._children_reference(trailing_siblings, resumed_reg) or any(
             self._expression_references(instruction.value, f"r{resumed_reg}")
             for instruction in other_tail
+        )
+
+        # A consumer that inlined the placeholder before the fold (a single-use value, 96/6672
+        # `this.localUri = <resumed>`) reads the resumed value without naming its register.
+        resumed_is_read = resumed_is_read or (
+                (
+                        if_region.else_body is not None
+                        and self._register_is_referenced(if_region.else_body, resumed_reg, resumed_placeholder)
+                )
+                or self._children_reference(trailing_siblings, resumed_reg, resumed_placeholder)
+                or any(self._expression_references(i.value, resumed_placeholder) for i in other_tail)
         )
 
         # One copy of the resumed value and nothing else reading its own
@@ -305,6 +352,21 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
 
         resumed_is_used = resumed_is_read or bool(value_copies) or bind_reg != resumed_reg
 
+        if resumed_is_used:
+            # A reader that took the resumed register's definition before this fold (a single-use value
+            # inlined into its consumer, 96/6672 `this.localUri = <resumed>`) holds the placeholder itself
+            # (`await yield`, not valid JavaScript): it reads the register the yield binds now.
+            repoint_references(
+                self.cfg, self.graph.root, resumed_placeholder, Identifier(name=f"r{bind_reg}"),
+                min_block_id=0, exclude=set(), structural=False,
+            )
+            # The same placeholder inside a COPY (an object literal built from it, 96/12207 `{ src: <resumed> }`).
+            # Each resume point's placeholder carries its own address, so the match cannot reach the next one.
+            repoint_references(
+                self.cfg, self.graph.root, resumed_placeholder, Identifier(name=f"r{bind_reg}"),
+                min_block_id=0, exclude=set(), structural=True,
+            )
+
         if resumed_is_used and yield_block is None:
             # The entry-point resume (right after StartGenerator, with
             # no preceding SaveGenerator/yield of its own) has no
@@ -316,13 +378,20 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
         # Same real-CFG-predecessor concern as resume_block/dead_ret
         # above - the early-return landing pad is dropped entirely
         # (never appended to new_children), so clear it too.
-        for child in if_region.then_body.children:
+        for child in ([] if keep_guard else if_region.then_body.children):
             if isinstance(child, BasicBlock):
                 child.instructions = []
 
         new_children = list(region.children[:index])
 
-        if yield_block is not None and len(yield_block.instructions) >= 2:
+        if yield_block is not None and (
+                len(yield_block.instructions) >= 2
+                # The save alone: the value it yields was computed in the block before it
+                # (96/3625, `IteratorNext r4` then the save and `Ret r4`). Not when that value is an
+                # `await` of an async function (96/8157: the call was printed as `await`, the save is its
+                # own suspend, there is no `yield` to print).
+                or self._is_a_plain_yield_of(self._yielded_reg.get(id(yield_block.instructions[-1])))
+        ):
             save_instruction = yield_block.instructions[-1]
             before_save = yield_block.instructions[:-1]
 
@@ -331,7 +400,7 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
             # right before the save (96/718: `r1 = param1[r3]; Mov r2, r3; Save; Ret r1`,
             # the `Mov` keeps the loop counter for the code after the resume).
             yielded_reg = self._yielded_reg.get(id(save_instruction))
-            value_instruction = before_save[-1]
+            value_instruction = before_save[-1] if before_save else None
 
             if yielded_reg is not None:
                 value_instruction = next(
@@ -357,7 +426,7 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
                 # Save; Ret r2`, then `r3 = r2 + 1`) must stay defined. The resume
                 # overwrites its own register, nothing reads the old value there.
                 read_behind = yielded_reg not in (resumed_reg, bind_reg) and (
-                        (
+                        keep_guard or (
                                 if_region.else_body is not None
                                 and self._register_is_referenced(if_region.else_body, yielded_reg)
                         )
@@ -416,7 +485,9 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
         if resume_block.instructions:
             new_children.append(resume_block)
 
-        if if_region.else_body is not None:
+        if keep_guard:
+            new_children.append(if_region)
+        elif if_region.else_body is not None:
             new_children.extend(if_region.else_body.children)
 
         new_children.extend(trailing_siblings)
@@ -482,8 +553,57 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
                 and value.argument.argument is None
         )
 
+    def _is_a_plain_yield_of(self, register: int | None) -> bool:
+        """True when `register` is yielded in a function that awaits nothing (a plain generator).
+
+        An async function or async generator suspends for its `await`s through the same save/resume pair, and
+        telling a `yield` from an `await` there takes the function's kind, which this pass does not see
+        (96/8157, 96/14940: `yield r5` for what is an `await`): those keep the old output.
+        """
+        if register is None:
+            return False
+
+        for block in self.cfg.blocks:
+            for instruction in block.instructions or []:
+                value = instruction.value
+
+                if isinstance(value, AwaitExpression) and not isinstance(value.argument, YieldExpression):
+                    return False
+
+        return True
+
+    def _suspends_on_a_real_await(self, yield_block) -> bool:
+        """True when the save in `yield_block` suspends on a Call-derived `await`.
+
+        Only a generator's `.return()` resumes with the return flag set; an `await`'s resume
+        never does, so the guard's `then` arm is dead code even when it holds the cleanup a
+        `finally` copies onto the return path (96/14482, a `try { await f() } finally { ... }`).
+        """
+        if yield_block is None or len(yield_block.instructions) < 2:
+            return False
+
+        save_instruction = yield_block.instructions[-1]
+        before_save = yield_block.instructions[:-1]
+        yielded_reg = self._yielded_reg.get(id(save_instruction))
+        value_instruction = before_save[-1]
+
+        if yielded_reg is not None:
+            value_instruction = next((i for i in reversed(before_save) if i.dest_reg == yielded_reg), None)
+
+        value = value_instruction.value if value_instruction is not None else None
+
+        return isinstance(value, AwaitExpression) and not isinstance(value.argument, YieldExpression)
+
     @staticmethod
-    def _is_resume_guard(node) -> bool:
+    def _is_a_resume_test(node) -> bool:
+        return (
+                isinstance(node, IfRegion)
+                and isinstance(node.condition, Identifier)
+                and node.condition.name == _RESUME_FLAG_NAME
+        )
+
+    @staticmethod
+    def _is_resume_guard(node, dead_return_arm: bool = False) -> bool:
         if not isinstance(node, IfRegion):
             return False
 
@@ -510,36 +630,47 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
             )
         ]
 
+        if dead_return_arm:
+            # the arm only has to leave the function; its content never runs
+            last = then_children[-1] if then_children else None
+
+            return isinstance(last, BasicBlock) and bool(last.instructions) and last.instructions[-1].handler == "Ret"
+
         if len(then_children) != 1:
             return False
 
         then_block = then_children[0]
 
-        return (
-                isinstance(then_block, BasicBlock)
-                and [i.handler for i in then_block.instructions] == ["Ret"]
-        )
+        if not isinstance(then_block, BasicBlock) or not then_block.instructions:
+            return False
+
+        handlers = [i.handler for i in then_block.instructions]
+
+        # What a `for (x of it) yield x;` runs when the generator is returned from the yield: close the
+        # iterators it holds (`r5.return()`, printed from `IteratorClose`), then leave (96/3625
+        # `generateValues`). The loop closes them itself in the source, so the arm is the return protocol.
+        return handlers[-1] == "Ret" and all(h in _RETURN_PROTOCOL_HANDLERS for h in handlers)
 
     # ------------------------------------------------------------------
     # Safety: is the resumed value actually read downstream?
     # ------------------------------------------------------------------
 
-    def _register_is_referenced(self, region: SequenceRegion, register: int | None) -> bool:
+    def _register_is_referenced(self, region: SequenceRegion, register: int | None, node=None) -> bool:
         if register is None:
             return False
 
-        finder = _RegisterReferenceFinder(f"r{register}")
+        finder = _RegisterReferenceFinder(f"r{register}" if node is None else node)
         finder.visit(region)
 
         return finder.found
 
     @staticmethod
-    def _children_reference(children: list, register: int | None) -> bool:
+    def _children_reference(children: list, register: int | None, node=None) -> bool:
         """Like `_register_is_referenced`, for the siblings behind a guard."""
         if register is None or not children:
             return False
 
-        finder = _RegisterReferenceFinder(f"r{register}")
+        finder = _RegisterReferenceFinder(f"r{register}" if node is None else node)
 
         for child in children:
             if finder.found:
@@ -556,7 +687,11 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
         if expr is None:
             return False
 
-        if isinstance(expr, Identifier):
+        if not isinstance(name, str):
+            # A node: the resume placeholder a reader inlined before the fold (matched by identity).
+            if expr is name:
+                return True
+        elif isinstance(expr, Identifier):
             return expr.name == name
 
         return any(

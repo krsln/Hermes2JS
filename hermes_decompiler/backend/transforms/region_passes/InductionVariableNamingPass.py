@@ -15,6 +15,27 @@ from hermes_decompiler.ir.expressions import AssignmentExpression, Identifier
 from ._base import RegionPass
 
 
+class _IfTests(RegionVisitor):
+    """The tests of the `if`s under a region, each keyed by the address of the block it replaced."""
+
+    def __init__(self):
+        self.found: list = []
+
+    def visit_IfRegion(self, node: IfRegion) -> None:
+        if node.condition is not None:
+            source = node.source_block
+
+            if source is not None:
+                key = source.address
+            else:
+                blocks = [b.address for b in node.then_body.covered_blocks]
+                key = min(blocks) - 1 if blocks else 0
+
+            self.found.append((key, node.condition))
+
+        super().visit_IfRegion(node)
+
+
 class InductionVariableNamingPass(RegionPass, RegionVisitor):
     """Renames a `for` loop's own induction register to a short,
     conventional name (`i`, `j`, `k`, ...) instead of leaving Hermes'
@@ -101,8 +122,27 @@ class InductionVariableNamingPass(RegionPass, RegionVisitor):
 
         overwritten = False
 
-        for block in sorted(node.body.covered_blocks, key=lambda b: b.address):
-            for instruction in block.instructions:
+        # The test of an `if` is no instruction any more: it is read right after the block it replaced (96/1931 `reconcileChildFibersImpl`:
+        # `r7 = r3.type; if (r7 === r8) {...}` inside a loop that counts with r7).
+        tests = _IfTests()
+        tests.visit(node.body)
+        pending = sorted(tests.found, key=lambda pair: pair[0])
+        ordered = sorted(node.body.covered_blocks, key=lambda b: b.address)
+
+        for position, block in enumerate(ordered):
+            following = ordered[position + 1].address if position + 1 < len(ordered) else float("inf")
+
+            for instruction in [*block.instructions, None]:
+                if instruction is None:
+                    # the tests whose block ended here
+                    while pending and pending[0][0] < following:
+                        _, test = pending.pop(0)
+
+                        if overwritten and cls._reads(test, name):
+                            return True
+
+                    continue
+
                 parts = [instruction.value, instruction.statement, instruction.terminator]
 
                 if overwritten and any(cls._reads(part, name) for part in parts if part is not None):
@@ -138,6 +178,20 @@ class InductionVariableNamingPass(RegionPass, RegionVisitor):
 
         return False
 
+    def _read_after_the_loop(self, node: LoopRegion, register: int) -> bool:
+        """True when an enclosing loop tests `rN`, which the inner loop leaves behind for it."""
+        # An enclosing loop's own test was folded out of its latch block: the block reads nothing any more.
+        ancestor = node.parent
+
+        while ancestor is not None:
+            if isinstance(ancestor, LoopRegion) and ancestor.condition is not None \
+                    and self._reads(ancestor.condition, f"r{register}"):
+                return True
+
+            ancestor = ancestor.parent
+
+        return False
+
     def _maybe_rename(self, node: LoopRegion) -> bool:
         if node.loop_kind != LoopKind.FOR:
             return False
@@ -165,6 +219,11 @@ class InductionVariableNamingPass(RegionPass, RegionVisitor):
         # same register after the counter's last read): `i = ...; i[458](...)`
         # would call the wrong thing.
         if self._body_writes(node, old_name):
+            return False
+
+        # Code behind the loop reads the register (98/2632: the enclosing `do { } while (null !== r1)`
+        # tests what the inner loop's update left in it): `i` would never hold that value.
+        if self._read_after_the_loop(node, int(old_name[1:])):
             return False
 
         new_name = self._NAMES[self._depth]
@@ -279,6 +338,12 @@ class _RegisterRenamer(RegionVisitor):
         super().visit_IfRegion(node)
 
     def visit_SwitchRegion(self, node: SwitchRegion) -> None:
+        # What the `switch` selects on is read like any condition (`switch (i.tag)`, 96/2111).
+        if node.discriminant is not None:
+            node.discriminant = InductionVariableNamingPass._rename_expr(
+                node.discriminant, self.old_name, self.new_name,
+            )
+
         for case in node.cases:
             case.tests = [
                 InductionVariableNamingPass._rename_expr(test, self.old_name, self.new_name)
@@ -297,5 +362,9 @@ class _RegisterRenamer(RegionVisitor):
             node.initializer = InductionVariableNamingPass._rename_expr(
                 node.initializer, self.old_name, self.new_name,
             )
+
+        # An inner `for (x of i.children)` reads the counter in what it iterates.
+        if getattr(node, "iterable", None) is not None:
+            node.iterable = InductionVariableNamingPass._rename_expr(node.iterable, self.old_name, self.new_name)
 
         super().visit_LoopRegion(node)
