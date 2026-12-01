@@ -11,111 +11,18 @@ How to update:
 
 1. Measure first (see [Measurements](#measurements)); add a row.
 2. A finding that is still open stays here; a fixed one moves to `FINDINGS-archive.md` as a full
-   entry (symptom, cause, fix, test, numbers) and is deleted from this file.
+   entry (symptom, cause, fix, test, numbers) at the end of its entry list (before the first `## Appendix`) and is deleted from this file.
+   An open entry whose examples no longer reproduce goes to the archive's section "Entries that no longer reproduce".
 3. New findings take the next free id: the highest id in either file plus one (an open entry can be higher than the archive's last id).
 
 ## Measurements
 
-Tools are in `scripts/audit/` (see its `readme.md`). Both bundles are decompiled in full for every
+Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `scripts/audit/` (see its `readme.md`). Both bundles are decompiled in full for every
 row; a row is only added when all of its columns were measured on the same tree.
 
 | Date | Change | goto 96 | goto 98 | pathdefs 96 | pathdefs 98 | Tests |
 |------|--------|---------|---------|-------------|-------------|-------|
 | 2026-10-16 | start of the round (`29c4aff`) | 417 | 413 | 461 | 699 | 954 passed |
-| 2026-11-10 | after F-239 (generator/async `catch` that re-enters the dispatch with a constant state) | 102 | 85 | n/a | n/a | 1175 passed |
-| 2026-11-10 | after F-240 (generator `yield` with the resume constant after the value; branch fall-through bridge) | 102 | 82 | n/a | n/a | 1176 passed |
-| 2026-11-10 | after F-241 (`yield [k, v]`: element stores stay in front of the suspend) | 102 | 81 | n/a | n/a | 1177 passed |
-| 2026-11-10 | after F-242 (suspend block without a leading constant load) | 102 | 81 | n/a | n/a | 1178 passed |
-| 2026-11-11 | after F-243 (generator/async function with no suspend site) | 102 | 81 | n/a | n/a | 1179 passed |
-| 2026-11-11 | after F-244 (a reloaded register is not a `case` subject) | 96 | 79 | n/a | n/a | 1180 passed |
-| 2026-11-11 | after F-245 (sibling loop exits onto one block, last retry rung) | 96 | 77 | n/a | n/a | 1181 passed |
-| 2026-11-11 | after F-246 (terminal tail behind the closing return, rung 10) | 94 | 72 | n/a | n/a | 1182 passed |
-| 2026-11-12 | after F-247 (copy of a tail no longer reads the other path's register) | 94 | 72 | n/a | n/a | 1183 passed |
-| 2026-11-12 | after F-219 (StringSwitchImm table read from the bundle; switch merge fixes) | 91 | 64 | n/a | n/a | 1186 passed |
-| 2026-11-12 | after F-248 (destructuring with a default on a later element) | 91 | 63 | n/a | n/a | 1187 passed |
-| 2026-11-12 | after F-249 (switch arm ending in its own `jmp` to the same place) | 89 | 60 | n/a | n/a | 1188 passed |
-| 2026-11-13 | after F-250 (try's jump into a following `switch`) | 89 | 59 | n/a | n/a | 1189 passed |
-| 2026-11-13 | after F-251 (for-of whose handler covers only the body, or none) | 89 | 59 | n/a | n/a | 1191 passed |
-| 2026-11-14 | after F-207 (`try` built inside the guard `if` whose setup precedes the range) | 89 | 59 | n/a | n/a | 1193 passed |
-| 2026-11-14 | after F-252 (value diamond with one call folded into an `&&` chain) | 89 | 58 | n/a | n/a | 1195 passed |
-| 2026-11-14 | after F-253 (`if (A) { if (B) goto NEXT; X }` folded on a last ladder rung) | 89 | 58 | n/a | n/a | 1196 passed |
-| 2026-11-14 | after F-254 (crossed fold with a constant for the join, in a function with handlers) | 87 | 57 | n/a | n/a | 1197 passed |
-| 2026-11-14 | after F-255 (setup fold in functions whose handlers guard only a later range; repair default from the sibling arm) | 81 | 56 | n/a | n/a | 1198 passed |
-| 2026-11-15 | after F-256 (END's constant written after the test's other writes of its register) | 80 | 56 | n/a | n/a | 1199 passed |
-| 2026-11-15 | after F-257 (copied tail region keeps its readers wired) | 80 | 56 | n/a | n/a | 1201 passed |
-| 2026-11-15 | after F-258 (a register test the way in decided is skipped) | 79 | 54 | n/a | n/a | 1203 passed |
-| 2026-11-15 | after F-259 (a receiver copy no longer stops the fold) | 77 | 52 | n/a | n/a | 1204 passed |
-| 2026-11-15 | after F-260 (a copy only the second test reads folds) | 76 | 52 | n/a | n/a | 1205 passed |
-| 2026-11-16 | after F-261 (a copy the next test overwrites folds) | 70 | 51 | n/a | n/a | 1206 passed |
-| 2026-11-16 | after F-262 (an `await` whose return arm holds cleanup folds) | 69 | 51 | n/a | n/a | 1207 passed |
-| 2026-11-16 | after F-264 (a dead copy cycle folds; an arm with a stripped guard keeps its tail) | 67 | 51 | n/a | n/a | 1209 passed |
-| 2026-11-16 | after F-265 (a parameter copy a loop rewrites reads as the register) | 67 | 51 | n/a | n/a | 1210 passed |
-| 2026-11-16 | after F-266 (a several-block exit body of a loop moves into it) | 62 | 50 | n/a | n/a | 1211 passed |
-| 2026-11-16 | after F-267 (a later `for-of`'s handler no longer blocks the constant edge copy) | 61 | 50 | n/a | n/a | 1212 passed |
-| 2026-11-17 | after F-268 (a suspend's `Ret` is not a handler) | 60 | 50 | n/a | n/a | 1213 passed |
-| 2026-11-17 | after F-269 (an `if` condition reads at its source block) | 60 | 50 | n/a | n/a | 1214 passed |
-| 2026-11-17 | after F-270 (loop update reads the induction register) | 60 | 50 | n/a | n/a | 1215 passed |
-| 2026-11-17 | after F-272 (object element with `...rest` in an array pattern) | 60 | 49 | n/a | n/a | 1216 passed |
-| 2026-11-17 | after F-273 (a crossed test keeps its call as `(rN = f(x))`) | 58 | 48 | n/a | n/a | 1217 passed |
-| 2026-11-18 | after F-274 (a `finally` whose handler copy branches, and its copy after the `try`) | 57 | 48 | n/a | n/a | 1219 passed |
-| 2026-11-18 | after F-275 (a crossed `\|\|` whose setup is overwritten by a dead copy) | 56 | 48 | n/a | n/a | 1220 passed |
-| 2026-11-18 | after F-277 (an early-return tail behind the closing return, in a function with a `try`) | 55 | 48 | n/a | n/a | 1221 passed |
-| 2026-11-18 | after F-278 (array-pattern defaults whose cleanup handler jumps by `JmpLong`) | 55 | 47 | n/a | n/a | 1222 passed |
-| 2026-11-18 | after F-279 (an object-pattern element whose leaves are also kept in registers) | 55 | 46 | n/a | n/a | 1223 passed |
-| 2026-11-18 | after F-280 (a loop whose latch test sits inside an `if` is no `do { } while`) | 55 | 46 | n/a | n/a | 1224 passed |
-| 2026-11-19 | after F-281 (an `\|\|` over copies dead in a try function; a copy-only loop test's break) | 54 | 46 | n/a | n/a | 1226 passed |
-| 2026-11-19 | after F-282 (the retry with the fewest `goto`s replaces the first attempt) | 54 | 46 | n/a | n/a | 1227 passed |
-| 2026-11-19 | after F-283 (a crossed `\|\|` of tag tests inside a loop) | 54 | 44 | n/a | n/a | 1228 passed |
-| 2026-11-19 | after F-284 (a crossed `&&` whose setup copy is already substituted) | 52 | 44 | n/a | n/a | 1230 passed |
-| 2026-11-19 | after F-285 (an `if` arm's jump to the following `if` holding a synthetic block) | 50 | 44 | n/a | n/a | 1231 passed |
-| 2026-11-19 | after F-286 (a crossed test that repeats the copies the path already made) | 49 | 43 | n/a | n/a | 1232 passed |
-| 2026-11-20 | after F-288 (a shared throw exit keeps the original for the earlier jumper) | 49 | 42 | n/a | n/a | 1233 passed |
-| 2026-11-20 | after F-289 (constant edge threaded past a lone register test, rung 12) | 48 | 42 | n/a | n/a | 1234 passed |
-| 2026-11-20 | after F-291 (a shared tail that only returns, throws or continues is copied for its jumpers, rung 13) | 47 | 41 | n/a | n/a | 1236 passed |
-| 2026-11-21 | after F-293 (arms that `break` still form an `if`; no `continue` into a latch that prints statements) | 47 | 40 | n/a | n/a | 1237 passed |
-| 2026-11-21 | after F-294 (tail copy on rung 1's layout, rung 14) | 47 | 39 | n/a | n/a | 1238 passed |
-| 2026-11-21 | after F-296 (edge threading through a constant register and a lone `return`) | 47 | 38 | n/a | n/a | 1239 passed |
-| 2026-11-21 | after F-297 (a copy both exits overwrite folds into a crossed test) | 45 | 37 | n/a | n/a | 1240 passed |
-| 2026-11-21 | after F-298 (the join behind a jump-table `switch` whose `default:` throws) | 43 | 36 | n/a | n/a | 1242 passed |
-| 2026-11-21 | after F-299 (an inner `for` keeps the register the enclosing loop tests) | 43 | 36 | n/a | n/a | 1243 passed |
-| 2026-11-21 | after F-300 (`continue` stubs behind a shared tail: rung 15) | 42 | 35 | n/a | n/a | 1245 passed |
-| 2026-11-22 | after F-301 (labeled blocks for the jumps no rung structures) | 15 | 11 | n/a | n/a | 1248 passed |
-| 2026-11-22 | after F-302 (a labeled block may close in front of an `if` whose test block is not printed) | 11 | 7 | n/a | n/a | 1249 passed |
-| 2026-11-22 | after F-303 (a branch to a second copy of the back edge is a `continue`) | 10 | 6 | n/a | n/a | 1251 passed |
-| 2026-11-22 | after F-305 (a property name that is not an identifier prints in brackets) | 10 | 6 | n/a | n/a | 1260 passed |
-| 2026-11-22 | after F-306 (a function named like a reserved word gets an underscore) | 10 | 6 | n/a | n/a | 1276 passed |
-| 2026-11-22 | after F-308 (a folded chain no longer rewrites an assignment's store target) | 10 | 6 | n/a | n/a | 1278 passed |
-| 2026-11-22 | after F-309 (Hermes' `empty` value prints as `undefined /* empty */`) | 10 | 6 | n/a | n/a | 1280 passed |
-| 2026-11-22 | after F-310 (the class table forgets a register that is overwritten) | 10 | 6 | n/a | n/a | 1282 passed |
-| 2026-11-22 | after F-311 (a resumed value read by an inlined consumer keeps its binding) | 10 | 6 | n/a | n/a | 1284 passed |
-| 2026-11-22 | after F-313 (a `yield` in a `for (... of ...)` folds although its return arm closes the iterators) | 10 | 6 | n/a | n/a | 1286 passed |
-| 2026-11-23 | after F-315 (a resumed value copied into an object literal keeps its binding; the placeholder carries its resume address) | 10 | 6 | n/a | n/a | 1288 passed |
-| 2026-11-23 | after F-317 (the loop and dominator analyses are redone after a value-condition fold removes blocks) | 6 | 6 | n/a | n/a | 1290 passed |
-| 2026-11-23 | after F-319 (render time: the repair pass asks an index instead of scanning the function; output identical) | 6 | 6 | n/a | n/a | 1291 passed; render time 96 / 98: 202 s / 703 s before (default options, 2 cores), 116 s / 259 s after (`--no-verbose`, so not like for like) |
-| 2026-11-23 | after F-318 (the body of a `while (true) { try {} catch {} }` stays in the loop and leaves it by `break`) | 4 | 6 | n/a | n/a | 1293 passed |
-| 2026-11-23 | after F-314 (a jump from one arm of an `if` onto the first block of the other prints as a labeled block, last rung) | 3 | 4 | n/a | n/a | 1295 passed |
-| 2026-11-24 | after F-314 remainder (a jump onto one arm of a later sibling `if` prints as a labeled block, last rung) | 1 | 4 | n/a | n/a | 1297 passed |
-| 2026-11-24 | after F-321 (a jump table whose default is the code behind the switch: the switch is followed by that code) | 1 | 2 | n/a | n/a | 1299 passed |
-| 2026-11-24 | after F-322 (a jump into the middle of an arm of an `if`, last rung) | 1 | 1 | n/a | n/a | 1301 passed |
-| 2026-11-24 | after F-320 (first part: caches in `ConditionalExpressionRegionPass`; output identical to the row above) | 1 | 1 | n/a | n/a | 1303 passed |
-| 2026-11-24 | after F-323 (`return await` inside a `try` loses its second suspend) | 1 | 1 | n/a | n/a | 1305 passed |
-| 2026-11-24 | after F-324 (`finally` copies after an await: the swapped entry guard and the two identical arms fold) | 1 | 1 | n/a | n/a | 1307 passed |
-| 2026-11-24 | after F-325 (`yield` in a `try` whose `finally` is copied onto the return and throw paths: the guard stays, the yield folds; no `await yield` left in 96/98) | 1 | 1 | n/a | n/a | 1310 passed |
-| 2026-11-25 | after F-326 (a `for-of` inside another loop's body: the `try` goes to the deepest loop, the done test that continues the outer loop is dropped; `GetIterator` files 96: 11 -> 9, 98: 58 -> 56) | 1 | 1 | n/a | n/a | 1313 passed |
-| 2026-11-25 | after F-327 (a `for-of` with no handler whose done test stays in the body as `continue outer`; `GetIterator` files 96: 9 -> 7, 98: 56 -> 56) | 1 | 1 | n/a | n/a | 1315 passed |
-| 2026-11-25 | after F-328 (two `for-of` in `if` arms inside a loop with a latch: the `try` starts at the jump-back block; `GetIterator` files 96: 7 -> 3, 98: 56 -> 52) | 1 | 1 | n/a | n/a | 1318 passed |
-| 2026-11-25 | after F-329 (a `for-of` closed through a scratch copy before a `return`: copy and `GetIterator` setup go; `GetIterator` files 96: 3, 98: 52 -> 35) | 1 | 1 | n/a | n/a | 1320 passed |
-| 2026-11-25 | after F-330 (one-element array destructuring with a shared `undefined` load; reads of the element follow the target; `GetIterator` files 98: 35 -> 31, 96: 3) | 1 | 1 | n/a | n/a | 1323 passed |
-| 2026-11-25 | after F-331 (destructuring whose moved environment creation overwrites the source register; `GetIterator` files 98: 31 -> 24, 96: 3) | 1 | 1 | n/a | n/a | 1325 passed |
-| 2026-11-26 | after F-332 (destructuring whose slot element's scratch register is a later element's target; `GetIterator` files 98: 24 -> 21, 96: 3) | 1 | 1 | n/a | n/a | 1327 passed |
-| 2026-11-26 | after F-333 (a `break` out of a `for-of` leaves no iterator copy; `GetIterator` files 98: 21 -> 19, 96: 3) | 1 | 1 | n/a | n/a | 1329 passed |
-| 2026-11-26 | after F-334 (a `return` out of a `for-of` through a copy whose register is reused for the value; `GetIterator` files 98: 19 -> 18, 96: 3) | 1 | 1 | n/a | n/a | 1331 passed |
-| 2026-11-26 | after F-335 (array destructuring with leading holes and the source copied first; `GetIterator` files 98: 18 -> 17, 96: 3) | 1 | 1 | n/a | n/a | 1333 passed |
-| 2026-11-26 | after F-336 (destructuring into the slots of a `createEnvironment()` environment; a later slot element's register is no longer restored from the first slot; `GetIterator` files 98: 17 -> 16, 96: 3) | 1 | 1 | n/a | n/a | 1335 passed |
-| 2026-11-26 | after F-337 (array destructuring whose targets are copied once at the end; `GetIterator` files 98: 16 -> 14, 96: 3) | 1 | 1 | n/a | n/a | 1337 passed |
-| 2026-11-26 | after F-338 (loop-exit arm of several blocks that rejoins the merge becomes the `if` body with a `break`; the loop-counter renaming sees `if` tests; `GetIterator` files 98: 14 -> 12, 96: 3 -> 1; files with labels 96: 36 -> 33, 98: 30 -> 28) | 1 | 1 | n/a | n/a | 1341 passed |
-| 2026-11-26 | after F-339 (a jump-only `continue` block no longer stops the descent to an inner loop's range; `GetIterator` files 98: 12 -> 11, 96: 1) | 1 | 1 | n/a | n/a | 1343 passed |
-| 2026-11-26 | after F-340 (leading hole whose check result is copied into the shared flag register; `GetIterator` files 98: 11 -> 10, 96: 1) | 1 | 1 | n/a | n/a | 1345 passed |
 | 2026-11-27 | after F-341 (copy of a join value read after the join register was reused; `GetIterator` files 96: 1 -> 0, 98: 10) | 1 | 1 | n/a | n/a | 1347 passed |
 | 2026-11-27 | after F-342 (member base that holds `null` on some paths into a join; `GetIterator` files 96: 0, 98: 10) | 1 | 1 | n/a | n/a | 1349 passed |
 | 2026-11-27 | after F-343 (`console.log` read that is passed on keeps its register; `GetIterator` files 96: 0, 98: 10) | 1 | 1 | n/a | n/a | 1351 passed |
@@ -166,52 +73,22 @@ row; a row is only added when all of its columns were measured on the same tree.
 
 ## Open: `goto` remains
 
-The output is valid but still contains `goto label_N` (or a raw-jump warning); these are the open entries behind the `goto` columns above, in id order.
+The output is valid but still contains `goto label_N` (or a raw-jump warning): 96/775 and 98/12100 (F-304) are the only two files left (2026-12-01); the entries below are the open shapes behind them and the generator family.
 
-  `return` block (examples: 96/2019 `mountDeferredValueImpl`, part of 98/11891). Partly resolved
-  (F-113, F-114, F-115, F-117, F-119, and (a) below). Left: (b) jumps whose target is not a `return`
-  (sibling region, `none` terminator); the shared-`throw` size part is F-174 (archive). (a) 96/11046 `areDependenciesEqual` is done: see the archive. (b) F-206 (archive) did the part where the target is the function's closing `return` and a `try` body or a `catch` falls or jumps to it (98/14166, 98/13178, 96/2100). Still open: a `try` body whose jump leaves the `try` for a join that is not a `return` (98/2629 `safelyDetachRef` is done by F-208).
-- **F-12 `await`/`yield` dispatch and 98 generator opcodes (partly fixed).** 96/12207 `_anon_0`. Without a batch
-  table the dispatch cannot be resolved; some generator opcodes are missing in 98. F-204 and F-205 (archive)
-  fold the resume pair when `Mov`s follow it and when the guard has the rest of a loop body behind it: 96 prints
-  `__resumeIsReturn` in 7 functions now (31 before F-204), 98 in none. Left in 96, not triaged: 3625
-  `generateValues`, 3628 `generateEntries`, 12653 (no `goto`); 14482, 14867, 8059 (one `goto` each), 14945 (two).
-  Also left, not about the guard: a resumed value read through an inlined expression prints as `await yield`
-  (96/12207: `if (await yield)`, `{ "src": await yield }`), because only a read of the register by name makes the
-  fold bind it.
-  Why 98's generators still keep their raw form (DEBUG log, one record per ladder rung, so divide by 8): about 21 functions
-  "recognized only partially: resume point 1 has no dispatch target" on a second state slot, and about 5 "the entry dispatch
-  chain is still reachable after simulating the rewrite" (a `catch` that re-enters the dispatch: every async function with
-  a `try`, e.g. 98/12918 `readAsBuffer`, 12930, 12942, 13261, 13743, 13744); 3 "unrecognized instruction between the yielded
-  value and the suspend" and 1 "could not find the yielded value" (F-231 fixed the latter's 14158 case). The `try` ones need
-  the dispatch to know the protected range (cf. F-190).
-  RESOLVED by F-239 (archive) for the single-constant re-entry shape: 20 of the 23 files fold (98 goto files 103 -> 85). Left: 12484-family ones that still decline for other reasons. F-242: 6 more async files fold; F-243: the other 17 raw async files (no suspend site) fold too, none is left raw in 98. The triage below is kept as the description of the shape.
-  Triage of 98/12918 `readAsBuffer` (2026-11-10), the `try` shape in detail: the entry chain on `env[4]` (state) is
-  `0 -> 0x1d2`, `1 -> 0x1b3`, `2 -> 0x63` (mode checks on the resume mode `r3`: 1 -> 0x1aa, 2 -> 0x181), and its DEFAULT
-  arm (0x4f: `r6 = env[5]; env[6] = 0; env[1].return(); throw r12`) is the "rethrow the saved exception, close the
-  iterator" path. All six exception ranges target ONE catch block (0x2ab: `env[5] = e; if (env[6] === 0) goto 0x2d2 (store
-  env[7] = 3; throw e); if (env[6] === 1) { env[4] = 1 } else { env[4] = 3 }; jmp 0x32`), i.e. the catch re-enters the entry
-  chain with a CONSTANT state (1 = resume at the `catch` clause 0x1b3, 3 = run the default arm), which is why
-  `_dispatch_survives` fires. A fix is "jump threading": retarget a re-entry that stores a known state constant right
-  before `jmp <dispatch head>` to the table's block for that constant, and make the chain's default arm (not a resume
-  point, but live code once threaded) part of the output; the protected range then has to stay as a real `try` around
-  the `catch` clause body. Not started: it changes `GeneratorStateDispatchCfgPass` (state table, default arm, strip of
-  the protocol writes) and the structurer's try/catch recovery at once, and the `r6`/`env[5]` saved-exception protocol
-  has no counterpart in the folded form yet. All six functions share this single catch re-entry, so one fix would
-  take all of them.
-  Count (2026-11-10, after F-238): 23 of the 103 goto files in 98 are generator state machines kept in their raw form
-  (they print `Generator functions may not be called on executing generators`): 12484, 12720, 12721, 12743, 12744, 12745,
-  12749, 12918, 12930, 12932, 12942, 13261, 13726, 13727, 13743, 13744, 13832, 14155, 14167, 14230, 9672, 9673, 9674 - the
-  largest single cluster of the remaining gotos. The rest are 33 files with one `if (C) goto L`, 26 with two, and a tail.
-  Diagnosis 2026-11-27 (98/12743 `entries`, same shape in 12744 `keys`, 12745 `values`): the iterator, the iterable and the completion
-  flag live in closure-environment slots (`r1[1]` iterator, `r1[2]` iterable, `r1[6]` flag, `r1[5]` exception), because `yield` forces
-  registers into the environment. The loop header reloads `r11 = env[2]; r10 = env[1]; IteratorNext r11, r10, r11; env[1] = r10`, the
-  handler dispatches on the flag (`0` rethrow, else `env[1].return()` then rethrow), and the generator's resume index (slot 7) feeds a
-  dispatch ladder. A for-of recognizer would need to (1) treat the env-slot reload/store pair as the iterator register, (2) treat the
-  flag stores as the close scaffold, and (3) run after the state-machine fold. Not started; one fix could take 9 files.
+- **F-12 `await`/`yield` dispatch and generator state machines (partly fixed; checked 2026-12-01).** 96/12207 `_anon_0`. Without a batch
+  table the dispatch cannot be resolved. F-204, F-205, F-239 to F-243 (archive) fold the resume pair, the `catch` that re-enters the
+  dispatch with a constant state and the functions with no suspend site: no 98 generator or async function is left in its raw form
+  (`Generator functions may not be called on executing generators`: 0 files in 96 and 98), `__resumeIsReturn` is printed in 2 files of 96 (0 in 98).
+  Left: (a) 96/3625 `generateValues`, 3628 `generateEntries`, 12653, 14482, 14867, 8059, 14945 not triaged (F-263 has 14867 and 8059); (b) a resumed value read
+  through an inlined expression prints as `await yield` in no file now (F-312); (c) the 98 `for (... of ...)` inside a generator keeps its iterator,
+  iterable and completion flag in closure-environment slots (98/12743 `entries`, 12744 `keys`, 12745 `values`; about 10 files, the GetIterator family): a
+  for-of recognizer would have to treat the env-slot reload/store pair as the iterator register, the flag stores as the close scaffold, and run
+  after the state-machine fold. Not started. The 2026-11-10 triage of 98/12918 `readAsBuffer` and the 2026-11-27 diagnosis are in the archive
+  ("F-12 notes").
 - **`goto` entries F-17, F-18, F-190, F-217, F-271, F-276, F-287, F-290, F-292, F-295 no longer reproduce** (checked 2026-12-01 on the 2026-11-30 output: every example function listed in them prints no `goto`; only 96/775 and 98/12100 keep one, F-304). Their text is in the archive under "Entries that no longer reproduce".
 - **F-184 `IfTailMergeRegionPass` hoists the `return` of a block a raw guard still jumps to (latent; 98/6630 and 96/13834 `getInitialURL` once a guard made the arms share a join).** The two arms of an `if` end in `r1 = X; return r1`; the pass moves the common `return r1` behind the `if`. When the else arm's last block is also the target of a raw `if (c) goto RET` (one predecessor), `GuardExitRegionPass` later moves that block into the guard's `if` WITHOUT its `return`, so the guard falls on into the code after it (`if (r3) { r1 = window.location.href }` followed by the native path; the bytecode returns there). Seen only after widening F-183's rule to every constant comparison (not merged). Skipping the hoist for such a block (`predecessors == [one raw jumper]`) is right but restyled 48 files in 96 / 58 in 98 (half of them without any `goto`: shared tails became repeated `r3 = ...; return r3`, 96/437 and 98/12590 `read` count one more unassigned read); running `GuardExitRegionPass` before the pass broke `test_arm_runs_into_shared_return`. A fix has to let the moved block keep (or get back) its `return`: `tail_origins` already records the original instruction of the hoisted copy.
 - **F-263 Async bodies and loops the structurer still cannot shape (96/14867 and 8059 `_anon_0`, 98/2474 `describeNativeComponentFrame`).** (a) 96/14867 and 8059: a real SYNC generator (the creator table says `function*`), `try { yield env[0] } finally { if (!flag) f([true, resumed]) }`. The `finally` is copied onto the `.return()` path, so the resume guard's `then` arm is cleanup + `Ret` and is not folded; the save stays `goto label_25` and `await yield` is printed. Unlike F-262 the arm is NOT dead here (`.return()` runs the cleanup), so it cannot be dropped: it needs the `try`/`finally` structurer to own the suspend (the `yield` inside the `try`, the guard's arms as the exit paths). Tried making the guard accept the arm when the body is `async` (creator table): no file changes, because this one is not async. (b) 98/2474: React's two nested compare loops (`for (; 1 <= s && 0 <= c && l[s] !== a[c];) c--;` then `for (...) { if (l[s] !== a[c]) { do { ... } while (...); break } }`) printed as a `do { } while (r9 !== r14[r8])` that read a stale `r9` (fixed in F-280: the two loops are now `while (true)` with `continue`/`break`); what remains of 98/2474 are the `goto label_573`, `label_648` and `label_899` (the `if (r4[7]) goto` right after the guard) shapes. Looked at 2026-11-18 (no code change): `label_573` (fixed in F-281) was `if (r5 === r7.length || r12 === r11.length) { ... }` lowered as `r9 = r5; r8 = r7.length; if (r9 === r8) goto BODY; r9 = r12; r8 = r11.length; if (r9 !== r8) goto END; BODY:`, an `||` whose second test sets up with a plain copy (`Mov r9 <- r12`) of a register the first test also used. `ShortCircuitConditionCfgPass._fold_pure_setup` refuses a plain `Mov` unless it is a dead copy, and its dead-copy test `_copy_only_feeds_dead_copies` returns False in any function with exception handlers (this one has a try/finally), so the fold never happens; a handler-aware version (the register dead on entry to every handler the setup can reach, as `_handlers_reached` already computes) is the place to start. `label_899` (fixed in F-282) was the shared `return ""` (reached by the `!param1` jump and the `r4[7]` jump, both outside the try): `SharedReturnDuplicationCfgPass` leaves the last jumper on the original, which here sits after the handler and is not printed where the `goto` expects it. `label_648` and `label_719` (exits of the third loop pair, `for (; 0 <= c; c--) { if (a[s] !== l[c]) goto ...` ) were not analysed. Needs multi-exit nested loop recognition in `StructuralAnalyzer`.
+
 ## Open: wrong or misleading output
 
 The output contains no `goto` (so it does not show in the `goto` count), but it is wrong, misleading or needlessly unreadable. In id order.
@@ -226,11 +103,9 @@ The output contains no `goto` (so it does not show in the `goto` count), but it 
 - **F-13 Loops with two latches.** The "expected exactly one latch" warning: 13 functions in 96, 22 in 98.
 - **F-14 `for-of` generator unrolling.** The loop stays as an unrolled generator.
 - **F-15 Shared tail returns.** 96/10216.
-- **F-16 A constant set-up read by `Ret`.** 96/150 `ve`: `r0 = undefined` in the set-up is read by
-  `Ret r0`, so the first `typeof` test cannot join the `||` chain (the output is correct but nested).
 - **F-139 Messy `for-in` (partly fixed).** 96/1339 `parseDropShadow`. The null-guard scaffold is gone
   (F-144); what is left are loop-carried `Mov`s in the for-in header that need copy propagation. About
-  18 functions in 96 and 20 in 98 still print an unrecognized `HermesPropertyIterator`.
+  16 functions in 96 and 18 in 98 still print an unrecognized `HermesPropertyIterator` (2026-12-01).
 - **F-140 `deepDiffer` (partly fixed).** 96/1595. The loop shape (F-149), the stale
   `typeof (r5 === undefined ? ...)` and the unassigned `r17` (both in the archive) are done. Left:
   the pair `r5 = arguments[2]; r1 = r5 === undefined ? -1 : arguments[2]` (correct but noisy).
