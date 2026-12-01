@@ -926,3 +926,20 @@ def test_a_call_result_copied_into_another_register_is_folded():
 
     assert "r3 = Array.from(param1.children);" in out
     assert "r1 = Array.from(param1.children);" not in out
+
+
+# F-377: `rA = E; rB = rA;` is folded only when nothing reads `rA` afterwards (96/599 `_fetch`: `r0 = []; r12 = r0;` and `r11 = r0` later).
+def test_a_copied_temporary_that_is_read_later_stays():
+    hasm = (Path(__file__).parent / "data" / "live_temporary_copy_96_599.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 599, strict=False), verbose=False, raw=False)
+
+    assert "r0 = [];\n    r12 = r0;" in out
+    assert "r12 = [];" not in out
+
+
+def test_a_copied_temporary_that_ends_an_arm_is_folded():
+    hasm = (Path(__file__).parent / "data" / "interopDefault_96_15102.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 15102, strict=False), verbose=False, raw=False)
+
+    assert 'r0 = { "default": param1 };' in out
+    assert "r1 = { " not in out

@@ -487,7 +487,7 @@ def test_the_try_body_ends_without_a_goto_2():
     out = "\n".join(line for line in out.split("\n") if not line.strip().startswith("//"))
 
     assert "goto" not in out
-    assert out.index("r0 = r2;") < out.index("} catch")
+    assert out.index('r0 = "boolean" === typeof r2.aborted;') < out.index("} catch")
     assert out.index("} catch") < out.index("if (r0) {")
 
 

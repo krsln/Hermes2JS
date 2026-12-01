@@ -545,7 +545,7 @@ def test_properties_fold_into_one_literal():
 def test_single_property_literal_in_a_branch():
     out = decompile("96", 15102)  # _interopDefault: param1 ? param1 : { default: param1 }
 
-    assert 'r1 = { "default": param1 }' in out
+    assert 'r0 = { "default": param1 }' in out
 
 
 def test_a_property_whose_value_is_a_printed_definition_stays_a_statement():
@@ -565,7 +565,7 @@ def test_proto_key_folds_only_as_a_computed_key():
     hasm = _section(15102).replace("'default'", "'__proto__'")
     out = _decompile_text(hasm, 15102)
 
-    assert 'r1 = { ["__proto__"]: param1 }' in out
+    assert 'r0 = { ["__proto__"]: param1 }' in out
     assert '{ "__proto__"' not in out
 
 
@@ -591,7 +591,7 @@ def test_literal_definition_in_a_boolean_chain_arm_is_not_dropped():
 
     # The property read happened before the calls in between, so it is named
     # (`r8 = param1.tintColor`) rather than re-read at the literal.
-    assert re.search(r'r7 = \{ "color": (param1\.tintColor|r8) \}', out)
+    assert re.search(r'r\d+ = \{ "color": (param1\.tintColor|r8) \}', out)
     assert "&& r7" not in out
 
 
