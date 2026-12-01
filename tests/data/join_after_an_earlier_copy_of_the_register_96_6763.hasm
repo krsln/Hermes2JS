@@ -1,0 +1,59 @@
+
+=> [Function #6763 "requireNativeViewManager" of 189 bytes]: 3 params, frame size=20, strict=1, exc handler=1, debug info=0  @ offset 0x001a319e
+  [Exception handlers: [start=0x4d, end=0xb7, target=0xb9] ]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 9, UInt8: 1>
+==> 00000003: <LoadParam>: <Reg8: 3, UInt8: 2>
+==> 00000006: <CreateEnvironment>: <Reg8: 7>
+==> 00000008: <Mov>: <Reg8: 5, Reg8: 9>
+==> 0000000b: <Mov>: <Reg8: 4, Reg8: 3>
+==> 0000000e: <LoadConstUndefined>: <Reg8: 6>
+==> 00000010: <LoadConstUndefined>: <Reg8: 0>
+==> 00000012: <LoadConstUndefined>: <Reg8: 1>
+==> 00000014: <GetEnvironment>: <Reg8: 2, UInt8: 0>
+==> 00000017: <LoadFromEnvironment>: <Reg8: 8, Reg8: 2, UInt8: 11>
+==> 0000001b: <Call3>: <Reg8: 8, Reg8: 8, Reg8: 6, Reg8: 9, Reg8: 3>
+==> 00000021: <StoreToEnvironment>: <Reg8: 7, UInt8: 0, Reg8: 8>
+==> 00000025: <LoadFromEnvironment>: <Reg8: 8, Reg8: 2, UInt8: 4>
+==> 00000029: <GetById>: <Reg8: 8, Reg8: 8, UInt8: 1, string_id: 7358>  # String: 'PureComponent' (Identifier)
+==> 0000002f: <CreateClosure>: <Reg8: 7, Reg8: 7, function_id: 6764>  # Function: [#6764  of 101 bytes]: 2 params @ offset 0x001a325b
+==> 00000034: <Call2>: <Reg8: 7, Reg8: 7, Reg8: 6, Reg8: 8>
+==> 00000039: <Mov>: <Reg8: 0, Reg8: 7>
+==> 0000003c: <JmpTrue>: <Addr8: 8, Reg8: 3>  # Address: 00000044
+==> 0000003f: <Mov>: <Reg8: 3, Reg8: 5>
+==> 00000042: <Jmp>: <Addr8: 5>  # Address: 00000047
+==> 00000044: <Mov>: <Reg8: 3, Reg8: 4>
+==> 00000047: <PutById>: <Reg8: 7, Reg8: 3, UInt8: 1, string_id: 120>  # String: 'displayName' (Identifier)
+==> 0000004d: <LoadFromEnvironment>: <Reg8: 2, Reg8: 2, UInt8: 7>
+==> 00000051: <GetById>: <Reg8: 3, Reg8: 2, UInt8: 2, string_id: 13915>  # String: 'requireNativeModule' (Identifier)
+==> 00000057: <Mov>: <Reg8: 2, Reg8: 5>
+==> 0000005a: <Call2>: <Reg8: 2, Reg8: 3, Reg8: 6, Reg8: 2>
+==> 0000005f: <GetById>: <Reg8: 3, Reg8: 2, UInt8: 3, string_id: 9931>  # String: 'ViewPrototypes' (Identifier)
+==> 00000065: <Mov>: <Reg8: 2, Reg8: 4>
+==> 00000068: <Mov>: <Reg8: 8, Reg8: 5>
+==> 0000006b: <JmpTrue>: <Addr8: 8, Reg8: 2>  # Address: 00000073
+==> 0000006e: <Mov>: <Reg8: 2, Reg8: 8>
+==> 00000071: <Jmp>: <Addr8: 33>  # Address: 00000092
+==> 00000073: <Mov>: <Reg8: 7, Reg8: 4>
+==> 00000076: <GetGlobalObject>: <Reg8: 4>
+==> 00000078: <TryGetById>: <Reg8: 4, Reg8: 4, UInt8: 4, string_id: 14>  # String: 'HermesInternal' (Identifier)
+==> 0000007e: <GetByIdShort>: <Reg8: 6, Reg8: 4, UInt8: 5, string_id: 96>  # String: 'concat' (Identifier)
+==> 00000083: <LoadConstString>: <Reg8: 5, string_id: 7163>  # String: '' (Identifier)
+==> 00000087: <LoadConstString>: <Reg8: 4, string_id: 389>  # String: '_' (String)
+==> 0000008b: <Call4>: <Reg8: 2, Reg8: 6, Reg8: 5, Reg8: 8, Reg8: 4, Reg8: 7>
+==> 00000092: <GetByVal>: <Reg8: 2, Reg8: 3, Reg8: 2>
+==> 00000096: <Mov>: <Reg8: 1, Reg8: 2>
+==> 00000099: <JmpFalse>: <Addr8: 30, Reg8: 2>  # Address: 000000b7
+==> 0000009c: <GetGlobalObject>: <Reg8: 2>
+==> 0000009e: <TryGetById>: <Reg8: 4, Reg8: 2, UInt8: 6, string_id: 24>  # String: 'Object' (Identifier)
+==> 000000a4: <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 7, string_id: 66>  # String: 'assign' (Identifier)
+==> 000000a9: <Mov>: <Reg8: 2, Reg8: 0>
+==> 000000ac: <GetByIdShort>: <Reg8: 2, Reg8: 2, UInt8: 8, string_id: 206>  # String: 'prototype' (Identifier)
+==> 000000b1: <Call3>: <Reg8: 1, Reg8: 3, Reg8: 4, Reg8: 2, Reg8: 1>
+==> 000000b7: <Jmp>: <Addr8: 4>  # Address: 000000bb
+==> 000000b9: <Catch>: <Reg8: 1>
+==> 000000bb: <Ret>: <Reg8: 0>
+
+

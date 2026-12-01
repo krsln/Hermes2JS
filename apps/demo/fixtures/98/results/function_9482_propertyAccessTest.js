@@ -44,10 +44,8 @@ function propertyAccessTest() {
     // USED → r2 = Object;
     // CODE → addr:106 | <GetByIdShort>: <Reg8: 0, Reg8: 2, UInt8: 6, string_id: 173>  # String: 'keys' (Identifier)
     // USED → r0 = Object.keys;
-    // CODE → addr:111 | <Call2>: <Reg8: 0, Reg8: 0, Reg8: 2, Reg8: 4>
-    r0 = Object.keys(r4);
     // CODE → addr:116 | <Mov>: <Reg8: 2, Reg8: 0>
-    r2 = r0;
+    r2 = Object.keys(r4);
     // CODE → addr:122 | <LoadConstUndefined>: <Reg8: 0>
     // USED → r0 = undefined;
     // LOOP → START (for_of)

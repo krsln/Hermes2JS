@@ -2,7 +2,67 @@
 
 ## [Unreleased]
 
-## [2026-11-15]
+## - 2026-12-01
+
+### Added
+
+* Added CFG analysis and transformation support for constant-edge threading, decided-test threading, terminal-tail
+  copying, and improved short-circuit condition reconstruction.
+* Added shared liveness analysis and instruction-cloning utilities for safer CFG transformations.
+* Added loop-exit and break reconstruction support for forwarded exits, shared exits, and complex loop control-flow
+  layouts.
+* Added region passes for nested-if merging, conditional expressions, boolean chains, resumed-return collapsing, and
+  unfolded merge repair.
+* Added regression fixtures for complex branch joins, shared returns, loop exits, generator resumption, destructuring,
+  switch fall-through, and try/finally control flow.
+* Added `make test` and `make lint` targets for running the test suite and performing compile/lint checks.
+
+### Changed
+
+* Improved CFG structuring and dominance analysis to handle more complex branch layouts, shared targets, fall-through
+  paths, and conditional joins.
+* Improved short-circuit condition reconstruction, including nested logical conditions and branches with shared tails.
+* Improved loop reconstruction, including conditional `continue`, forwarded `break` exits, loop-carried values,
+  induction-variable aliases, and loop-condition merging.
+* Improved generator and async reconstruction, including resumed return values, generator state transitions, suspension
+  paths, and yield handling across complex control-flow regions.
+* Improved array destructuring reconstruction, including member-expression targets, default values, environment slots,
+  and cleanup inside `try` regions.
+* Improved `for...of` reconstruction and iterator handling.
+* Improved switch reconstruction and jump-table analysis, including fall-through layout and shared case targets.
+* Improved try/catch/finally structuring, including handler construction, finally-copy attachment, catch fall-through,
+  and shared exits.
+* Improved register and expression tracking across copied values, conditional joins, and loop boundaries.
+* Improved JavaScript emission for labeled exits, region boundaries, and reconstructed control-flow paths.
+* Improved opcode dispatch and handler infrastructure, including class-environment handling and opcode metadata.
+* Updated Hermes 96 and Hermes 98 demo outputs, regression fixtures, and findings documentation.
+
+### Fixed
+
+* Fixed incorrect branch reconstruction when multiple paths converge on shared tails or return blocks.
+* Fixed conditional expressions and logical chains that were incorrectly reconstructed across complex CFG joins.
+* Fixed loop exits and `continue` paths that could be incorrectly associated with the wrong branch or region.
+* Fixed break reconstruction when exits are forwarded through intermediate blocks or shared targets.
+* Fixed incorrect loop-condition and induction-variable handling when values are copied or redefined across iterations.
+* Fixed generator resumed-return paths and control flow around suspension and resumption.
+* Fixed destructuring reconstruction in complex control-flow and exception-handling regions.
+* Fixed try/finally reconstruction where duplicated finally bodies, branch paths, or jumps into stripped finally copies
+  caused incorrect output.
+* Fixed redundant jumps and fall-through layout issues that interfered with region reconstruction.
+* Fixed register-value loss and unsafe expression folding across branch and loop joins.
+* Fixed several cases where the emitted JavaScript could have incorrect branch behavior despite appearing structurally
+  valid.
+
+### Testing
+
+* Expanded the regression suite with 198 updated or added test modules.
+* Added or updated 104 Hermes assembly fixtures.
+* Expanded coverage for CFG transformations, branch joins, shared returns, short-circuit conditions, loop exits,
+  conditional continues, generator resumption, destructuring, switch reconstruction, and exception handling.
+* Updated Hermes 96 and Hermes 98 demo outputs and findings documentation.
+* Added standard test and lint/compile-check entry points through the Makefile.
+
+## - 2026-11-15
 
 ### Added
 
@@ -68,7 +128,7 @@
 * Added tests for complex branch joins, shared returns, catch fall-through, and loop exit reconstruction.
 * Updated Hermes 96 and Hermes 98 demo fixture outputs.
 
-## [2026-11-01]
+## - 2026-11-01
 
 ### Added
 
@@ -128,7 +188,7 @@
 * Added 113 Hermes assembly fixtures and 64 test modules covering the new control-flow and expression-handling cases.
 * Updated Hermes 96 and Hermes 98 expected decompilation outputs.
 
-## [2026-10-15]
+## - 2026-10-15
 
 ### Added
 
@@ -182,7 +242,7 @@
   handling.
 * Updated Hermes 96 and Hermes 98 fixture outputs to reflect the latest decompiler behavior.
 
-## [2026-10-01]
+## - 2026-10-01
 
 ### Added
 
@@ -251,7 +311,7 @@
 * Added tests protecting `try` / `finally` reconstruction from incorrect catch-to-finally reinterpretation.
 * Expanded golden-output regression coverage for the updated reconstruction behavior.
 
-## [2026-09-15]
+## - 2026-09-15
 
 ### Added
 
@@ -312,7 +372,7 @@
 * Added tests comparing parsed disassembler structures with Hermes compiler output.
 * Expanded golden-output coverage for Hermes bytecode decompilation.
 
-## [2026-09-01]
+## - 2026-09-01
 
 ### Added
 
@@ -387,7 +447,7 @@
 * Expanded opcode-handler validation tests.
 * Updated expected outputs for improved structural reconstruction.
 
-## [2026-08-15]
+## - 2026-08-15
 
 ### Changed
 
@@ -409,7 +469,7 @@
 * Improved JavaScript printing.
 * Improved structural transformation and region structuring.
 
-## [2026-08-01]
+## - 2026-08-01
 
 ### Added
 
@@ -434,7 +494,7 @@
 * Improved `Construct`, `SelectObject`, and `CallBuiltin` handlers.
 * Improved `OpcodeEntry` and `OpcodeResult`.
 
-## [2026-07-26]
+## - 2026-07-26
 
 ### Changed
 

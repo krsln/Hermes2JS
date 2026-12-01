@@ -1,0 +1,87 @@
+
+=> [Function #5101 "" of 324 bytes]: 1 params, frame size=19, strict=1, exc handler=0, debug info=0  @ offset 0x0017d5e5
+
+Bytecode listing:
+
+==> 00000000: <GetEnvironment>: <Reg8: 4, UInt8: 3>
+==> 00000003: <LoadFromEnvironment>: <Reg8: 3, Reg8: 4, UInt8: 15>
+==> 00000007: <GetEnvironment>: <Reg8: 2, UInt8: 0>
+==> 0000000a: <LoadFromEnvironment>: <Reg8: 1, Reg8: 2, UInt8: 0>
+==> 0000000e: <LoadConstUndefined>: <Reg8: 0>
+==> 00000010: <Call2>: <Reg8: 3, Reg8: 3, Reg8: 0, Reg8: 1>
+==> 00000015: <GetEnvironment>: <Reg8: 1, UInt8: 1>
+==> 00000018: <LoadFromEnvironment>: <Reg8: 5, Reg8: 1, UInt8: 4>
+==> 0000001c: <GetById>: <Reg8: 5, Reg8: 5, UInt8: 1, string_id: 11491>  # String: '__isNative' (Identifier)
+==> 00000022: <JmpTrueLong>: <Addr32: 223, Reg8: 5>  # Address: 00000101
+==> 00000028: <LoadFromEnvironment>: <Reg8: 5, Reg8: 2, UInt8: 0>
+==> 0000002c: <TypeOf>: <Reg8: 6, Reg8: 5>
+==> 0000002f: <LoadConstString>: <Reg8: 5, string_id: 7532>  # String: 'object' (Identifier)
+==> 00000033: <JStrictNotEqualLong>: <Addr32: 196, Reg8: 6, Reg8: 5>  # Address: 000000f7
+==> 0000003a: <LoadFromEnvironment>: <Reg8: 7, Reg8: 2, UInt8: 0>
+==> 0000003e: <LoadConstNull>: <Reg8: 5>
+==> 00000040: <Eq>: <Reg8: 8, Reg8: 7, Reg8: 5>
+==> 00000044: <LoadConstUndefined>: <Reg8: 6>
+==> 00000046: <JmpTrue>: <Addr8: 9, Reg8: 8>  # Address: 0000004f
+==> 00000049: <GetById>: <Reg8: 6, Reg8: 7, UInt8: 2, string_id: 13333>  # String: 'setNativeProps' (Identifier)
+==> 0000004f: <TypeOf>: <Reg8: 7, Reg8: 6>
+==> 00000052: <LoadConstString>: <Reg8: 6, string_id: 8218>  # String: 'function' (Identifier)
+==> 00000056: <JStrictNotEqualLong>: <Addr32: 161, Reg8: 7, Reg8: 6>  # Address: 000000f7
+==> 0000005d: <JmpTrue>: <Addr8: 34, Reg8: 3>  # Address: 0000007f
+==> 00000060: <LoadFromEnvironment>: <Reg8: 8, Reg8: 2, UInt8: 0>
+==> 00000064: <GetById>: <Reg8: 7, Reg8: 8, UInt8: 2, string_id: 13333>  # String: 'setNativeProps' (Identifier)
+==> 0000006a: <LoadFromEnvironment>: <Reg8: 9, Reg8: 1, UInt8: 4>
+==> 0000006e: <GetById>: <Reg8: 6, Reg8: 9, UInt8: 3, string_id: 15265>  # String: '__getAnimatedValue' (Identifier)
+==> 00000074: <Call1>: <Reg8: 6, Reg8: 6, Reg8: 9>
+==> 00000078: <Call2>: <Reg8: 6, Reg8: 7, Reg8: 8, Reg8: 6>
+==> 0000007d: <Ret>: <Reg8: 6>
+==> 0000007f: <GetEnvironment>: <Reg8: 6, UInt8: 2>
+==> 00000082: <LoadFromEnvironment>: <Reg8: 6, Reg8: 6, UInt8: 2>
+==> 00000086: <JmpTrue>: <Addr8: 13, Reg8: 6>  # Address: 00000093
+==> 00000089: <LoadFromEnvironment>: <Reg8: 6, Reg8: 1, UInt8: 1>
+==> 0000008d: <Call1>: <Reg8: 6, Reg8: 6, Reg8: 0>
+==> 00000091: <Ret>: <Reg8: 6>
+==> 00000093: <LoadFromEnvironment>: <Reg8: 7, Reg8: 2, UInt8: 0>
+==> 00000097: <GetById>: <Reg8: 6, Reg8: 7, UInt8: 2, string_id: 13333>  # String: 'setNativeProps' (Identifier)
+==> 0000009d: <LoadFromEnvironment>: <Reg8: 8, Reg8: 1, UInt8: 4>
+==> 000000a1: <GetById>: <Reg8: 2, Reg8: 8, UInt8: 3, string_id: 15265>  # String: '__getAnimatedValue' (Identifier)
+==> 000000a7: <Call1>: <Reg8: 2, Reg8: 2, Reg8: 8>
+==> 000000ab: <Call2>: <Reg8: 2, Reg8: 6, Reg8: 7, Reg8: 2>
+==> 000000b0: <LoadFromEnvironment>: <Reg8: 2, Reg8: 1, UInt8: 3>
+==> 000000b4: <GetByIdShort>: <Reg8: 2, Reg8: 2, UInt8: 4, string_id: 93>  # String: 'current' (Identifier)
+==> 000000b9: <JEqual>: <Addr8: 26, Reg8: 2, Reg8: 5>  # Address: 000000d3
+==> 000000bd: <GetGlobalObject>: <Reg8: 2>
+==> 000000bf: <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 5, string_id: 12031>  # String: 'clearTimeout' (Identifier)
+==> 000000c5: <LoadFromEnvironment>: <Reg8: 2, Reg8: 1, UInt8: 3>
+==> 000000c9: <GetByIdShort>: <Reg8: 2, Reg8: 2, UInt8: 4, string_id: 93>  # String: 'current' (Identifier)
+==> 000000ce: <Call2>: <Reg8: 2, Reg8: 5, Reg8: 0, Reg8: 2>
+==> 000000d3: <LoadFromEnvironment>: <Reg8: 5, Reg8: 1, UInt8: 3>
+==> 000000d7: <GetGlobalObject>: <Reg8: 2>
+==> 000000d9: <TryGetById>: <Reg8: 7, Reg8: 2, UInt8: 6, string_id: 223>  # String: 'setTimeout' (Identifier)
+==> 000000df: <CreateEnvironment>: <Reg8: 2>
+==> 000000e1: <CreateClosure>: <Reg8: 6, Reg8: 2, function_id: 5102>  # Function: [#5102  of 27 bytes]: 1 params @ offset 0x0017d729
+==> 000000e6: <LoadConstUInt8>: <Reg8: 2, UInt8: 48>
+==> 000000e9: <Call3>: <Reg8: 2, Reg8: 7, Reg8: 0, Reg8: 6, Reg8: 2>
+==> 000000ef: <PutById>: <Reg8: 5, Reg8: 2, UInt8: 1, string_id: 93>  # String: 'current' (Identifier)
+==> 000000f5: <Ret>: <Reg8: 0>
+==> 000000f7: <LoadFromEnvironment>: <Reg8: 2, Reg8: 1, UInt8: 1>
+==> 000000fb: <Call1>: <Reg8: 2, Reg8: 2, Reg8: 0>
+==> 000000ff: <Ret>: <Reg8: 2>
+==> 00000101: <LoadFromEnvironment>: <Reg8: 5, Reg8: 4, UInt8: 5>
+==> 00000105: <GetById>: <Reg8: 2, Reg8: 5, UInt8: 7, string_id: 17260>  # String: 'cxxNativeAnimatedEnabled' (Identifier)
+==> 0000010b: <Call1>: <Reg8: 2, Reg8: 2, Reg8: 5>
+==> 0000010f: <JmpFalse>: <Addr8: 20, Reg8: 2>  # Address: 00000123
+==> 00000112: <LoadFromEnvironment>: <Reg8: 6, Reg8: 4, UInt8: 5>
+==> 00000116: <GetById>: <Reg8: 5, Reg8: 6, UInt8: 8, string_id: 7579>  # String: 'disableFabricCommitInCXXAnimated' (Identifier)
+==> 0000011c: <Call1>: <Reg8: 5, Reg8: 5, Reg8: 6>
+==> 00000120: <Not>: <Reg8: 2, Reg8: 5>
+==> 00000123: <JmpFalse>: <Addr8: 17, Reg8: 2>  # Address: 00000134
+==> 00000126: <LoadFromEnvironment>: <Reg8: 5, Reg8: 4, UInt8: 5>
+==> 0000012a: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 9, string_id: 8961>  # String: 'cxxNativeAnimatedRemoveJsSync' (Identifier)
+==> 00000130: <Call1>: <Reg8: 2, Reg8: 4, Reg8: 5>
+==> 00000134: <JmpFalse>: <Addr8: 14, Reg8: 3>  # Address: 00000142
+==> 00000137: <JmpTrue>: <Addr8: 11, Reg8: 2>  # Address: 00000142
+==> 0000013a: <LoadFromEnvironment>: <Reg8: 1, Reg8: 1, UInt8: 1>
+==> 0000013e: <Call1>: <Reg8: 1, Reg8: 1, Reg8: 0>
+==> 00000142: <Ret>: <Reg8: 0>
+
+

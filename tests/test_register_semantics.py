@@ -129,7 +129,7 @@ def test_callbuiltin_window_top_is_not_the_highest_register_seen_so_far():
     # arguments are r10 (target), r9 (source), r8 (index 0).
     out = decompile("96", 15124)
 
-    assert "arraySpread(r10, r9, r8)" in out
+    assert "arraySpread(r10, r9, 0)" in out
     assert dangling_registers(out) == []
 
 
@@ -156,5 +156,4 @@ def test_throw_type_error_takes_only_the_message():
 def test_rest_args_builtin_keeps_only_the_start_index():
     out = decompile("98", 9514)
 
-    assert "r8 = 0" in out
-    assert "copyRestArgs(r8)" in out
+    assert "copyRestArgs(0)" in out

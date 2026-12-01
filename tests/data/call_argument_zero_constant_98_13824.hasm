@@ -1,0 +1,162 @@
+
+=> [Function #13824 "?anon_0__updateBottomIfNecessary" of 630 bytes]: 1 params, frame size=23, strict=1, exc handler=1, debug info=0  @ offset 0x0026331c
+  [Exception handlers: [start=0x27, end=0x169, target=0x238] [start=0x171, end=0x178, target=0x238] [start=0x180, end=0x187, target=0x238] [start=0x193, end=0x20e, target=0x238] [start=0x21a, end=0x230, target=0x238] ]
+
+Bytecode listing:
+
+==> 00000000: <GetParentEnvironment>: <Reg8: 1, UInt8: 0>
+==> 00000003: <LoadFromEnvironment>: <Reg8: 0, Reg8: 1, UInt8: 4>
+==> 00000007: <Mov>: <Reg8: 2, Reg8: 0>
+==> 0000000a: <LoadConstUInt8>: <Reg8: 4, UInt8: 2>
+==> 0000000d: <JStrictEqualLong>: <Addr32: 599, Reg8: 0, Reg8: 4>  # Address: 00000264
+==> 00000014: <LoadParam>: <Reg8: 0, UInt8: 2>
+==> 00000017: <LoadParam>: <Reg8: 3, UInt8: 1>
+==> 0000001a: <Mov>: <Reg8: 5, Reg8: 2>
+==> 0000001d: <LoadConstUInt8>: <Reg8: 6, UInt8: 3>
+==> 00000020: <JStrictEqualLong>: <Addr32: 547, Reg8: 5, Reg8: 6>  # Address: 00000243
+==> 00000027: <Mov>: <Reg8: 2, Reg8: 4>
+==> 0000002a: <StoreNPToEnvironment>: <Reg8: 1, UInt8: 4, Reg8: 4>
+==> 0000002e: <LoadFromEnvironment>: <Reg8: 5, Reg8: 1, UInt8: 3>
+==> 00000032: <LoadConstZero>: <Reg8: 8>
+==> 00000034: <JStrictEqualLong>: <Addr32: 360, Reg8: 8, Reg8: 5>  # Address: 0000019c
+==> 0000003b: <LoadConstUInt8>: <Reg8: 5, UInt8: 1>
+==> 0000003e: <JStrictEqualLong>: <Addr32: 341, Reg8: 3, Reg8: 5>  # Address: 00000193
+==> 00000045: <JStrictEqualLong>: <Addr32: 315, Reg8: 3, Reg8: 4>  # Address: 00000180
+==> 0000004c: <LoadFromEnvironment>: <Reg8: 5, Reg8: 1, UInt8: 1>
+==> 00000050: <LoadFromEnvironment>: <Reg8: 7, Reg8: 1, UInt8: 2>
+==> 00000054: <StoreToEnvironment>: <Reg8: 5, UInt8: 2, Reg8: 0>
+==> 00000058: <LoadFromEnvironment>: <Reg8: 7, Reg8: 7, UInt8: 0>
+==> 0000005c: <GetById>: <Reg8: 7, Reg8: 7, UInt8: 0, string_id: 14057>  # String: '_bottom' (Identifier)
+==> 00000062: <LoadFromEnvironment>: <Reg8: 5, Reg8: 5, UInt8: 2>
+==> 00000066: <JStrictEqualLong>: <Addr32: 267, Reg8: 7, Reg8: 5>  # Address: 00000171
+==> 0000006d: <LoadFromEnvironment>: <Reg8: 7, Reg8: 1, UInt8: 1>
+==> 00000071: <LoadFromEnvironment>: <Reg8: 5, Reg8: 1, UInt8: 2>
+==> 00000075: <LoadFromEnvironment>: <Reg8: 10, Reg8: 5, UInt8: 0>
+==> 00000079: <GetById>: <Reg8: 9, Reg8: 10, UInt8: 1, string_id: 14016>  # String: '_setBottom' (Identifier)
+==> 0000007f: <LoadFromEnvironment>: <Reg8: 7, Reg8: 7, UInt8: 2>
+==> 00000083: <Call2>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 7>
+==> 00000088: <LoadFromEnvironment>: <Reg8: 5, Reg8: 5, UInt8: 0>
+==> 0000008c: <GetByIdShort>: <Reg8: 5, Reg8: 5, UInt8: 2, string_id: 210>  # String: 'props' (Identifier)
+==> 00000091: <GetByIdShort>: <Reg8: 7, Reg8: 5, UInt8: 3, string_id: 134>  # String: 'enabled' (Identifier)
+==> 00000096: <StoreToEnvironment>: <Reg8: 1, UInt8: 0, Reg8: 7>
+==> 0000009a: <LoadConstNull>: <Reg8: 5>
+==> 0000009c: <JNotEqual>: <Addr8: 10, Reg8: 7, Reg8: 5>  # Address: 000000a6
+==> 000000a0: <LoadConstTrue>: <Reg8: 5>
+==> 000000a2: <StoreNPToEnvironment>: <Reg8: 1, UInt8: 0, Reg8: 5>
+==> 000000a6: <LoadFromEnvironment>: <Reg8: 5, Reg8: 1, UInt8: 1>
+==> 000000aa: <LoadFromEnvironment>: <Reg8: 7, Reg8: 1, UInt8: 0>
+==> 000000ae: <StoreToEnvironment>: <Reg8: 5, UInt8: 3, Reg8: 7>
+==> 000000b2: <LoadFromEnvironment>: <Reg8: 7, Reg8: 5, UInt8: 3>
+==> 000000b6: <JmpFalseLong>: <Addr32: 172, Reg8: 7>  # Address: 00000162
+==> 000000bc: <LoadFromEnvironment>: <Reg8: 7, Reg8: 5, UInt8: 0>
+==> 000000c0: <JmpFalseLong>: <Addr32: 162, Reg8: 7>  # Address: 00000162
+==> 000000c6: <LoadFromEnvironment>: <Reg8: 7, Reg8: 5, UInt8: 1>
+==> 000000ca: <JmpFalseLong>: <Addr32: 152, Reg8: 7>  # Address: 00000162
+==> 000000d0: <LoadFromEnvironment>: <Reg8: 7, Reg8: 1, UInt8: 2>
+==> 000000d4: <GetEnvironment>: <Reg8: 7, Reg8: 7, UInt8: 1>
+==> 000000d8: <LoadFromEnvironment>: <Reg8: 7, Reg8: 7, UInt8: 0>
+==> 000000dc: <GetByIdShort>: <Reg8: 9, Reg8: 7, UInt8: 4, string_id: 115>  # String: 'default' (Identifier)
+==> 000000e1: <GetById>: <Reg8: 7, Reg8: 9, UInt8: 5, string_id: 14674>  # String: 'configureNext' (Identifier)
+==> 000000e7: <LoadFromEnvironment>: <Reg8: 5, Reg8: 5, UInt8: 0>
+==> 000000eb: <LoadConstUInt8>: <Reg8: 13, UInt8: 10>
+==> 000000ee: <Greater>: <Reg8: 5, Reg8: 5, Reg8: 13>
+==> 000000f2: <Mov>: <Reg8: 11, Reg8: 13>
+==> 000000f5: <JmpFalse>: <Addr8: 11, Reg8: 5>  # Address: 00000100
+==> 000000f8: <LoadFromEnvironment>: <Reg8: 5, Reg8: 1, UInt8: 1>
+==> 000000fc: <LoadFromEnvironment>: <Reg8: 11, Reg8: 5, UInt8: 0>
+==> 00000100: <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1170, UInt16: 17356>  # Object: {'duration': null, 'update': null}
+==> 00000106: <LoadFromEnvironment>: <Reg8: 10, Reg8: 1, UInt8: 1>
+==> 0000010a: <PutOwnBySlotIdx>: <Reg8: 5, Reg8: 11, UInt8: 0>
+==> 0000010e: <LoadFromEnvironment>: <Reg8: 10, Reg8: 10, UInt8: 0>
+==> 00000112: <Greater>: <Reg8: 10, Reg8: 10, Reg8: 13>
+==> 00000116: <JmpFalse>: <Addr8: 11, Reg8: 10>  # Address: 00000121
+==> 00000119: <LoadFromEnvironment>: <Reg8: 10, Reg8: 1, UInt8: 1>
+==> 0000011d: <LoadFromEnvironment>: <Reg8: 13, Reg8: 10, UInt8: 0>
+==> 00000121: <NewObjectWithBuffer>: <Reg8: 10, UInt16: 1171, UInt16: 17356>  # Object: {'duration': null, 'type': null}
+==> 00000127: <LoadFromEnvironment>: <Reg8: 11, Reg8: 1, UInt8: 1>
+==> 0000012b: <LoadFromEnvironment>: <Reg8: 12, Reg8: 1, UInt8: 2>
+==> 0000012f: <PutOwnBySlotIdx>: <Reg8: 10, Reg8: 13, UInt8: 0>
+==> 00000133: <GetEnvironment>: <Reg8: 12, Reg8: 12, UInt8: 1>
+==> 00000137: <LoadFromEnvironment>: <Reg8: 12, Reg8: 12, UInt8: 0>
+==> 0000013b: <GetByIdShort>: <Reg8: 12, Reg8: 12, UInt8: 4, string_id: 115>  # String: 'default' (Identifier)
+==> 00000140: <GetById>: <Reg8: 12, Reg8: 12, UInt8: 6, string_id: 9392>  # String: 'Types' (Identifier)
+==> 00000146: <LoadFromEnvironment>: <Reg8: 11, Reg8: 11, UInt8: 1>
+==> 0000014a: <GetByVal>: <Reg8: 11, Reg8: 12, Reg8: 11>
+==> 0000014e: <JmpTrue>: <Addr8: 7, Reg8: 11>  # Address: 00000155
+==> 00000151: <LoadConstString>: <Reg8: 11, string_id: 8032>  # String: 'keyboard' (Identifier)
+==> 00000155: <PutOwnBySlotIdx>: <Reg8: 10, Reg8: 11, UInt8: 1>
+==> 00000159: <PutOwnBySlotIdx>: <Reg8: 5, Reg8: 10, UInt8: 1>
+==> 0000015d: <Call2>: <Reg8: 5, Reg8: 7, Reg8: 9, Reg8: 5>
+==> 00000162: <Mov>: <Reg8: 2, Reg8: 6>
+==> 00000165: <StoreNPToEnvironment>: <Reg8: 1, UInt8: 4, Reg8: 6>
+==> 00000169: <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1047, UInt16: 39753>  # Object: {'value': undefined, 'done': true}
+==> 0000016f: <Ret>: <Reg8: 5>
+==> 00000171: <Mov>: <Reg8: 2, Reg8: 6>
+==> 00000174: <StoreNPToEnvironment>: <Reg8: 1, UInt8: 4, Reg8: 6>
+==> 00000178: <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1047, UInt16: 39753>  # Object: {'value': undefined, 'done': true}
+==> 0000017e: <Ret>: <Reg8: 5>
+==> 00000180: <Mov>: <Reg8: 2, Reg8: 6>
+==> 00000183: <StoreNPToEnvironment>: <Reg8: 1, UInt8: 4, Reg8: 6>
+==> 00000187: <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1047, UInt16: 18047>  # Object: {'value': null, 'done': true}
+==> 0000018d: <PutOwnBySlotIdx>: <Reg8: 5, Reg8: 0, UInt8: 0>
+==> 00000191: <Ret>: <Reg8: 5>
+==> 00000193: <Mov>: <Reg8: 2, Reg8: 6>
+==> 00000196: <StoreNPToEnvironment>: <Reg8: 1, UInt8: 4, Reg8: 6>
+==> 0000019a: <Throw>: <Reg8: 0>
+==> 0000019c: <GetParentEnvironment>: <Reg8: 5, UInt8: 1>
+==> 0000019f: <StoreToEnvironment>: <Reg8: 1, UInt8: 2, Reg8: 5>
+==> 000001a3: <CreateTopLevelEnvironment>: <Reg8: 10, UInt32: 4>
+==> 000001a9: <StoreToEnvironment>: <Reg8: 1, UInt8: 1, Reg8: 10>
+==> 000001ad: <LoadConstUndefined>: <Reg8: 7>
+==> 000001af: <StoreNPToEnvironment>: <Reg8: 10, UInt8: 0, Reg8: 7>
+==> 000001b3: <StoreNPToEnvironment>: <Reg8: 10, UInt8: 1, Reg8: 7>
+==> 000001b7: <StoreNPToEnvironment>: <Reg8: 10, UInt8: 2, Reg8: 7>
+==> 000001bb: <StoreNPToEnvironment>: <Reg8: 10, UInt8: 3, Reg8: 7>
+==> 000001bf: <LoadFromEnvironment>: <Reg8: 7, Reg8: 5, UInt8: 0>
+==> 000001c3: <GetById>: <Reg8: 9, Reg8: 7, UInt8: 7, string_id: 13056>  # String: '_keyboardEvent' (Identifier)
+==> 000001c9: <LoadConstNull>: <Reg8: 7>
+==> 000001cb: <JEqual>: <Addr8: 79, Reg8: 9, Reg8: 7>  # Address: 0000021a
+==> 000001cf: <LoadFromEnvironment>: <Reg8: 7, Reg8: 5, UInt8: 0>
+==> 000001d3: <GetById>: <Reg8: 7, Reg8: 7, UInt8: 7, string_id: 13056>  # String: '_keyboardEvent' (Identifier)
+==> 000001d9: <GetByIdShort>: <Reg8: 9, Reg8: 7, UInt8: 8, string_id: 127>  # String: 'duration' (Identifier)
+==> 000001de: <StoreToEnvironment>: <Reg8: 10, UInt8: 0, Reg8: 9>
+==> 000001e2: <GetByIdShort>: <Reg8: 9, Reg8: 7, UInt8: 9, string_id: 131>  # String: 'easing' (Identifier)
+==> 000001e7: <StoreToEnvironment>: <Reg8: 10, UInt8: 1, Reg8: 9>
+==> 000001eb: <GetById>: <Reg8: 10, Reg8: 7, UInt8: 10, string_id: 11095>  # String: 'endCoordinates' (Identifier)
+==> 000001f1: <LoadFromEnvironment>: <Reg8: 9, Reg8: 5, UInt8: 0>
+==> 000001f5: <GetById>: <Reg8: 7, Reg8: 9, UInt8: 11, string_id: 8074>  # String: '_relativeKeyboardHeight' (Identifier)
+==> 000001fb: <Call2>: <Reg8: 9, Reg8: 7, Reg8: 9, Reg8: 10>
+==> 00000200: <LoadConstUInt8>: <Reg8: 7, UInt8: 1>
+==> 00000203: <StoreNPToEnvironment>: <Reg8: 1, UInt8: 3, Reg8: 7>
+==> 00000207: <Mov>: <Reg8: 2, Reg8: 7>
+==> 0000020a: <StoreNPToEnvironment>: <Reg8: 1, UInt8: 4, Reg8: 7>
+==> 0000020e: <NewObjectWithBuffer>: <Reg8: 7, UInt16: 1047, UInt16: 18061>  # Object: {'value': null, 'done': false}
+==> 00000214: <PutOwnBySlotIdx>: <Reg8: 7, Reg8: 9, UInt8: 0>
+==> 00000218: <Ret>: <Reg8: 7>
+==> 0000021a: <LoadFromEnvironment>: <Reg8: 7, Reg8: 5, UInt8: 0>
+==> 0000021e: <GetById>: <Reg8: 5, Reg8: 7, UInt8: 1, string_id: 14016>  # String: '_setBottom' (Identifier)
+==> 00000224: <Call2>: <Reg8: 5, Reg8: 5, Reg8: 7, Reg8: 8>
+==> 00000229: <Mov>: <Reg8: 2, Reg8: 6>
+==> 0000022c: <StoreNPToEnvironment>: <Reg8: 1, UInt8: 4, Reg8: 6>
+==> 00000230: <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1047, UInt16: 39753>  # Object: {'value': undefined, 'done': true}
+==> 00000236: <Ret>: <Reg8: 5>
+==> 00000238: <Catch>: <Reg8: 5>
+==> 0000023a: <Mov>: <Reg8: 2, Reg8: 6>
+==> 0000023d: <StoreNPToEnvironment>: <Reg8: 1, UInt8: 4, Reg8: 6>
+==> 00000241: <Throw>: <Reg8: 5>
+==> 00000243: <LoadConstUInt8>: <Reg8: 5, UInt8: 1>
+==> 00000246: <JStrictEqual>: <Addr8: 28, Reg8: 3, Reg8: 5>  # Address: 00000262
+==> 0000024a: <JStrictEqual>: <Addr8: 12, Reg8: 3, Reg8: 4>  # Address: 00000256
+==> 0000024e: <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1047, UInt16: 39753>  # Object: {'value': undefined, 'done': true}
+==> 00000254: <Ret>: <Reg8: 3>
+==> 00000256: <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1047, UInt16: 18047>  # Object: {'value': null, 'done': true}
+==> 0000025c: <PutOwnBySlotIdx>: <Reg8: 3, Reg8: 0, UInt8: 0>
+==> 00000260: <Ret>: <Reg8: 3>
+==> 00000262: <Throw>: <Reg8: 0>
+==> 00000264: <LoadConstUInt8>: <Reg8: 0, UInt8: 3>
+==> 00000267: <Mov>: <Reg8: 2, Reg8: 0>
+==> 0000026a: <StoreNPToEnvironment>: <Reg8: 1, UInt8: 4, Reg8: 0>
+==> 0000026e: <LoadConstString>: <Reg8: 14, string_id: 3340>  # String: 'Generator functions may not be called on executing generators' (String)
+==> 00000272: <CallBuiltin>: <Reg8: 0, UInt8: 44, UInt8: 2>  # Built-in function: [#44 throwTypeError]
+
+

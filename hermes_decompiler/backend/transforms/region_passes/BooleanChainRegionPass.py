@@ -263,7 +263,9 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
             structural=tail_value is old_tail_expr and not tested_by_register,
             # A look-alike of the arm's value in the sibling arm is another path's value
             # (96/2065: the second copy of a chain read `A && (A && B)`).
-            reader_value=lambda reader: old_tail_expr if reader in sibling else replacement,
+            reader_value=lambda reader: (
+                old_tail_expr if reader in sibling else self._copy_for_reader(replacement, last, then_result, reader)
+            ),
         )
 
         # A later reader that names the register (`r9 = r4`, kept as a read
@@ -275,6 +277,35 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
             last.definition_used = False
 
         return True
+
+    def _copy_for_reader(self, replacement: Expression, last, then_result, reader):
+        """The merged expression for a reader that stands after one of the registers it names is written again
+        (`ForwardRef`: `r4 = r2.displayName || r1.name || ""`, then `r1 = "ForwardRef"; r2 = ""`, then `if ("" !== r4)`):
+        a copy would read the NEW `r1`/`r2`, so the reader keeps the register that holds the merged value."""
+        if not isinstance(replacement, BinaryExpression) or replacement is not last.value:
+            return replacement
+
+        address = getattr(reader, "address", None)
+
+        if address is None:
+            return replacement
+
+        names = {
+            node.name for node in replacement.walk()
+            if isinstance(node, Identifier) and node.name.startswith("r") and node.name[1:].isdigit()
+        }
+        names.discard(f"r{last.dest_reg}")
+
+        if not names:
+            return replacement
+
+        for block in self.cfg.blocks:
+            for instr in block.instructions:
+                if (instr.dest_reg is not None and f"r{instr.dest_reg}" in names
+                        and then_result.address < instr.address < address):
+                    return Identifier(name=f"r{last.dest_reg}")
+
+        return replacement
 
     @staticmethod
     def _copy_would_reevaluate(head: Expression, register: int) -> bool:

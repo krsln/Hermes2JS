@@ -15,7 +15,7 @@ from hermes_decompiler.backend.regions import (
 from hermes_decompiler.backend.transforms.shared._repoint import _reads_register_by_name
 from hermes_decompiler.backend.transforms.shared import structural_key
 from hermes_decompiler.backend.transforms.shared import resolve_identifier as _shared_resolve_identifier
-from hermes_decompiler.backend.transforms.shared import is_bare_register
+from hermes_decompiler.backend.transforms.shared import is_bare_register, mentions_register, reads_operand
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.ir import Expression
 from hermes_decompiler.ir.Operators import BinaryOperator, UnaryOperator
@@ -24,7 +24,7 @@ from hermes_decompiler.ir.expressions import (
     UnaryExpression, UndefinedLiteral,
 )
 from hermes_decompiler.ir.expressions.Collections import SpreadElement
-from hermes_decompiler.ir.statements import BreakStatement
+from hermes_decompiler.ir.statements import BreakStatement, ContinueStatement
 from hermes_decompiler.ir.terminators import TerminatorReturn, TerminatorThrow
 from ._base import RegionPass
 
@@ -48,6 +48,11 @@ def _is_plain_register_copy(instr) -> bool:
             is_bare_register(value)
             or (isinstance(value, Identifier) and re.fullmatch(r"param\d+", value.name) is not None)
     )
+
+
+def _prints_nothing(item) -> bool:
+    """A block with no statement and no value: only its jump is left."""
+    return isinstance(item, BasicBlock) and all(i.statement is None and i.value is None for i in item.instructions)
 
 
 class ForEachRegionPass(RegionPass, RegionVisitor):
@@ -182,6 +187,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
             self._strip_inline_closes(loop, raw_iterator_ref)
 
         self._drop_iterator_setup(iterator_expr)
+        self._drop_exit_test(loop)
         self._fold_binding_pattern(loop)
 
     def _try_recognize_for_of_bare(self, loop: LoopRegion) -> None:
@@ -196,6 +202,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
 
         condition = loop.condition
 
+        # (or the test stayed in the body as `if (rN === undefined) continue outer;`, see `_drop_exit_test`)
         if not (
                 isinstance(condition, UnaryExpression)
                 and condition.operator == UnaryOperator.LOGICAL_NOT
@@ -203,7 +210,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
                 and condition.operand.operator == BinaryOperator.STRICT_EQUAL
                 and isinstance(condition.operand.left, Identifier)
                 and isinstance(condition.operand.right, UndefinedLiteral)
-        ):
+        ) and not (condition is None and self._exit_test(loop) is not None):
             return
 
         next_call, next_instr, header_block = self._match_header_call(loop, "next")
@@ -226,6 +233,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         self._strip_next_call_scaffold(header_block, next_instr)
         self._strip_inline_closes(loop, raw_iterator_ref)
         self._drop_iterator_setup(iterator_expr)
+        self._drop_exit_test(loop)
         self._fold_binding_pattern(loop)
 
     def _try_recognize_for_of_with_inner_try(self, loop: LoopRegion) -> None:
@@ -283,7 +291,93 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         self._strip_inline_closes(loop, raw_iterator_ref)
 
         self._drop_iterator_setup(iterator_expr)
+        self._drop_exit_test(loop)
         self._fold_binding_pattern(loop)
+
+    def _drop_exit_test(self, loop: LoopRegion) -> None:
+        """`for (x of xs) { if (rN === undefined) continue outer; ... }` -> the `if` goes.
+
+        When the loop is the last thing in the body of an enclosing loop, the iterator's done test jumps to that
+        loop's latch, so it is printed as a labeled `continue`, not as the loop's own condition (96/10393 `dfs`,
+        96/1303 `processColorStops`). A `for-of` ends by itself and falls into the same latch, so the test is
+        noise (and reads a register the body sets only after it). Only when nothing follows the loop on the way
+        up to that enclosing loop."""
+        child = self._exit_test(loop)
+
+        if child is not None:
+            loop.body.children.remove(child)
+            loop.body.invalidate_coverage()
+
+    def _exit_test(self, loop: LoopRegion):
+        """The `if (rN === undefined) continue outer;` among the first children of `loop`'s body, or None."""
+        for child in loop.body.children[:3]:
+            if not isinstance(child, IfRegion):
+                continue
+
+            condition = child.condition
+
+            if not (
+                    child.else_body is None
+                    and isinstance(condition, BinaryExpression)
+                    and condition.operator == BinaryOperator.STRICT_EQUAL
+                    and isinstance(condition.left, Identifier)
+                    and isinstance(condition.right, UndefinedLiteral)
+                    and len(child.then_body.children) == 1
+                    and isinstance(child.then_body.children[0], BasicBlock)
+            ):
+                return None
+
+            statements = [i.statement for i in child.then_body.children[0].instructions if i.statement is not None]
+
+            if not (len(statements) == 1 and isinstance(statements[0], ContinueStatement)):
+                return None
+
+            target = self._enclosing_loop_it_ends(loop)
+
+            if target is None or statements[0].label is None or statements[0].label.name != getattr(target.label, "name", target.label):
+                return None
+
+            return child
+
+        return None
+
+    @staticmethod
+    def _enclosing_loop_it_ends(loop: LoopRegion):
+        """The loop whose body `loop` is the very last thing of (through `if`/`try` arms), else None."""
+        node = loop
+
+        while True:
+            parent = getattr(node, "parent", None)
+
+            if parent is None:
+                return None
+
+            if isinstance(parent, SequenceRegion):
+                if node not in parent.children:
+                    return None
+
+                # (a trailing block that only jumps back to the header prints nothing)
+                after = parent.children[parent.children.index(node) + 1:]
+                owner = getattr(parent, "parent", None)
+
+                # In the enclosing loop's own body, its latch is where the `continue` lands: what stands from the
+                # latch on runs on the fall-through too (96/10225: `r1 = r7; r2 = r8;` before the loop test).
+                if isinstance(owner, LoopRegion) and owner.body is parent:
+                    latches = set(owner.latches)
+
+                    for position, item in enumerate(after):
+                        blocks = {item} if isinstance(item, BasicBlock) else set(getattr(item, "covered_blocks", ()))
+
+                        if blocks & latches:
+                            after = after[:position]
+                            break
+
+                if any(not _prints_nothing(item) for item in after):
+                    return None
+            elif isinstance(parent, LoopRegion):
+                return parent if parent.body is node else None
+
+            node = parent
 
     def _fold_binding_pattern(self, loop: LoopRegion) -> None:
         """`for (const x of xs) { [a, b] = x; ... }` -> `for (const [a, b] of xs)`.
@@ -362,6 +456,17 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
 
         loop.loop_binding = f"[{', '.join(names)}]"
 
+    def _printed_blocks(self):
+        """The blocks the region tree still prints, as a `cfg`-like view for `_reads_register_by_name`.
+
+        A copy whose value was inlined into its uses prints nothing and is left out."""
+        return SimpleNamespace(blocks=[
+            SimpleNamespace(instructions=[
+                i for i in b.instructions if not (i.handler == "Mov" and i.definition_used)
+            ])
+            for b in self.cfg.blocks if b in self.graph.root.covered_blocks
+        ])
+
     def _drop_iterator_setup(self, iterator_expr) -> None:
         """Remove the `rN = GetIterator(src)` the for-of now stands for.
 
@@ -375,12 +480,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         # only blocks the region tree still covers can read the register. A copy of the iterator
         # (`Mov y <- it`) whose value was inlined into its uses prints nothing; the uses that carry the
         # name are visible on their own (98/4310: the loop header's done-check copy).
-        live = SimpleNamespace(blocks=[
-            SimpleNamespace(instructions=[
-                i for i in b.instructions if not (i.handler == "Mov" and i.definition_used)
-            ])
-            for b in self.cfg.blocks if b in self.graph.root.covered_blocks
-        ])
+        live = self._printed_blocks()
 
         for block in self.cfg.blocks:
             for instr in block.instructions:
@@ -418,8 +518,26 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         loop.iterable = obj
         loop.loop_binding = next_instr.dest_reg
 
-        self._strip_next_call_scaffold(header_block, next_instr)
+        self._strip_next_call_scaffold(header_block, next_instr, keep_read_copy=lambda copy: self._copy_is_read(copy, loop))
         self._for_in_loops.append(loop)
+
+    def _copy_is_read(self, copy, loop) -> bool:
+        """A `Mov` in front of `GetNextPName` is not an iterator priming copy: the completion-value copy
+        (`Mov r15, r1`) that the BODY reads again stays (96/5001 `r20 = r15`); reads after the loop do not count."""
+        if copy.dest_reg is None:
+            return False
+
+        # The copies back into the source register (`Mov r1, r15` ends every iteration) are the same scaffolding.
+        source = copy.value.name if isinstance(copy.value, Identifier) else None
+        back = (lambda i: i.handler == "Mov" and i.dest_reg is not None and f"r{i.dest_reg}" == source
+                and isinstance(i.value, Identifier) and i.value.name == f"r{copy.dest_reg}")
+
+        return _reads_register_by_name(SimpleNamespace(blocks=[
+            SimpleNamespace(instructions=[
+                i for i in b.instructions if not (i.handler == "Mov" and i.definition_used) and not back(i)
+            ])
+            for b in self.cfg.blocks if b in loop.covered_blocks
+        ]), copy.dest_reg, copy.address)
 
     def _unwrap_property_list_guard(self, loop: LoopRegion) -> None:
         """Drop `rN = HermesPropertyIterator(obj); if (rN !== undefined) { for ... }`.
@@ -766,6 +884,22 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
                 if before_break or before_return:
                     del instructions[index]
 
+                    # `r4 = r5; r5.return(); break;`: the copy fed nothing but the close (98/5913), and
+                    # left in place it keeps the iterator register looking read.
+                    if index > 0:
+                        copy = instructions[index - 1]
+
+                        if (
+                                _is_plain_register_copy(copy)
+                                and isinstance(copy.value, Identifier)
+                                and isinstance(iterator_ref, Identifier)
+                                and copy.value.name == iterator_ref.name
+                                and copy.dest_reg is not None
+                                and not any(reads_operand(i, copy.dest_reg) for i in instructions[index:])
+                                and not _reads_register_by_name(self._printed_blocks(), copy.dest_reg, copy.address)
+                        ):
+                            del instructions[index - 1]
+
                     continue
 
             # `r8 = r2; r8.return(); break;`: the close reads the iterator through a scratch copy (98/5425).
@@ -779,10 +913,49 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
                         and copy.value.name == iterator_ref.name
                         and copy.dest_reg is not None
                         and self._is_close_call(close, Identifier(name=f"r{copy.dest_reg}"))
-                        and len(rest) == 1
-                        and isinstance(rest[0].statement, BreakStatement)
+                        and (
+                                (len(rest) == 1 and isinstance(rest[0].statement, BreakStatement))
+                                or isinstance(block.terminator, TerminatorReturn)
+                        )
                 ):
                     del instructions[index - 1:index + 1]
+
+            # `r11 = r2; return r8;`: the copy is what is left of such a close once the close itself is gone
+            # (98/13334 `findInMenu`). Nothing after it reads the scratch register.
+            if isinstance(block.terminator, TerminatorReturn):
+                for index in range(len(instructions) - 1, -1, -1):
+                    copy = instructions[index]
+
+                    if not (
+                            _is_plain_register_copy(copy)
+                            and isinstance(copy.value, Identifier)
+                            and isinstance(iterator_ref, Identifier)
+                            and copy.value.name == iterator_ref.name
+                            and copy.dest_reg is not None
+                    ):
+                        continue
+
+                    name = f"r{copy.dest_reg}"
+                    later = instructions[index + 1:]
+
+                    # `r8 = r1; r8 = false; return r8;`: the scratch register is written again before anything
+                    # reads it, so the copy holds nothing (98/8004 `deepEqual`).
+                    overwritten = False
+
+                    for item in later:
+                        if reads_operand(item, copy.dest_reg):
+                            break
+
+                        if item.dest_reg == copy.dest_reg:
+                            overwritten = True
+                            break
+
+                    if not overwritten and (
+                            any(reads_operand(i, copy.dest_reg) for i in later) or mentions_register(
+                            getattr(block.terminator, "value", None), name)):
+                        continue
+
+                    del instructions[index]
 
     @staticmethod
     def _strip_instruction(block: BasicBlock, instr) -> None:
@@ -790,7 +963,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
             block.instructions.remove(instr)
 
     @staticmethod
-    def _strip_next_call_scaffold(header_block: BasicBlock, next_instr) -> None:
+    def _strip_next_call_scaffold(header_block: BasicBlock, next_instr, keep_read_copy=None) -> None:
         """Remove `next_instr` plus its Mov-priming neighbor(s), if any.
 
         See `_match_header_call`'s own docstring for why a plain
@@ -820,7 +993,9 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
 
         doomed = [next_instr]
 
-        if idx > 0 and _is_plain_register_copy(instructions[idx - 1]):
+        if idx > 0 and _is_plain_register_copy(instructions[idx - 1]) and not (
+                keep_read_copy is not None and keep_read_copy(instructions[idx - 1])
+        ):
             doomed.append(instructions[idx - 1])
 
         if idx + 1 < len(instructions) and _is_plain_register_copy(instructions[idx + 1]):

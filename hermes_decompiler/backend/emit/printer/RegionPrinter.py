@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
+from hermes_decompiler.ir.terminators import TerminatorConditionalBranch
 from hermes_decompiler.backend.transforms.shared import prints_definition
 from hermes_decompiler.backend.regions import (
     SequenceRegion,
@@ -23,6 +24,8 @@ from hermes_decompiler.ir.expressions import (
     YieldExpression,
 )
 from .ExpressionPrinter import ExpressionPrinter
+from hermes_decompiler.backend.transforms.shared._negation import negate_condition
+from ._labeled_exits import LabeledExitPlan
 from .StatementPrinter import StatementPrinter
 from ._PrinterContext import PrinterContext
 
@@ -48,10 +51,13 @@ class RegionPrinter:
         self.ctx = context
         self.expressions = expressions
         self.statements = statements
+        self.labeled_exits = False
+        self._plan: LabeledExitPlan | None = None
 
     def print(self, region) -> list[str]:
         """Render one structured region tree."""
         self.ctx.reset()
+        self._plan = LabeledExitPlan.build(region) if self.labeled_exits else None
 
         lines: list[str] = []
 
@@ -122,6 +128,12 @@ class RegionPrinter:
                 continue
 
             if instruction.terminator is not None:
+                label = self._plan.breaks.get(id(instruction.terminator)) if self._plan else None
+
+                if label is not None:
+                    self.ctx.write(lines, self._labeled_break(instruction.terminator, label))
+                    continue
+
                 self.ctx.write(lines, self.statements.print(instruction.terminator))
                 continue
 
@@ -152,7 +164,13 @@ class RegionPrinter:
                 # if not is_discarded_call:
                 #     rendered = f"r{instruction.dest_reg} = {rendered}"
 
-                if not instruction.definition_used and rendered.startswith("console.log"):
+                # A bare `console.log` read (`r3 = console.log`, later passed to `apply`) is a value
+                # somebody names; only the discarded CALL prints without its register (98/6517 `log`).
+                if (
+                        not instruction.definition_used
+                        and isinstance(instruction.value, CallExpression)
+                        and rendered.startswith("console.log")
+                ):
                     pass
                 else:
                     rendered = f"r{instruction.dest_reg} = {rendered}"
@@ -181,8 +199,35 @@ class RegionPrinter:
     # ------------------------------------------------------------------
 
     def _emit_sequence(self, region: SequenceRegion, lines: list[str]) -> None:
-        for child in region.children:
+        plan = self._plan
+
+        if plan is None or id(region) not in plan.sequences:
+            for child in region.children:
+                self._emit_region(child, lines)
+
+            return
+
+        depth = self.ctx.indent
+
+        for index, child in enumerate(region.children):
+            for label in plan.opens.get((id(region), index), ()):
+                self.ctx.write(lines, f"{label}: {{")
+                self.ctx.indent += 1
+
             self._emit_region(child, lines)
+
+            for _ in range(plan.closes.get((id(region), index), 0)):
+                self.ctx.indent -= 1
+                self.ctx.write(lines, "}")
+
+        self.ctx.indent = depth
+
+    def _labeled_break(self, terminator, label: str) -> str:
+        """`break label_N;` for a jump the plan wrapped in a labeled block (`_labeled_exits`)."""
+        if isinstance(terminator, TerminatorConditionalBranch):
+            return f"if ({self.expressions.print(terminator.condition)}) break {label};"
+
+        return f"break {label};"
 
     # ------------------------------------------------------------------
     # if
@@ -194,6 +239,10 @@ class RegionPrinter:
         nested IfRegion, we emit a flat `else if` cascade instead of
         nested braces – matching the original source style.
         """
+        if not _chain and self._plan is not None and id(region) in self._plan.crossed:
+            self._emit_crossed_if(region, lines)
+            return
+
         condition = self.expressions.print(region.condition)
 
         if _chain:
@@ -213,6 +262,9 @@ class RegionPrinter:
         # contains exactly one IfRegion (and nothing else).
         nested = self._extract_single_if(else_body)
 
+        if nested is not None and self._plan is not None and id(nested) in self._plan.crossed:
+            nested = None
+
         if nested is not None:
             self._emit_if(nested, lines, _chain=True)
             return
@@ -222,6 +274,75 @@ class RegionPrinter:
 
         with self.ctx.indented():
             self._emit_region(else_body, lines)
+
+        self.ctx.write(lines, "}")
+
+    def _emit_crossed_if(self, region: IfRegion, lines: list[str]) -> None:
+        """An `if` whose one arm jumps onto the first block of the other (`_labeled_exits`)."""
+        jumping_is_then, label, join, inline = self._plan.crossed[id(region)]
+        jumper = region.then_body if jumping_is_then else region.else_body
+        other = region.else_body if jumping_is_then else region.then_body
+        condition = region.condition if jumping_is_then else negate_condition(region.condition)
+
+        if inline:
+            # `join` and `label` were opened in front of the code that jumps (the sequence prints them).
+            if jumper is None:
+                self.ctx.write(lines, f"if ({self.expressions.print(condition)}) break {join};")
+            else:
+                self.ctx.write(lines, f"if ({self.expressions.print(condition)}) {{")
+
+                with self.ctx.indented():
+                    self._emit_region(jumper, lines)
+                    self.ctx.write(lines, f"break {join};")
+
+                self.ctx.write(lines, "}")
+
+            if id(region) in self._plan.crossed_at:
+                # the landing is in the middle of the arm: the arm's own sequence closes the labeled block
+                self._emit_region(other, lines)
+                self.ctx.indent -= 1
+                return
+
+            self.ctx.indent -= 1
+            self.ctx.write(lines, "}")
+            self._emit_region(other, lines)
+            return
+
+        if id(region) in self._plan.crossed_at:
+            # the jumps land in the middle of the other arm: the part in front of the landing goes into the labeled
+            # block (its sequence closes it), the rest follows it
+            self.ctx.write(lines, f"{join}: {{")
+            self.ctx.indent += 1
+            self.ctx.write(lines, f"{label}: {{")
+            self.ctx.indent += 1
+            self.ctx.write(lines, f"if ({self.expressions.print(condition)}) {{")
+
+            with self.ctx.indented():
+                self._emit_region(jumper, lines)
+                self.ctx.write(lines, f"break {join};")
+
+            self.ctx.write(lines, "}")
+            self._emit_region(other, lines)
+            self.ctx.indent -= 2
+            self.ctx.write(lines, "}")
+            return
+
+        self.ctx.write(lines, f"{join}: {{")
+
+        with self.ctx.indented():
+            self.ctx.write(lines, f"{label}: {{")
+
+            with self.ctx.indented():
+                self.ctx.write(lines, f"if ({self.expressions.print(condition)}) {{")
+
+                with self.ctx.indented():
+                    self._emit_region(jumper, lines)
+                    self.ctx.write(lines, f"break {join};")
+
+                self.ctx.write(lines, "}")
+
+            self.ctx.write(lines, "}")
+            self._emit_region(other, lines)
 
         self.ctx.write(lines, "}")
 
@@ -323,12 +444,14 @@ class RegionPrinter:
 
         return True
 
-    @classmethod
-    def _extract_single_if(cls, body: Region) -> IfRegion | None:
+    def _extract_single_if(self, body: Region) -> IfRegion | None:
         if isinstance(body, IfRegion):
             return body
 
         if not isinstance(body, SequenceRegion):
+            return None
+
+        if self._plan is not None and id(body) in self._plan.sequences:
             return None
 
         # Allow a pure prefix (const/param loads) before the single
@@ -336,7 +459,7 @@ class RegionPrinter:
         meaningful = [
             child
             for child in body.children
-            if not cls._is_skippable_prefix(child)
+            if not self._is_skippable_prefix(child)
         ]
 
         if len(meaningful) == 1:

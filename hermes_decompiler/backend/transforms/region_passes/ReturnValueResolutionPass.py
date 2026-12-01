@@ -372,6 +372,17 @@ class ReturnValueResolutionPass(RegionPass):
                 queue.extend(predecessors.get(bid, ()))
 
             if not found_values:
+                # A handler nothing enters in the flow (the exceptional edge is not in it): a literal that the
+                # function writes to this register ONCE holds it on every path into the handler (96/2146
+                # `throwAndUnwindWorkLoop`: `r3 = undefined` before the `try`, `return r3` in the `catch`).
+                only = [
+                    (i.value, i) for _, _, instrs in self.flow.blocks for i in instrs
+                    if i.dest_reg == reg and i.value is not None
+                ]
+
+                if len(only) == 1 and isinstance(only[0][0], Literal):
+                    return only[0]
+
                 return None, None
 
             value, instr = found_values[0]

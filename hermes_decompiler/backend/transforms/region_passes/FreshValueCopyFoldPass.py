@@ -1,0 +1,211 @@
+from __future__ import annotations
+
+from hermes_decompiler.backend.analysis.cfg import BasicBlock
+from hermes_decompiler.backend.regions import RegionVisitor
+from hermes_decompiler.ir import Node
+from hermes_decompiler.ir.expressions import Identifier
+from .DeadMovEliminationPass import DeadMovEliminationPass, _LoopConditionRegisterCollector
+
+
+def _registers_in(node) -> set[int]:
+    found: set[int] = set()
+
+    def walk(n) -> None:
+        if isinstance(n, Identifier):
+            if n.name.startswith("r") and n.name[1:].isdigit():
+                found.add(int(n.name[1:]))
+            return
+
+        if isinstance(n, (list, tuple)):
+            for item in n:
+                walk(item)
+            return
+
+        if hasattr(n, "__dataclass_fields__"):
+            for name in n.__dataclass_fields__:
+                walk(getattr(n, name, None))
+
+    walk(node)
+    return found
+
+
+class _RegionHeldRegisters(RegionVisitor):
+    """Registers named by expressions the regions hold themselves (conditions, updates, iterables, discriminants...)
+    and by the blocks of a `catch`/`finally` (an exception can reach them from any point of the `try`): they are
+    live everywhere, whatever the block-level flow says."""
+
+    def __init__(self) -> None:
+        self.registers: set[int] = set()
+        self._handler_depth = 0
+
+    def _collect(self, node) -> None:
+        for value in vars(node).values():
+            for item in value if isinstance(value, (list, tuple)) else (value,):
+                if isinstance(item, Node):
+                    self.registers |= _registers_in(item)
+
+    def visit_SequenceRegion(self, node) -> None:
+        super().visit_SequenceRegion(node)
+
+    def visit_LoopRegion(self, node) -> None:
+        self._collect(node)
+        super().visit_LoopRegion(node)
+
+    def visit_IfRegion(self, node) -> None:
+        self._collect(node)
+        super().visit_IfRegion(node)
+
+    def visit_SwitchRegion(self, node) -> None:
+        self._collect(node)
+        for case in node.cases:
+            self.registers |= _registers_in(getattr(case, "value", None))
+            self.registers |= _registers_in(getattr(case, "values", None))
+        super().visit_SwitchRegion(node)
+
+    def visit_TryRegion(self, node) -> None:
+        self.visit(node.try_body)
+
+        for part in (node.catch, node.finally_):
+            if part is None:
+                continue
+
+            self._handler_depth += 1
+            self.visit(part.body)
+            self._handler_depth -= 1
+
+    def generic_visit(self, node) -> None:
+        if self._handler_depth and isinstance(node, BasicBlock):
+            for instr in node.instructions:
+                for part in (instr.value, instr.statement, instr.terminator):
+                    self.registers |= _registers_in(part)
+
+            self.registers |= _registers_in(node.terminator)
+
+
+class FreshValueCopyFoldPass(DeadMovEliminationPass):
+    """`rA = E; rB = rA;` with `rA` dead afterwards becomes `rB = E;`.
+
+    Hermes builds an object or array (or calls a function) into a temporary and copies it into the register the
+    source variable lives in (`r2 = { "default": r7 }; r3 = r2;`, 3950 pairs over 96 and 98). When the two
+    instructions are neighbours and nothing reads `rA` before it is written again, the temporary has no meaning
+    of its own. The liveness check is `DeadMovEliminationPass._is_dead_after` (same conservative walk: an
+    unresolved tail keeps the temporary).
+    """
+
+    def run(self) -> None:
+        collector = _LoopConditionRegisterCollector()
+        collector.visit(self.graph.root)
+        self._protected_registers = collector.by_block
+        held = _RegionHeldRegisters()
+        held.visit(self.graph.root)
+        self._always_live = held.registers.union(*collector.by_block.values()) if collector.by_block else held.registers
+        self._live_out = self._compute_live_out()
+
+        for block in list(self.graph.blocks()):
+            index = 0
+
+            while index + 1 < len(block.instructions):
+                first, second = block.instructions[index], block.instructions[index + 1]
+
+                if self._can_fold(first, second) and (
+                        self._is_dead_after(block, second, first.dest_reg) or self._dead_by_liveness(block, index + 1, first.dest_reg)
+                ):
+                    second.value = first.value
+                    block.instructions.remove(first)
+                    continue
+
+                index += 1
+
+    @staticmethod
+    def _can_fold(first, second) -> bool:
+        if first.terminator is not None or second.terminator is not None:
+            return False
+
+        if first.dest_reg is None or second.dest_reg is None or first.dest_reg == second.dest_reg:
+            return False
+
+        if first.value is None or isinstance(first.value, Identifier):
+            return False
+
+        value = second.value
+
+        return isinstance(value, Identifier) and value.name == f"r{first.dest_reg}"
+
+    def _dead_by_liveness(self, block: BasicBlock, index: int, reg: int) -> bool:
+        """`reg` is not live after `block.instructions[index]`: not named by any region-held expression or handler,
+        not read by a later instruction of the block, and not live on entry to any successor (backward dataflow over
+        the raw CFG)."""
+        if reg in self._always_live:
+            return False
+
+        instructions = block.instructions
+
+        for instr in instructions[index + 1:]:
+            if reg in self._reads(instr):
+                return False
+
+            if instr.dest_reg == reg:
+                return True
+
+        return reg not in self._live_out.get(block, set())
+
+    @staticmethod
+    def _reads(instr) -> set[int]:
+        found = set()
+
+        for part in (instr.value, instr.statement, instr.terminator):
+            found |= _registers_in(part)
+
+        return found
+
+    def _compute_live_out(self) -> dict:
+        blocks: list[BasicBlock] = []
+        seen: set[int] = set()
+        stack = list(self.graph.blocks())
+
+        while stack:
+            block = stack.pop()
+
+            if id(block) in seen:
+                continue
+
+            seen.add(id(block))
+            blocks.append(block)
+            stack.extend(block.successors)
+
+        gen: dict[BasicBlock, set[int]] = {}
+        kill: dict[BasicBlock, set[int]] = {}
+
+        for block in blocks:
+            used: set[int] = set()
+            written: set[int] = set()
+
+            for instr in block.instructions:
+                used |= self._reads(instr) - written
+
+                if instr.dest_reg is not None:
+                    written.add(instr.dest_reg)
+
+            used |= _registers_in(block.terminator) - written
+            gen[block], kill[block] = used, written
+
+        live_in: dict[BasicBlock, set[int]] = {block: set() for block in blocks}
+        live_out: dict[BasicBlock, set[int]] = {block: set() for block in blocks}
+        changed = True
+
+        while changed:
+            changed = False
+
+            for block in reversed(blocks):
+                out: set[int] = set()
+
+                for successor in block.successors:
+                    out |= live_in.get(successor, set())
+
+                new_in = gen[block] | (out - kill[block])
+
+                if out != live_out[block] or new_in != live_in[block]:
+                    live_out[block], live_in[block] = out, new_in
+                    changed = True
+
+        return live_out

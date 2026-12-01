@@ -35,13 +35,15 @@ around the chain and are left alone.
 from __future__ import annotations
 
 import copy
+import dataclasses
 from dataclasses import dataclass
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
 from hermes_decompiler.backend.transforms.cfg_passes._generator_dispatch import _operands
+from hermes_decompiler.backend.transforms.shared._repoint import _repoint_terminator, repoint_node
 from hermes_decompiler.core.logging import get_logger
-from hermes_decompiler.ir.expressions import ArrayExpression, AssignmentExpression, Identifier, MemberExpression, \
-    NumericLiteral
+from hermes_decompiler.ir.expressions import ArrayExpression, AssignmentExpression, CallExpression, Identifier, \
+    MemberExpression, NumericLiteral
 from hermes_decompiler.ir.expressions.Collections import ArrayHole, ObjectExpression, ObjectProperty, SpreadElement
 from hermes_decompiler.ir.Operators import AssignmentOperator
 from hermes_decompiler.ir.terminators import TerminatorJump
@@ -70,9 +72,22 @@ def _only_successor(block: BasicBlock) -> BasicBlock | None:
 class ArrayDestructuringCfgPass:
     def __init__(self, cfg: CFG):
         self.cfg = cfg
+        self._env_names: frozenset = frozenset()  # ids of environment slot expressions
+
+    def _environment_stores(self) -> frozenset:
+        """Ids of the slot expressions the environment stores write: a member of an environment that a
+        `StoreToEnvironment` names is a plain variable slot, whichever register holds the environment
+        (98/13030: `r4 = createEnvironment(); ... r4[0] = r6`)."""
+        return frozenset(
+            id(instr.value.left)
+            for block in self.cfg.blocks
+            for instr in block.instructions
+            if instr.handler == "StoreToEnvironment" and isinstance(instr.value, AssignmentExpression)
+        )
 
     def run(self) -> int:
         applied = 0
+        self._env_names = self._environment_stores()
 
         for block in list(self.cfg.blocks):
             if block not in self.cfg.blocks:
@@ -145,23 +160,56 @@ class ArrayDestructuringCfgPass:
         # A register that is still read afterwards (a closure variable also kept in a register) is
         # restored from the environment slot the element was stored into: a slot is a plain variable, so
         # reading it back yields the stored value. Any other target would be read twice, so it declines.
-        slots = {item.temp: item.default for item in _targets(items) if _is_env_slot(item.default)}
+        slots = {item.temp: item.default for item in _targets(items) if _is_env_slot(item.default, self._env_names)}
         restores: dict[int, object] = {}
 
+        # An element stored into an environment slot fetched its value into a register that a LATER element
+        # then takes as its own target (98/9949: `[__environment__[0], r5] = x`): that register ends up holding
+        # the later element, so there is nothing of the first to restore.
+        superseded = {
+            item.temp
+            for position, item in enumerate(items)
+            if item.kind == "target"
+            for later in items[position + 1:]
+            if later.kind in ("reg", "rest") and later.reg == item.temp
+        }
+
         for temp in _object_temps(items):
+            if temp in superseded:
+                continue
+
             if temp in leaves:
                 return None
 
             if not self._dead_after(join, temp, dropped_ids):
+                if any(register == temp for register, _ in ctx.slot_copies):
+                    continue  # the last property was read into it: restored below like any slot copy
+
                 if temp not in slots:
                     return None
 
                 restores[temp] = slots[temp]
 
-        # A store that read the fetch register itself leaves no copy of the value behind (98/3759).
-        for register, slot in ctx.fetched:
+        # The temporaries of an object rest are gone; a register that kept a slot's value is restored from it.
+        for register in ctx.scratch:
+            if register in leaves or not self._dead_after(join, register, dropped_ids):
+                return None
+
+        for register, slot in ctx.slot_copies:
             if register not in leaves and not self._dead_after(join, register, dropped_ids):
-                if not _is_env_slot(slot):
+                restores[register] = slot
+
+        # A store that read the fetch register itself leaves no copy of the value behind (98/3759).
+        # A later slot element that ends up in that very register leaves it holding the later element
+        # (98/13030: `[r4[0], r4[1]] = x`, both fetched through r7), restored with its own slot below.
+        later_targets = {item.temp for item in items[1:] if item.kind == "target"}
+
+        for register, slot in ctx.fetched:
+            if register in later_targets:
+                continue
+
+            if register not in leaves and not self._dead_after(join, register, dropped_ids):
+                if not _is_env_slot(slot, self._env_names):
                     return None
 
                 restores[register] = slot
@@ -169,12 +217,63 @@ class ArrayDestructuringCfgPass:
         # A moved creation writes its register before the chain: nothing the pattern keeps may live there.
         for created in ctx.hoist:
             kept = {*leaves, *(t for t, _ in ((r, None) for r in _object_temps(items))), *(r for r, _ in ctx.fetched)}
-            source = head.instructions[begin_index].value.arguments[0]
-
-            if created.dest_reg in kept or _mentions_register(source, created.dest_reg):
+            if created.dest_reg in kept:
                 return None
 
         return items, drop, join, kept_undefined, removed_handlers, cleanup, restores, ctx.hoist
+
+    def _match_object_rest(self, insts, source: int, ctx):
+        """`{ a, ...rest }` after the property reads of an object pattern.
+
+            NewObject A; LoadConstNull N; NewObjectWithBufferAndParent B (`Object.setPrototypeOf({keys}, null)`)
+            Mov C <- source; CallBuiltin D = copyDataProperties(A, C, B); [Mov X <- D]...; [slot = D]
+
+        Returns ((slot or None, register or None, result instruction or None), the instructions after it) or
+        None. The temporaries A, N, B, C are dead after the pattern (checked in `_match`); the registers that
+        keep the rest value are restored from the slot, or - without a slot - the rest is the register D."""
+        if len(insts) < 5 or [i.handler for i in insts[:5]] != [
+            "NewObject", "LoadConstNull", "NewObjectWithBufferAndParent", "Mov", "CallBuiltin"
+        ]:
+            return None
+
+        new, null, keys, copy_of, call = insts[:5]
+        value = call.value
+
+        if not (
+                isinstance(value, CallExpression) and isinstance(value.callee, Identifier)
+                and value.callee.name == "copyDataProperties" and len(value.arguments) == 3
+                and all(isinstance(a, Identifier) for a in value.arguments)
+                and [a.name for a in value.arguments] == [f"r{new.dest_reg}", f"r{copy_of.dest_reg}",
+                                                          f"r{keys.dest_reg}"]
+                and isinstance(copy_of.value, Identifier) and copy_of.value.name == f"r{source}"
+                and isinstance(call.dest_reg, int)
+        ):
+            return None
+
+        rest_reg = call.dest_reg
+        copies = []
+        later = insts[5:]
+
+        while later and later[0].handler == "Mov" and isinstance(later[0].value, Identifier) \
+                and later[0].value.name == f"r{rest_reg}" and isinstance(later[0].dest_reg, int):
+            copies.append(later[0].dest_reg)
+            later = later[1:]
+
+        scratch = [new.dest_reg, null.dest_reg, keys.dest_reg, copy_of.dest_reg]
+        store = _plain_store(later[0], rest_reg) if later else None
+
+        if store is not None and _is_env_slot(store, self._env_names):
+            ctx.scratch.extend(scratch)
+            ctx.slot_copies.extend((r, store) for r in (rest_reg, *copies))
+
+            return (store, None, None), later[1:]
+
+        if store is None and not copies:
+            ctx.scratch.extend(scratch)
+
+            return (None, rest_reg, call), later
+
+        return None
 
     def _dead_after(self, start: BasicBlock, register: int, dropped_ids: set[int]) -> bool:
         """True if no path from `start` reads `register` before writing it."""
@@ -241,39 +340,57 @@ class ArrayDestructuringCfgPass:
 
             remaining.append(handler)
 
-        if chain:
-            remaining_handler_blocks = {h["handler_block"].id for h in remaining}
-            entry = self.cfg.blocks[0] if self.cfg.blocks else None
+        # With no handler entry at all (`exc handler=0`, 98/11141) the cleanup `Catch` block is dead from the
+        # start and still prints after the `return`: it goes the same way.
+        remaining_handler_blocks = {h["handler_block"].id for h in remaining}
+        entry = self.cfg.blocks[0] if self.cfg.blocks else None
 
-            # Dead catch blocks that only feed the cleanup (no handler entry
-            # points at them any more) go with it.
-            for block in self.cfg.blocks:
-                if (
-                        block.id in dropped_ids or block.id in chain or block is entry
-                        or block.id in remaining_handler_blocks or block.predecessors
-                        or not block.instructions or block.instructions[0].handler != "Catch"
-                        or not _cleanup_vocabulary(block, ctx.iterators)
-                ):
-                    continue
+        # Dead catch blocks that only feed the cleanup (no handler entry
+        # points at them any more) go with it.
+        dead_chains: dict[int, BasicBlock] = {}
 
-                if all(s.id in chain for s in block.successors):
-                    chain[block.id] = block
+        for block in self.cfg.blocks:
+            if (
+                    block.id in dropped_ids or block.id in chain or block is entry
+                    or block.id in remaining_handler_blocks or block.predecessors
+                    or not block.instructions or block.instructions[0].handler != "Catch"
+                    or not _cleanup_vocabulary(block, ctx.iterators)
+            ):
+                continue
 
-            for block in chain.values():
-                if any(p.id not in chain for p in block.predecessors):
-                    return None
+            if all(s.id in chain for s in block.successors):
+                chain[block.id] = block
+                continue
 
-            still: list = []
+            # The cleanup is several blocks (`Catch; JmpTrue done -> T; IteratorClose it, 1; T: Throw ex`, 98/8587
+            # `update`): the dead handler goes with the blocks only it reaches.
+            # Two dead `Catch` blocks can meet in one `JmpTrue` (98/13555: `Catch; Jmp T` and `Catch; r2 = undefined; T:`),
+            # so the chains are judged together.
+            blocks = _cleanup_chain(block, ctx.iterators)
 
-            for handler in remaining:
-                covered = {b.id for b in handler["try_blocks"]}
+            if blocks is not None:
+                dead_chains.update({b.id: b for b in blocks})
 
-                if handler["handler_block"].id in chain and covered <= dropped_ids | set(chain):
-                    removed.append(handler)
-                else:
-                    still.append(handler)
+        if dead_chains and all(
+                p.id in dead_chains or p.id in chain for b in dead_chains.values() for p in b.predecessors
+        ):
+            chain.update(dead_chains)
 
-            remaining = still
+        for block in chain.values():
+            if any(p.id not in chain for p in block.predecessors):
+                return None
+
+        still: list = []
+
+        for handler in remaining:
+            covered = {b.id for b in handler["try_blocks"]}
+
+            if handler["handler_block"].id in chain and covered <= dropped_ids | set(chain):
+                removed.append(handler)
+            else:
+                still.append(handler)
+
+        remaining = still
 
         # A chain inside a try (a for-of body, say) is fine as long as the
         # try covers all of it: the dropped blocks just leave the handler's
@@ -325,6 +442,9 @@ class ArrayDestructuringCfgPass:
         # unless an earlier block already holds it; that load outlives the
         # chain (the function's own `return undefined` often reads it).
         kept_undefined = None
+        # The load is only the `undefined` the checks compare with; it is no element's initial value.
+        shared_undefined = False
+        flag_copy = None
 
         if top and shapes == ["Mov", "IteratorNext", "Mov", "LoadConstUndefined", *expected[3:]]:
             kept_undefined = tail[3]
@@ -342,6 +462,22 @@ class ArrayDestructuringCfgPass:
             # Both: the source needs no copy, and the `undefined` is loaded in the middle of the check.
             kept_undefined = tail[2]
             tail = [None, *tail[:2], *tail[3:]]
+        elif top and shapes == ["IteratorNext", "Mov", "LoadConstUndefined", "StrictEq", "JmpTrue"]:
+            # A single element: the one `undefined` is both what the check compares with and the element's
+            # own initial value, and the source needs no copy (98/9900).
+            kept_undefined = tail[2]
+            tail = [None, tail[0], tail[1], tail[3], tail[2], tail[4]]
+        elif top and shapes == ["Mov", "IteratorNext", "Mov", "LoadConstUndefined", "StrictEq", "JmpTrue"]:
+            # The same one `undefined`, loaded between the fetch and the check, with the source copied first
+            # (a leading hole: `[, a, b] = x`, 98/7996).
+            kept_undefined = tail[3]
+            tail = [tail[0], tail[1], tail[2], tail[4], tail[3], tail[5]]
+            shared_undefined = True
+        elif top and shapes == ["Mov", "IteratorNext", "Mov", "StrictEq", "Mov", "JmpTrue"]:
+            # A leading hole has no initial value to load: the check's result is copied into the flag register
+            # the later checks use instead (98/13555: `[, , a, b] = x`).
+            shared_undefined = True
+            flag_copy = tail[4]
         elif shapes == expected[1:]:
             # The fetch reads the source register itself (it already holds it): no `Mov t <- src`.
             tail = [None, *tail]
@@ -355,6 +491,12 @@ class ArrayDestructuringCfgPass:
         e = _operands(eq)
         u = _operands(undef_e)
         j = _operands(jmp)
+
+        if flag_copy is not None:
+            u = u[:1]  # `Mov flag' <- flag`: its destination is the flag register the later checks use
+
+            if _operands(flag_copy)[1:] != [_operands(eq)[0]]:
+                return None
 
         if len(t) != 2 or len(n) != 3 or len(x) != 2 or len(e) != 3 or len(u) != 1 or len(j) != 2:
             return None
@@ -373,8 +515,12 @@ class ArrayDestructuringCfgPass:
             return None
 
         taken, fall = branch
-        aliases = {flag}
+        aliases = {flag, e1} if flag_copy is not None else {flag}
         items: list[_Elem] = []
+
+        if shared_undefined and (_handlers(fall) == ["Mov", "JStrictNotEqual"] or (
+                _handlers(fall) == ["Mov"] and _operands(fall.instructions[0]) == [e1, v1])):
+            return None
 
         if _handlers(fall) == ["Mov", "JStrictNotEqual"]:
             # Element 1 with a default: the done path goes straight to the
@@ -412,7 +558,7 @@ class ArrayDestructuringCfgPass:
             # Element 1 is a hole: this block's tail is element 2's head.
             items.append(_Elem("hole"))
             prev_tmp = None
-            cur_block, cur_insts = head, [undef_e, jmp]
+            cur_block, cur_insts = head, [jmp] if shared_undefined else [undef_e, jmp]
 
         # Element 1's copy `Mov e1 <- v1` may be folded away, the store then reads v1 itself.
         first_value = v1
@@ -425,6 +571,22 @@ class ArrayDestructuringCfgPass:
             seen.add(id(cur_block))
             insts = list(cur_insts)
             peeled = None
+
+            # Binding patterns whose targets are all copied at the very end (`[x, y, z] = ...` into outer
+            # variables, 98/11846 and 98/13553): the last block holds `Mov target <- tmp` for every element,
+            # last element first, and the close block repeats them after the `IteratorClose`.
+            if prev_tmp is not None and ctx.peeled_form is not True and not ctx.late:
+                late = self._late_copies(insts, items)
+
+                if late is not None:
+                    ctx.late = late
+                    insts = insts[:len(insts) - 1 - len(late)] + insts[-1:]
+
+                    for leaf, mov in zip([i for i in items if i.kind == "reg"], reversed(late)):
+                        leaf.reg = _operands(mov)[0]
+                        leaf.result = mov
+
+                    ctx.peeled_form = False
 
             # Binding patterns (`const [a, b] = x`, `for (const [k, v] of m)`)
             # fill temporaries and copy each into its target at the next
@@ -471,17 +633,52 @@ class ArrayDestructuringCfgPass:
                 props = []
 
                 while insts:
-                    read = _property_read(insts[0], prev_tmp)
+                    read = _property_read(insts[0], prev_tmp, allow_self=True)
 
                     if read is None:
                         break
 
-                    props.append((read, _Elem("reg", insts[0].dest_reg, insts[0])))
+                    leaf = _Elem("reg", insts[0].dest_reg, insts[0])
+                    self_read = insts[0].dest_reg == prev_tmp
                     insts = insts[1:]
+
+                    # A closure variable is also kept in its own register: `rA = leaf` sits between the read and the
+                    # store of the slot (98/6599). The copy is restored from the slot when something still reads it.
+                    copies = 0
+
+                    while copies < len(insts) and insts[copies].handler == "Mov" \
+                            and _operands(insts[copies])[1] == leaf.reg \
+                            and _operands(insts[copies])[0] not in (leaf.reg, prev_tmp):
+                        copies += 1
+
+                    after = insts[copies:]
+
+                    # `{ a: slot }`: the value goes straight into an environment slot (nothing runs on the way).
+                    if after and (
+                            store := _plain_store(after[0], leaf.reg) or _plain_store_of_read(after[0], prev_tmp, read,
+                                                                                              leaf.reg)
+                    ) is not None and _is_env_slot(store, self._env_names):
+                        leaf.slot = store
+                        ctx.slot_copies.append((leaf.reg, store))
+                        ctx.slot_copies.extend((_operands(c)[0], store) for c in insts[:copies])
+                        insts = after[1:]
+
+                    props.append((read, leaf))
+
+                    # The source register now holds the leaf: nothing can read a further property from it.
+                    if self_read:
+                        if leaf.slot is None:
+                            return None
+
+                        break
 
                 if props:
                     items[-1] = _Elem("object", props=props, temp=prev_tmp)
                     prev_tmp = None
+                    matched_rest = self._match_object_rest(insts, items[-1].temp, ctx)
+
+                    if matched_rest is not None:
+                        items[-1].rest, insts = matched_rest
                 else:
                     # A constant key loaded just for the store is inlined into it, so its load is dead.
                     lead = 0
@@ -577,6 +774,23 @@ class ArrayDestructuringCfgPass:
                 return items, join, kept_undefined
 
             fall_handlers = _handlers(fall)
+
+            if ctx.late and undef_inst is None:
+                # The close block repeats the copies after the close: `IteratorClose it; Mov...; [Jmp]`.
+                body = fall.instructions
+
+                if (
+                        len(body) >= 1 + len(ctx.late) and body[0].handler == "IteratorClose"
+                        and _operands(body[0])[:1] == [it]
+                        and all(a.handler == "Mov" and _operands(a) == _operands(b)
+                                for a, b in zip(body[1:1 + len(ctx.late)], ctx.late))
+                        and all(i.handler.startswith("Jmp") for i in body[1 + len(ctx.late):])
+                        and _only_successor(fall) is taken
+                ):
+                    ctx.drop.extend([*own, fall])
+                    return items, taken, kept_undefined
+
+                return None
 
             if undef_inst is None and fall_handlers in (["IteratorClose"], ["Mov", "IteratorClose"]):
                 # Close check: JmpTrue f -> J ; fall -> [Mov tmp <- it] IteratorClose -> J.
@@ -721,6 +935,35 @@ class ArrayDestructuringCfgPass:
             ctx.drop.extend([*own, fall, assign, *extra])
             prev_tmp = ek
             cur_block, cur_insts = after, list(after.instructions)
+
+    @staticmethod
+    def _late_copies(insts, items):
+        """The `Mov target <- tmp` run in front of the closing jump when it holds one copy per element, the last
+        element first, into registers that are no element's temporary; else None."""
+        regs = [i for i in items if i.kind == "reg" and i.default is None]
+
+        if len(regs) < 2 or len(regs) != len([i for i in items if i.kind != "hole"]) or len(insts) < len(regs) + 1:
+            return None
+
+        if insts[-1].handler not in _JMP_TRUE:
+            return None
+
+        run = insts[len(insts) - 1 - len(regs):-1]
+        temps = {i.reg for i in regs}
+        targets = []
+
+        for mov, leaf in zip(run, reversed(regs)):
+            ops = _operands(mov)
+
+            if mov.handler != "Mov" or len(ops) != 2 or ops[1] != leaf.reg or ops[0] in temps:
+                return None
+
+            targets.append(ops[0])
+
+        if len(set(targets)) != len(targets):
+            return None
+
+        return run
 
     def _compare_block(self, block: BasicBlock, ek: int, undef_reg: int, flags: set[int]):
         """
@@ -877,8 +1120,15 @@ class ArrayDestructuringCfgPass:
         # Each element keeps a silent definition (`rN = rN` prints nothing)
         # so reaching-definition lookups still see the register written here.
         silent = []
+        copies: list[tuple[object, int]] = []
         for leaf in _leaves(items):
             result = leaf.result
+
+            # What the frontend read through `Mov e <- v` is the fetched register's own node (98/9900:
+            # `return r2 === r1` printed `r3 === r1`); the register the element lands in is what is read now.
+            if isinstance(result.value, Identifier) and result.value.name != f"r{leaf.reg}":
+                copies.append((result.value, leaf.reg))
+
             result.dest_reg = leaf.reg
             result.value = Identifier(name=f"r{leaf.reg}")
             result.definition_used = False
@@ -904,7 +1154,11 @@ class ArrayDestructuringCfgPass:
         hoisted_ids = {id(i) for i in hoist}
         removed -= hoisted_ids
         before = head.instructions[:begin_index]
-        head.instructions = before + hoist + [begin] + keep + silent + restored
+        # (A creation that overwrites the register the source is read from runs after the pattern: 98/5651.)
+        if any(_mentions_register(source, created.dest_reg) for created in hoist):
+            head.instructions = before + [begin] + hoist + keep + silent + restored
+        else:
+            head.instructions = before + hoist + [begin] + keep + silent + restored
         head.terminator = TerminatorJump(target=join.address)
 
         for successor in list(head.successors):
@@ -938,6 +1192,30 @@ class ArrayDestructuringCfgPass:
         for register, definitions in list(self.cfg.reg_definitions.items()):
             self.cfg.reg_definitions[register] = [d for d in definitions if id(d[2]) not in removed]
 
+        self._read_the_targets(copies, {id(begin), *(id(r) for r in silent)})
+
+    def _read_the_targets(self, copies, own: set[int]) -> None:
+        """Reads that hold the very node of a dropped `Mov e <- v` now read `e`."""
+        for old, register in copies:
+            new = Identifier(name=f"r{register}")
+
+            for block in self.cfg.blocks:
+                for instruction in block.instructions:
+                    if id(instruction) in own:
+                        continue
+
+                    for field in ("value", "statement"):
+                        node = getattr(instruction, field, None)
+
+                        if node is not None:
+                            replaced, changed = repoint_node(node, old, new, structural=False)
+
+                            if changed:
+                                setattr(instruction, field, replaced)
+
+                if block.terminator is not None:
+                    block.terminator = _repoint_terminator(block.terminator, old, new, structural=False)
+
 
 @dataclass(slots=True)
 class _Elem:
@@ -950,6 +1228,8 @@ class _Elem:
     default: object = None  # `[a = 0]`: the default value expression
     props: list | None = None  # "object": (property name, leaf `_Elem`) in the order the reads run
     temp: int | None = None  # "object": the register the element value was fetched into
+    slot: object = None  # "reg" leaf of an object pattern stored straight into an environment slot
+    rest: object = None  # "object": `...rest` of the pattern: (target expression or None, register or None, result)
 
 
 class _Ctx:
@@ -960,13 +1240,18 @@ class _Ctx:
         self.drop: list[BasicBlock] = []
         self.iterators: set[int] = set()
         self.peeled_form: bool | None = None
+        self.late: list = []  # the closing run of `Mov target <- tmp` copies (see `_late_copies`)
         self.hoist: list = []  # environment creations that move in front of the pattern
+        self.scratch: list[int] = []  # registers an object-rest sequence wrote: dead after the pattern
+        self.slot_copies: list[tuple[int, object]] = []  # (register holding the value of a slot, the slot)
         self.fetched: list[
             tuple[int, object]] = []  # fetch registers a slot store read directly, no copy of them is kept
 
 
-def _property_read(instruction, source: int):
-    """`rD = rSource.name` (a plain property load of the element value into a new register), as its name."""
+def _property_read(instruction, source: int, allow_self: bool = False):
+    """`rD = rSource.name` (a plain property load of the element value into a new register), as its name.
+
+    `allow_self`: the last property of a pattern may be read into the source register itself."""
     value = instruction.value
 
     if (
@@ -979,7 +1264,7 @@ def _property_read(instruction, source: int):
             or not isinstance(value.prop, Identifier)
             or not value.prop.name.isidentifier()
             or not isinstance(instruction.dest_reg, int)
-            or instruction.dest_reg == source
+            or (instruction.dest_reg == source and not allow_self)
     ):
         return None
 
@@ -1020,6 +1305,28 @@ def _plain_store(instruction, source: int, alias: int | None = None):
     return left
 
 
+def _plain_store_of_read(instruction, source: int, name: str, leaf_register: int):
+    """`slot = rSource.name` where the property load was inlined into the store: the store of that leaf."""
+    value = instruction.value
+
+    if not isinstance(value, AssignmentExpression) or not isinstance(value.right, MemberExpression):
+        return None
+
+    right = value.right
+
+    if (
+            right.computed or right.optional or right.receiver is not None
+            or not isinstance(right.obj, Identifier) or right.obj.name != f"r{source}"
+            or not isinstance(right.prop, Identifier) or right.prop.name != name
+    ):
+        return None
+
+    probe = copy.copy(instruction)
+    probe.value = dataclasses.replace(value, right=Identifier(name=f"r{leaf_register}"))
+
+    return _plain_store(probe, leaf_register)
+
+
 def _mentions_register(expression, register: int) -> bool:
     return any(isinstance(n, Identifier) and n.name == f"r{register}" for n in expression.walk())
 
@@ -1046,13 +1353,13 @@ def _targets(items):
             yield item
 
 
-def _is_env_slot(expression) -> bool:
+def _is_env_slot(expression, environments: frozenset = frozenset()) -> bool:
     return (
             isinstance(expression, MemberExpression)
             and expression.computed
             and not expression.optional
             and isinstance(expression.obj, Identifier)
-            and expression.obj.name == "__environment__"
+            and (expression.obj.name == "__environment__" or id(expression) in environments)
             and isinstance(expression.prop, NumericLiteral)
     )
 
@@ -1071,7 +1378,11 @@ def _leaves(items):
             yield from _leaves(item.items)
         elif item.kind == "object":
             for _, leaf in item.props:
-                yield leaf
+                if leaf.slot is None:
+                    yield leaf
+
+            if item.rest is not None and item.rest[1] is not None:
+                yield _Elem("reg", item.rest[1], item.rest[2])
         elif item.kind in ("reg", "rest"):
             yield item
 
@@ -1087,10 +1398,16 @@ def _pattern_expression(items) -> ArrayExpression:
         elif item.kind == "target":
             elements.append(item.default)
         elif item.kind == "object":
-            elements.append(ObjectExpression(properties=tuple(
-                ObjectProperty(key=Identifier(name=name), value=Identifier(name=f"r{leaf.reg}"))
+            properties = [
+                ObjectProperty(key=Identifier(name=name), value=leaf.slot or Identifier(name=f"r{leaf.reg}"))
                 for name, leaf in item.props
-            )))
+            ]
+
+            if item.rest is not None:
+                slot, register, _ = item.rest
+                properties.append(SpreadElement(argument=slot or Identifier(name=f"r{register}")))
+
+            elements.append(ObjectExpression(properties=tuple(properties)))
         elif item.kind == "rest":
             elements.append(SpreadElement(argument=Identifier(name=f"r{item.reg}")))
         elif item.default is not None:
@@ -1107,7 +1424,8 @@ _ENV_CREATES = frozenset({"CreateFunctionEnvironment", "CreateTopLevelEnvironmen
 
 _KEY_LOADS = frozenset({"LoadConstUInt8", "LoadConstZero", "LoadConstInt"})
 
-_CLEANUP_HANDLERS = {"Catch", "Mov", "Jmp", "JmpTrue", "JmpTrueLong", "LoadConstUndefined", "IteratorClose", "Throw"}
+_CLEANUP_HANDLERS = {"Catch", "Mov", "Jmp", "JmpLong", "JmpTrue", "JmpTrueLong", "LoadConstUndefined", "IteratorClose",
+                     "Throw"}
 
 
 def _cleanup_vocabulary(block: BasicBlock, iterators: set[int]) -> bool:
