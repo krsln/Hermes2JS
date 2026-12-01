@@ -43,6 +43,38 @@ MAX_INLINED_CONDITION_NODES = 30
 _REGION_EXPRESSION_ATTRIBUTES = ("condition", "initializer", "update", "iterable", "discriminant")
 
 
+_FIELD_NAMES: dict[type, tuple[str, ...] | None] = {}
+_IS_NODE: dict[type, bool] = {}
+
+
+def _field_names(cls: type):
+    """The field names of a dataclass `Node` type (`None` for anything else), looked up once per type.
+
+    `dataclasses.fields` and the `isinstance` checks against the abstract `Node` dominated the profile of the
+    region passes (about a quarter of the decompile time); the answer only depends on the type.
+    """
+    try:
+        return _FIELD_NAMES[cls]
+    except KeyError:
+        names = None
+
+        if dataclasses.is_dataclass(cls) and issubclass(cls, Node):
+            names = tuple(field.name for field in dataclasses.fields(cls))
+
+        _FIELD_NAMES[cls] = names
+        return names
+
+
+def _is_node(value) -> bool:
+    cls = type(value)
+
+    try:
+        return _IS_NODE[cls]
+    except KeyError:
+        result = _IS_NODE[cls] = issubclass(cls, Node)
+        return result
+
+
 def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
     """Generic, type-agnostic deep replace of `old_expr` with `new_expr`.
 
@@ -73,19 +105,21 @@ def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
             and node.structurally_equal(old_expr)):
         return new_expr, True
 
-    if not dataclasses.is_dataclass(node) or not isinstance(node, Node):
+    names = _field_names(type(node))
+
+    if names is None:
         return node, False
 
     updates = {}
 
-    for field in dataclasses.fields(node):
-        value = getattr(node, field.name)
+    for name in names:
+        value = getattr(node, name)
 
-        if isinstance(value, Node):
+        if _is_node(value):
             # The member an assignment WRITES (`this.mode = r1.mode || this.mode || null`) is a target, not a read
             # of the folded value that happens to print the same (96/3440 `Request`): only its operands are read.
             if (
-                    field.name == "left"
+                    name == "left"
                     and isinstance(node, AssignmentExpression)
                     and isinstance(value, MemberExpression)
                     and value is not old_expr
@@ -95,14 +129,14 @@ def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
                 new_value, changed = repoint_node(value, old_expr, new_expr, structural=structural)
 
             if changed:
-                updates[field.name] = new_value
+                updates[name] = new_value
 
         elif isinstance(value, tuple):
             new_items = []
             tuple_changed = False
 
             for item in value:
-                if isinstance(item, Node):
+                if _is_node(item):
                     new_item, changed = repoint_node(item, old_expr, new_expr, structural=structural)
                     tuple_changed = tuple_changed or changed
                     new_items.append(new_item)
@@ -110,7 +144,7 @@ def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
                     new_items.append(item)
 
             if tuple_changed:
-                updates[field.name] = tuple(new_items)
+                updates[name] = tuple(new_items)
 
     if not updates:
         return node, False

@@ -165,6 +165,7 @@ class UnfoldedMergeRepairPass(RegionPass):
     def run(self) -> None:
         self._drop_indexes()
         self._tail_copies = None
+        self._after_the_if_cache = None
         self._sibling_body = None
         self._made: set[int] = set()  # ids of the replacement identifiers this pass created
 
@@ -738,6 +739,24 @@ class UnfoldedMergeRepairPass(RegionPass):
     def _named_after_the_if(self, write, region_blocks) -> bool:
         """Does code after the `if` read `write`'s register BY NAME, before
         anything writes it again?"""
+        # What the arm's blocks end at and which tail copies it cannot reach do not depend on the write: one
+        # `_repair` hands the same `region_blocks` set to every write of an arm, so they are worked out once
+        # (the scan over every instruction of the arm per write was 2.8 s of 9.3 s in `UnfoldedMergeRepairPass`).
+        cached = self._after_the_if_cache
+
+        if cached is None or cached[0] is not region_blocks:
+            cached = self._after_the_if_cache = (region_blocks, *self._arm_end_and_cut_off(region_blocks))
+
+        _, arm_end, cut_off = cached
+        end = write.address if arm_end is None else arm_end
+
+        if self._read_index is None:
+            self._read_index = RegisterReadIndex(self.cfg, self.graph.root)
+
+        return self._read_index.reads(write.dest_reg, end, ignore_blocks=(*region_blocks, *cut_off))
+
+    def _arm_end_and_cut_off(self, region_blocks):
+        """The last instruction address of the arm (`None` when it holds none) and the tail copies it cannot reach."""
         # A `catch` laid out behind the code after the `if` (a `try` inside the arm: 98/2676, 96/9338) is not
         # where the arm ends: its blocks sit at higher addresses than the reader, which would never be "after".
         handlers = set()
@@ -753,7 +772,7 @@ class UnfoldedMergeRepairPass(RegionPass):
 
         end = max(
             (i.address for blk in region_blocks if blk not in handlers for i in blk.instructions),
-            default=write.address,
+            default=None,
         )
 
         # A COPY of a tail (SharedTailDuplicationCfgPass) keeps its original's instruction addresses, so the
@@ -778,10 +797,7 @@ class UnfoldedMergeRepairPass(RegionPass):
 
             cut_off = tuple(b for b in self._tail_copies if b not in reachable)
 
-        if self._read_index is None:
-            self._read_index = RegisterReadIndex(self.cfg, self.graph.root)
-
-        return self._read_index.reads(write.dest_reg, end, ignore_blocks=(*region_blocks, *cut_off))
+        return end, cut_off
 
     def _snapshot_handlers(self, block) -> list:
         """The catch entries a block of a try range can run into (edges the CFG does not carry)."""
