@@ -75,6 +75,17 @@ def _is_node(value) -> bool:
         return result
 
 
+_TRIVIAL: dict[type, bool] = {}
+
+
+def _is_trivial(cls: type) -> bool:
+    try:
+        return _TRIVIAL[cls]
+    except KeyError:
+        result = _TRIVIAL[cls] = issubclass(cls, TRIVIAL_NODE_TYPES)
+        return result
+
+
 def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
     """Generic, type-agnostic deep replace of `old_expr` with `new_expr`.
 
@@ -99,9 +110,13 @@ def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
     if node is old_expr:
         return new_expr, True
 
+    # `isinstance` against these abstract node classes goes through `ABCMeta`; the MRO test is the same answer
+    # for real subclasses and does not.
+    old_cls = type(old_expr)
+
     if (structural
-            and not isinstance(old_expr, TRIVIAL_NODE_TYPES)
-            and isinstance(node, type(old_expr))
+            and not _is_trivial(old_cls)
+            and old_cls in type(node).__mro__
             and node.structurally_equal(old_expr)):
         return new_expr, True
 
