@@ -83,6 +83,9 @@ class DeadUndefinedStorePass(RegionPass):
     def __init__(self, graph, cfg, snapshot: FlowSnapshot | None = None):
         super().__init__(graph, cfg)
         self.snapshot = snapshot
+        # id(node) -> (node, registers it names). IR nodes are immutable, so the answer for a node never changes;
+        # the node is kept so its id cannot be reused. The liveness scan asks about the same values repeatedly.
+        self._registers_cache: dict[int, tuple] = {}
 
     def run(self) -> None:
         if self.snapshot is None:
@@ -407,8 +410,12 @@ class DeadUndefinedStorePass(RegionPass):
 
         return found
 
-    @staticmethod
-    def _registers_read(node) -> set[int]:
+    def _registers_read(self, node) -> frozenset[int]:
+        cached = self._registers_cache.get(id(node))
+
+        if cached is not None and cached[0] is node:
+            return cached[1]
+
         registers: set[int] = set()
 
         def visit(n) -> None:
@@ -432,4 +439,6 @@ class DeadUndefinedStorePass(RegionPass):
                         visit(item)
 
         visit(node)
-        return registers
+        result = frozenset(registers)
+        self._registers_cache[id(node)] = (node, result)
+        return result
