@@ -651,7 +651,7 @@ def test_the_output_parses(tmp_path: Path):
 # ----------------------------------------------------------------------------------------------------
 
 def test_the_height_test_is_one_condition_before_the_await():
-    hasm = (_DATA / "test_before_await_suspend_96_6029.hasm").read_text(encoding="utf-8")
+    hasm = (_DATA / "lossy_first_attempt_96_6029.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 6029, strict=False), verbose=False, raw=False)
 
     assert "goto" not in out

@@ -842,7 +842,7 @@ def test_the_try_body_still_returns_its_value():
 
 
 def test_a_return_in_a_handler_reads_the_literal_written_once():
-    hasm = (_DATA / "return_in_handler_reads_the_single_literal_96_2146.hasm").read_text(encoding="utf-8")
+    hasm = (_DATA / "loop_tests_merged_in_try_96_2146.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
 
     assert "r3" not in out

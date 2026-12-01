@@ -684,7 +684,7 @@ def test_the_multi_block_cleanup_of_a_collapsed_pattern_does_not_print():
 
 
 def test_two_dead_cleanup_catches_that_meet_are_dropped_together():
-    hasm = (_DATA / "two_dead_cleanup_catches_meeting_98_13555.hasm").read_text(encoding="utf-8")
+    hasm = (_DATA / "destructuring_with_two_leading_holes_98_13555.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
 
     assert "[r11, r10] = r5;" in out

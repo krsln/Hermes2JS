@@ -115,7 +115,7 @@ def test_a_loop_break_to_a_function_ending_region_runs_that_region_inside_the_if
     The tests are one `||` condition and the code that follows ends the function, so it sits in the `if`.
     The loop counter register is reused for `getEnvironment(0)` inside it: it must keep its `rN` name.
     """
-    hasm = (_DATA / "loop_two_exits_found_region_96_2026.hasm").read_text(encoding="utf-8")
+    hasm = (_DATA / "loop_body_leave_loop_or_96_2026.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 2026, strict=False), verbose=False, raw=False)
 
     assert "goto" not in out

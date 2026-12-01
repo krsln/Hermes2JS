@@ -694,7 +694,7 @@ def test_the_output_parses_8(tmp_path: Path):
 # ----------------------------------------------------------------------------------------------------
 
 def _render_15() -> str:
-    hasm = (_DATA / "yield_inside_a_for_of_that_closes_its_iterator_96_3625.hasm").read_text(encoding="utf-8")
+    hasm = (_DATA / "for_of_in_a_generator_loop_96_3625.hasm").read_text(encoding="utf-8")
 
     return Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
 

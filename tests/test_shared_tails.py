@@ -1254,7 +1254,7 @@ def test_an_empty_list_is_the_else_of_the_validity_test():
 
 
 def test_a_loop_the_plain_skip_solved_keeps_its_shape():
-    out = _render_12("shared_tail_other_way_96_2264.hasm", 2264)
+    out = _render_12("loop_tests_merged_stale_analysis_96_2264.hasm", 2264)
 
     assert "goto" not in out
 

@@ -1105,7 +1105,7 @@ def test_unknown_masks_stay_visibly_unresolved(mask):
 # ----------------------------------------------------------------------------------------------------
 
 def _code_3() -> str:
-    hasm = (_DATA / "typeof_register_join_96_1139.hasm").read_text(encoding="utf-8")
+    hasm = (_DATA / "shared_return_two_labels_constant_96_1139.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 1139, strict=False), verbose=False, raw=False)
 
     return "\n".join(line for line in out.split("\n") if not line.strip().startswith("//"))

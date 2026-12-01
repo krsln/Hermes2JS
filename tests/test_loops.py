@@ -429,7 +429,7 @@ def test_the_second_test_falls_into_the_init():
 
 
 def test_a_switch_in_a_loop_body_stays_a_switch():
-    out = _render_7("loop_body_case_chain_98_2211.hasm", 2211)
+    out = _render_7("guard_throw_arm_98_2211.hasm", 2211)
 
     assert "goto" not in out
     assert "switch (r30) {" in out

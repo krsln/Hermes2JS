@@ -118,7 +118,7 @@ def test_the_output_parses_3(tmp_path: Path):
 # ----------------------------------------------------------------------------------------------------
 
 def _render_4() -> str:
-    hasm = (_DATA / "null_default_read_after_the_join_96_998.hasm").read_text(encoding="utf-8")
+    hasm = (_DATA / "member_of_a_null_written_on_some_paths_96_998.hasm").read_text(encoding="utf-8")
 
     return Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
 
