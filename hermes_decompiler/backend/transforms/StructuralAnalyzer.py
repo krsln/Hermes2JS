@@ -18,6 +18,7 @@ from hermes_decompiler.backend.transforms.region_passes import (
     LoopCarriedDefinitionPass,
     DeadThisPlaceholderPass,
     DeadMovEliminationPass,
+    FreshValueCopyFoldPass,
     DeadUndefinedStorePass,
     EmptyIfArmRegionPass,
     FlowSnapshot,
@@ -303,6 +304,7 @@ class StructuralAnalyzer:
         # rather than risking a copy some earlier pass still expected
         # to find in place.
         DeadMovEliminationPass(graph, self.cfg).run()
+        FreshValueCopyFoldPass(graph, self.cfg).run()
 
         # Removes the function-entry `rN = undefined;` of a binding whose real
         # value is assigned later (Hermes initialises every local). Needs real

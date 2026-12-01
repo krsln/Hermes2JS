@@ -8,6 +8,7 @@ from .DeadThisPlaceholderPass import DeadThisPlaceholderPass
 from .DeadUndefinedStorePass import DeadUndefinedStorePass, FlowSnapshot
 from .EmptyIfArmRegionPass import EmptyIfArmRegionPass
 from .ForEachRegionPass import ForEachRegionPass
+from .FreshValueCopyFoldPass import FreshValueCopyFoldPass
 from .GuardExitRegionPass import GuardExitRegionPass
 from .GuardIntoConditionRegionPass import GuardIntoConditionRegionPass
 from .GeneratorStateMachineRegionPass import GeneratorStateMachineRegionPass
@@ -37,6 +38,7 @@ __all__ = [
     "EmptyIfArmRegionPass",
     "DeadUndefinedStorePass", "FlowSnapshot",
     "ForEachRegionPass",
+    "FreshValueCopyFoldPass",
     "GuardExitRegionPass",
     "GuardIntoConditionRegionPass",
     "GeneratorStateMachineRegionPass",

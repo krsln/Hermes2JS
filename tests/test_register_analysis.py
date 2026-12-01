@@ -916,3 +916,13 @@ def test_a_this_placeholder_whose_name_was_only_read_before_it_is_dropped():
 
     assert "r26 = CreateThisForNew(r27);" not in out
     assert "r22 = new RegExp(r30);" in out
+
+
+# F-376: `r1 = Array.from(param1.children); r3 = r1;` (96/10585): Hermes builds a call result in a temporary and copies it into the variable's
+# register; with the temporary dead afterwards it is `r3 = Array.from(param1.children);`.
+def test_a_call_result_copied_into_another_register_is_folded():
+    hasm = (Path(__file__).parent / "data" / "cleanupEnteringAnimations_96_10585.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 10585, strict=False), verbose=False, raw=False)
+
+    assert "r3 = Array.from(param1.children);" in out
+    assert "r1 = Array.from(param1.children);" not in out
