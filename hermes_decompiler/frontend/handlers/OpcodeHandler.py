@@ -10,7 +10,7 @@ from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import (
     Expression, Identifier, RawExpression, ObjectExpression,
     ArrayExpression, Literal, CallExpression, MemberExpression, ThisPlaceholder, BinaryExpression, NewExpression,
-    UndefinedLiteral, NullLiteral, StringLiteral, BooleanLiteral,
+    UndefinedLiteral, NullLiteral, StringLiteral, BooleanLiteral, NumericLiteral,
 )
 from .OpcodeTypes import OpcodeContext, ArgsPattern, OperandMode
 
@@ -339,6 +339,18 @@ class OpcodeHandler(ABC):
                     or analysis.history.get(state.definition.name, ())[state.version - 1].handler == "LoadParam"
                     or (analysis.current_entry is not None and analysis.current_entry.opcode.startswith("Jmp"))
                 )
+        ):
+            state.mark_read()
+            state.materialize()
+            analysis.history.get(state.definition.name, ())[state.version - 1].materialize()
+            return Identifier(name=f"r{reg}")
+
+        # `r71 = param4 || 0` (`Mov r71, p; JmpTrue p; LoadConstZero r71`) tested by a jump far from the join (98/3523
+        # `parseURL`: `if (r71) goto ...` printed as `if (0)`): the `0` is what only one path wrote.
+        if (
+                isinstance(value, NumericLiteral) and state.handler in ("LoadConstZero", "LoadConstUInt8")
+                and analysis.is_join_value(state) and state.version > 0
+                and analysis.current_entry is not None and analysis.current_entry.opcode.startswith("Jmp")
         ):
             state.mark_read()
             state.materialize()
