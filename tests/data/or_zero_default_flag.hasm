@@ -1,0 +1,18 @@
+
+=> [Function #1 "orZeroDefault" of 32 bytes]: 3 params, frame size=6, strict=1, exc handler=0, debug info=0  @ offset 0x00000100
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 1, UInt8: 1>
+==> 00000003: <LoadParam>: <Reg8: 5, UInt8: 2>
+==> 00000006: <Mov>: <Reg8: 2, Reg8: 1>
+==> 00000009: <JmpTrue>: <Addr8: 5, Reg8: 1>  # Address: 0000000e
+==> 0000000c: <LoadConstZero>: <Reg8: 2>
+==> 0000000e: <JmpTrue>: <Addr8: 10, Reg8: 5>  # Address: 00000018
+==> 00000011: <JmpTrue>: <Addr8: 5, Reg8: 2>  # Address: 00000016
+==> 00000014: <Ret>: <Reg8: 1>
+==> 00000016: <LoadConstUndefined>: <Reg8: 4>
+==> 00000018: <JmpTrue>: <Addr8: 7, Reg8: 2>  # Address: 0000001f
+==> 0000001b: <LoadConstUndefined>: <Reg8: 4>
+==> 0000001d: <Jmp>: <Addr8: -5>  # Address: 00000018
+==> 0000001f: <Ret>: <Reg8: 5>

@@ -1013,3 +1013,14 @@ def test_a_branch_on_a_nullish_default_tests_the_register():
 
     assert "if (r5) {\n            r20 = param1.submitBehavior;" in out
     assert "if (false) {" not in out
+
+
+# F-379: `r2 = a || 0` (`Mov r2, a; JmpTrue a; LoadConstZero r2`) tested by a later jump printed `if (0)`: the `0` is what
+# only one path wrote (98/3523 `parseURL`, `if (r71)` after `r71 = param4 || 0`).
+def test_a_zero_written_by_one_path_is_not_the_value_of_a_later_jump_test():
+    hasm = (Path(__file__).parent / "data" / "or_zero_default_flag.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 1, strict=False), verbose=False, raw=False)
+
+    assert "r2 = param1 || 0;" in out
+    assert "while (!r2)" in out
+    assert "(!0)" not in out
