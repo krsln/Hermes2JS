@@ -749,3 +749,21 @@ def test_nested_ifs_without_an_else_become_one_condition():
     out = Decompiler.render(Decompiler.build_context(hasm, 5101, strict=False), verbose=False, raw=False)
 
     assert "if (r3 && !r2) {" in out
+
+
+# F-378: an `if` over a literal (`if ("Back") { ... }`, `if ("") { ... }`) is folded: the taken arm stays as plain
+# code, a dead arm goes, provided nothing outside the arm can jump into it.
+def test_an_if_over_a_true_literal_keeps_only_its_body():
+    hasm = (_DATA / "HeaderBackButton_98_6275.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 6275, strict=False), verbose=False, raw=False)
+
+    assert 'if ("Back")' not in out
+    assert 'r20 = { "style": r35, "numberOfLines": 1, "onLayout": onLayout, "children": "Back" };' in out
+
+
+def test_an_if_over_a_false_literal_loses_its_dead_body():
+    hasm = (_DATA / "createURL_96_12449.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 12449, strict=False), verbose=False, raw=False)
+
+    assert 'if ("")' not in out
+    assert 'HermesInternal.concat.call("/--/"' not in out
