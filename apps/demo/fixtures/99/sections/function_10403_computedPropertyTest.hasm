@@ -10,7 +10,7 @@ Bytecode listing:
 ==> 00000011: <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
 ==> 00000016: <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
 ==> 0000001c: <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
-==> 00000021: <NewObjectWithBuffer>: <Reg8: 2, UInt16: 1766, UInt16: 45544>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+==> 00000021: <NewObjectWithBuffer>: <Reg8: 2, UInt16: 1766, UInt16: 45544>  # Object: {'dynamic': 42, 'staticKey': 'value'}
 ==> 00000027: <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
 ==> 0000002c: <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
 ==> 00000032: <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)

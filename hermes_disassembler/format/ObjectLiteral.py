@@ -72,7 +72,7 @@ _SHAPE_TABLE_ENTRY_SIZE = 8  # ShapeTableEntry: uint32_t keyBufferOffset, numPro
 #: matching this package's don't-guess-an-unvalidated-version discipline
 #: (see e.g. FunctionHeaderOverflow.VERSION_TO_LARGE_HEADER_LAYOUT).
 _DIRECT_KEY_BUFFER_VERSIONS = {96}
-_SHAPE_TABLE_VERSIONS = {98}
+_SHAPE_TABLE_VERSIONS = {98, 99}
 
 
 @dataclass(frozen=True, slots=True)

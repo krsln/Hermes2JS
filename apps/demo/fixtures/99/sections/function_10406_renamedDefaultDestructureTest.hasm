@@ -8,7 +8,7 @@ Bytecode listing:
 ==> 00000008: <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
 ==> 0000000d: <LoadConstString>: <Reg8: 3, string_id: 6146>  # String: '__BC:Objects/DestructuringTests/renamedDefaultDestructureTest/start' (String)
 ==> 00000011: <Call2>: <Reg8: 3, Reg8: 4, Reg8: 5, Reg8: 3>
-==> 00000016: <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1770, UInt16: 22414>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+==> 00000016: <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1770, UInt16: 22414>  # Object: {'timeout': 500}
 ==> 0000001c: <GetById>: <Reg8: 6, Reg8: 3, UInt8: 2, string_id: 9709>  # String: 'timeout' (Identifier)
 ==> 00000022: <LoadConstUndefined>: <Reg8: 1>
 ==> 00000024: <JStrictNotEqual>: <Addr8: 10, Reg8: 6, Reg8: 1>  # Address: 0000002e

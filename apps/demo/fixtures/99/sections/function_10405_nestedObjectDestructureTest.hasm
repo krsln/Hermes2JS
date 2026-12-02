@@ -8,9 +8,9 @@ Bytecode listing:
 ==> 00000008: <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
 ==> 0000000d: <LoadConstString>: <Reg8: 3, string_id: 6142>  # String: '__BC:Objects/DestructuringTests/nestedObjectDestructureTest/start' (String)
 ==> 00000011: <Call2>: <Reg8: 3, Reg8: 4, Reg8: 5, Reg8: 3>
-==> 00000016: <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1768, UInt16: 47329>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+==> 00000016: <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1768, UInt16: 47329>  # Object: {'id': 1, 'name': 'Ada'}
 ==> 0000001c: <GetByIdShort>: <Reg8: 6, Reg8: 3, UInt8: 2, string_id: 187>  # String: 'name' (Identifier)
-==> 00000021: <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1769, UInt16: 92>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+==> 00000021: <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1769, UInt16: 92>  # Object: {'page': 1}
 ==> 00000027: <GetById>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 9586>  # String: 'page' (Identifier)
 ==> 0000002d: <LoadConstUndefined>: <Reg8: 1>
 ==> 0000002f: <JStrictNotEqual>: <Addr8: 7, Reg8: 5, Reg8: 1>  # Address: 00000036
