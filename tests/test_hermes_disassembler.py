@@ -599,9 +599,7 @@ def test_pass_through_when_nothing_overflowed():
 
 
 def test_unconfirmed_version_raises_when_resolution_needed():
-    import struct
-
-    from hermes_disassembler.format.BytecodeFileHeader import HEADER_SIZE, MAGIC
+    from hermes_disassembler.format.BytecodeFileHeader import HEADER_SIZE
     from hermes_disassembler.format.FunctionHeader import FunctionHeaderEntry
 
     # a minimal header claiming version 99 with function_count=1 (99's large

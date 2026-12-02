@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 
 from hermes_decompiler.frontend.batch_pipeline.tables import (
-    BatchTables,
     ClassEnvironmentTable,
     CreatorTable,
     EnvironmentOriginTable,
