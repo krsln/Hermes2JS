@@ -3,6 +3,7 @@
 from ._base import RegionPass
 from .BooleanChainRegionPass import BooleanChainRegionPass
 from .ConditionalExpressionRegionPass import ConditionalExpressionRegionPass
+from .ConstantConditionRegionPass import ConstantConditionRegionPass
 from .DeadMovEliminationPass import DeadMovEliminationPass
 from .DeadThisPlaceholderPass import DeadThisPlaceholderPass
 from .DeadUndefinedStorePass import DeadUndefinedStorePass, FlowSnapshot
@@ -33,6 +34,7 @@ __all__ = [
     "RegionPass",
     "BooleanChainRegionPass",
     "ConditionalExpressionRegionPass",
+    "ConstantConditionRegionPass",
     "DeadMovEliminationPass",
     "DeadThisPlaceholderPass",
     "EmptyIfArmRegionPass",
