@@ -10,8 +10,8 @@ function renamedDefaultDestructureTest() {
     // USED → r3 = "__BC:Objects/DestructuringTests/renamedDefaultDestructureTest/start";
     // CODE → addr: 17 | <Call2>: <Reg8: 3, Reg8: 4, Reg8: 5, Reg8: 3>
     console.log("__BC:Objects/DestructuringTests/renamedDefaultDestructureTest/start");
-    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1770, UInt16: 22414>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1770, UInt16: 22414>  # Object: {'timeout': 500}
+    r3 = { "timeout": 500 };
     // CODE → addr: 28 | <GetById>: <Reg8: 6, Reg8: 3, UInt8: 2, string_id: 9709>  # String: 'timeout' (Identifier)
     r6 = r3.timeout;
     // CODE → addr: 34 | <LoadConstUndefined>: <Reg8: 1>

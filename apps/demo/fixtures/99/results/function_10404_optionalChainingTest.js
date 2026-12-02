@@ -10,12 +10,12 @@ function optionalChainingTest() {
     // USED → r5 = "__BC:Objects/PropertyTests/optionalChainingTest/start";
     // CODE → addr: 17 | <Call2>: <Reg8: 5, Reg8: 6, Reg8: 7, Reg8: 5>
     console.log("__BC:Objects/PropertyTests/optionalChainingTest/start");
-    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1767, UInt16: 20>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1767, UInt16: 20>  # Object: {'b': null}
+    r5 = { "b": null };
     // CODE → addr: 28 | <NewObject>: <Reg8: 6>
     r6 = {  };
     // CODE → addr: 30 | <PutOwnBySlotIdx>: <Reg8: 5, Reg8: 6, UInt8: 0>
-    r5.slot_0 = r6;
+    r5.b = r6;
     // CODE → addr: 34 | <LoadConstNull>: <Reg8: 1>
     // USED → r1 = null;
     // CODE → addr: 36 | <Eq>: <Reg8: 3, Reg8: 5, Reg8: 1>

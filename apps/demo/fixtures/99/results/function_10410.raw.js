@@ -18,12 +18,12 @@ function callDestructuringTests() {
     // USED → r5 = "__BC:Objects/DestructuringTests/nestedObjectDestructureTest/start";
     // CODE → addr: 37 | <Call2>: <Reg8: 5, Reg8: 6, Reg8: 7, Reg8: 5>
     console.log("__BC:Objects/DestructuringTests/nestedObjectDestructureTest/start");
-    // CODE → addr: 42 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1768, UInt16: 47329>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    // CODE → addr: 42 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1768, UInt16: 47329>  # Object: {'id': 1, 'name': 'Ada'}
+    r5 = { "id": 1, "name": "Ada" };
     // CODE → addr: 48 | <GetByIdShort>: <Reg8: 8, Reg8: 5, UInt8: 2, string_id: 187>  # String: 'name' (Identifier)
-    // USED → r8 = r5.name;
-    // CODE → addr: 53 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1769, UInt16: 92>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    r8 = r5.name;
+    // CODE → addr: 53 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1769, UInt16: 92>  # Object: {'page': 1}
+    r5 = { "page": 1 };
     // CODE → addr: 59 | <GetById>: <Reg8: 7, Reg8: 5, UInt8: 3, string_id: 9586>  # String: 'page' (Identifier)
     r7 = r5.page;
     // CODE → addr: 65 | <LoadConstUndefined>: <Reg8: 2>
@@ -41,7 +41,7 @@ function callDestructuringTests() {
     // CODE → addr: 85 | <LoadConstUInt8>: <Reg8: 0, UInt8: 200>
     // USED → r0 = 200;
     // CODE → addr: 88 | <Call4>: <Reg8: 5, Reg8: 5, Reg8: 6, Reg8: 0, Reg8: 8, Reg8: 7>
-    console.log(200, r5.name, 1);
+    console.log(200, r8, 1);
     // CODE → addr: 95 | <TryGetById>: <Reg8: 7, Reg8: 4, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
     // USED → r7 = console;
     // CODE → addr:101 | <GetByIdShort>: <Reg8: 6, Reg8: 7, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
@@ -58,8 +58,8 @@ function callDestructuringTests() {
     // USED → r5 = "__BC:Objects/DestructuringTests/renamedDefaultDestructureTest/start";
     // CODE → addr:130 | <Call2>: <Reg8: 5, Reg8: 6, Reg8: 7, Reg8: 5>
     console.log("__BC:Objects/DestructuringTests/renamedDefaultDestructureTest/start");
-    // CODE → addr:135 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1770, UInt16: 22414>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    // CODE → addr:135 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1770, UInt16: 22414>  # Object: {'timeout': 500}
+    r5 = { "timeout": 500 };
     // CODE → addr:141 | <GetById>: <Reg8: 9, Reg8: 5, UInt8: 4, string_id: 9709>  # String: 'timeout' (Identifier)
     r9 = r5.timeout;
     // CODE → addr:147 | <JStrictNotEqual>: <Addr8: 10, Reg8: 9, Reg8: 2>  # Address: 0000009d
@@ -96,8 +96,8 @@ function callDestructuringTests() {
     r5 = r5[0];
     // CODE → addr:214 | <Call1>: <Reg8: 1, Reg8: 5, Reg8: 2>
     r1 = r5();
-    // CODE → addr:218 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1771, UInt16: 47361>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    // CODE → addr:218 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1771, UInt16: 47361>  # Object: {'id': 7}
+    r5 = { "id": 7 };
     // CODE → addr:224 | <GetByIdShort>: <Reg8: 10, Reg8: 5, UInt8: 6, string_id: 34>  # String: 'id' (Identifier)
     r10 = r5.id;
     // CODE → addr:229 | <GetByIdShort>: <Reg8: 9, Reg8: 5, UInt8: 2, string_id: 187>  # String: 'name' (Identifier)

@@ -10,12 +10,12 @@ function nestedObjectDestructureTest() {
     // USED → r3 = "__BC:Objects/DestructuringTests/nestedObjectDestructureTest/start";
     // CODE → addr: 17 | <Call2>: <Reg8: 3, Reg8: 4, Reg8: 5, Reg8: 3>
     console.log("__BC:Objects/DestructuringTests/nestedObjectDestructureTest/start");
-    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1768, UInt16: 47329>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1768, UInt16: 47329>  # Object: {'id': 1, 'name': 'Ada'}
+    r3 = { "id": 1, "name": "Ada" };
     // CODE → addr: 28 | <GetByIdShort>: <Reg8: 6, Reg8: 3, UInt8: 2, string_id: 187>  # String: 'name' (Identifier)
-    // USED → r6 = r3.name;
-    // CODE → addr: 33 | <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1769, UInt16: 92>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    r6 = r3.name;
+    // CODE → addr: 33 | <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1769, UInt16: 92>  # Object: {'page': 1}
+    r3 = { "page": 1 };
     // CODE → addr: 39 | <GetById>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 9586>  # String: 'page' (Identifier)
     r5 = r3.page !== undefined ? r3.page : 1;
     // CODE → addr: 45 | <LoadConstUndefined>: <Reg8: 1>
@@ -28,7 +28,7 @@ function nestedObjectDestructureTest() {
     // CODE → addr: 65 | <LoadConstUInt8>: <Reg8: 0, UInt8: 200>
     // USED → r0 = 200;
     // CODE → addr: 68 | <Call4>: <Reg8: 3, Reg8: 3, Reg8: 4, Reg8: 0, Reg8: 6, Reg8: 5>
-    console.log(200, r3.name, r5);
+    console.log(200, r6, r5);
     // CODE → addr: 75 | <TryGetById>: <Reg8: 4, Reg8: 2, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
     // USED → r4 = console;
     // CODE → addr: 81 | <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)

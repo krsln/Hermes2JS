@@ -10,10 +10,10 @@ function forInTest() {
     // USED → r4 = "__BC:Iterators/IteratorTests/forInTest/start";
     // CODE → addr: 17 | <Call2>: <Reg8: 4, Reg8: 5, Reg8: 6, Reg8: 4>
     console.log("__BC:Iterators/IteratorTests/forInTest/start");
-    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 7, UInt16: 1763, UInt16: 19779>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 7, UInt16: 1763, UInt16: 19779>  # Object: {'a': 1, 'b': 2, 'c': 3}
+    r7 = { "a": 1, "b": 2, "c": 3 };
     // CODE → addr: 28 | <Mov>: <Reg8: 5, Reg8: 7>
-    r5 = r7_undefined;
+    r5 = r7;
     // LOOP → START (for_in)
     for (const r4 in r5) {
         // ──────────────── Block 2 ──────────────── 
@@ -24,7 +24,7 @@ function forInTest() {
         // CODE → addr: 57 | <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
         // USED → r9 = console.log;
         // CODE → addr: 62 | <GetByVal>: <Reg8: 8, Reg8: 7, Reg8: 11>
-        r8 = r7_undefined[r11];
+        r8 = r7[r11];
         // CODE → addr: 66 | <Call3>: <Reg8: 8, Reg8: 9, Reg8: 10, Reg8: 11, Reg8: 8>
         console.log(r11, r8);
     }

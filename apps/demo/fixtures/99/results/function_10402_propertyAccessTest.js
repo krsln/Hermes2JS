@@ -10,34 +10,34 @@ function propertyAccessTest() {
     // USED → r0 = "__BC:Objects/PropertyTests/propertyAccessTest/start";
     // CODE → addr: 17 | <Call2>: <Reg8: 0, Reg8: 2, Reg8: 3, Reg8: 0>
     console.log("__BC:Objects/PropertyTests/propertyAccessTest/start");
-    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 4, UInt16: 64, UInt16: 42337>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 4, UInt16: 64, UInt16: 42337>  # Object: {'x': 1, 'y': 2}
+    r4 = { "x": 1, "y": 2 };
     // CODE → addr: 28 | <LoadConstUInt8>: <Reg8: 0, UInt8: 3>
     // USED → r0 = 3;
     // CODE → addr: 31 | <PutByIdStrict>: <Reg8: 4, Reg8: 0, UInt8: 0, string_id: 7960>  # String: 'z' (Identifier)
-    r4_undefined.z = 3;
+    r4.z = 3;
     // CODE → addr: 37 | <TryGetById>: <Reg8: 6, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
     // USED → r6 = console;
     // CODE → addr: 43 | <GetByIdShort>: <Reg8: 5, Reg8: 6, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
     // USED → r5 = console.log;
     // CODE → addr: 48 | <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 2, string_id: 8>  # String: 'x' (Identifier)
-    // USED → r3 = r4_undefined.x;
+    // USED → r3 = r4.x;
     // CODE → addr: 53 | <GetByIdShort>: <Reg8: 2, Reg8: 4, UInt8: 3, string_id: 2>  # String: 'y' (Identifier)
-    // USED → r2 = r4_undefined.y;
+    // USED → r2 = r4.y;
     // CODE → addr: 58 | <GetById>: <Reg8: 0, Reg8: 4, UInt8: 4, string_id: 7960>  # String: 'z' (Identifier)
-    // USED → r0 = r4_undefined.z;
+    // USED → r0 = r4.z;
     // CODE → addr: 64 | <Call4>: <Reg8: 0, Reg8: 5, Reg8: 6, Reg8: 3, Reg8: 2, Reg8: 0>
-    console.log(r4_undefined.x, r4_undefined.y, r4_undefined.z);
+    console.log(r4.x, r4.y, r4.z);
     // CODE → addr: 71 | <LoadConstString>: <Reg8: 0, string_id: 8>  # String: 'x' (Identifier)
     // USED → r0 = "x";
     // CODE → addr: 75 | <DelByVal>: <Reg8: 2, Reg8: 4, Reg8: 0, UInt8: 1>
-    r2 = delete r4_undefined["x"];
+    r2 = delete r4["x"];
     // CODE → addr: 80 | <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
     // USED → r3 = console;
     // CODE → addr: 86 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
     // USED → r2 = console.log;
     // CODE → addr: 91 | <IsIn>: <Reg8: 0, Reg8: 0, Reg8: 4>
-    r0 = "x" in r4_undefined;
+    r0 = "x" in r4;
     // CODE → addr: 95 | <Call2>: <Reg8: 0, Reg8: 2, Reg8: 3, Reg8: 0>
     console.log(r0);
     // CODE → addr:100 | <TryGetById>: <Reg8: 2, Reg8: 1, UInt8: 5, string_id: 29>  # String: 'Object' (Identifier)
@@ -45,7 +45,7 @@ function propertyAccessTest() {
     // CODE → addr:106 | <GetByIdShort>: <Reg8: 0, Reg8: 2, UInt8: 6, string_id: 172>  # String: 'keys' (Identifier)
     // USED → r0 = Object.keys;
     // CODE → addr:116 | <Mov>: <Reg8: 2, Reg8: 0>
-    r2 = Object.keys(r4_undefined);
+    r2 = Object.keys(r4);
     // CODE → addr:122 | <LoadConstUndefined>: <Reg8: 0>
     // USED → r0 = undefined;
     // LOOP → START (for_of)
@@ -56,7 +56,7 @@ function propertyAccessTest() {
         // CODE → addr:144 | <GetByIdShort>: <Reg8: 6, Reg8: 7, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
         // USED → r6 = console.log;
         // CODE → addr:149 | <GetByVal>: <Reg8: 5, Reg8: 4, Reg8: 8>
-        r5 = r4_undefined[r8];
+        r5 = r4[r8];
         // CODE → addr:153 | <Call3>: <Reg8: 5, Reg8: 6, Reg8: 7, Reg8: 8, Reg8: 5>
         console.log(r8, r5);
     }

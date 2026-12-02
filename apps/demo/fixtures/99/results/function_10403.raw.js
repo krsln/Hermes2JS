@@ -14,8 +14,8 @@ function computedPropertyTest() {
     // USED → r4 = console;
     // CODE → addr: 28 | <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
     // USED → r3 = console.log;
-    // CODE → addr: 33 | <NewObjectWithBuffer>: <Reg8: 2, UInt16: 1766, UInt16: 45544>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    // CODE → addr: 33 | <NewObjectWithBuffer>: <Reg8: 2, UInt16: 1766, UInt16: 45544>  # Object: {'dynamic': 42, 'staticKey': 'value'}
+    r2 = { "dynamic": 42, "staticKey": "value" };
     // CODE → addr: 39 | <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
     console.log(r2);
     // CODE → addr: 44 | <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
