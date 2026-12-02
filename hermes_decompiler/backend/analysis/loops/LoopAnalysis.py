@@ -6,7 +6,7 @@ from hermes_decompiler.backend.analysis.cfg.BasicBlock import BasicBlock
 from hermes_decompiler.backend.analysis.loops.NaturalLoop import NaturalLoop
 
 if TYPE_CHECKING:
-    from hermes_decompiler.backend.analysis.cfg import CFG
+    from hermes_decompiler.backend.analysis.cfg.CFG import CFG
 
 
 class LoopAnalysis:

@@ -1,11 +1,11 @@
 from dataclasses import dataclass
 
-from hermes_decompiler.frontend.batch_pipeline.tables import (
-    ClassEnvironmentTable,
-    CreatorTable,
-    EnvironmentOriginTable,
-    PrivateNameTable,
-)
+# From the modules, not the package: the package name `CreatorTable` (and the others) is the submodule until the
+# package's own `__init__` has run, which is also what a type checker sees ("Module ... is not valid as a type").
+from hermes_decompiler.frontend.batch_pipeline.tables.ClassEnvironmentTable import ClassEnvironmentTable
+from hermes_decompiler.frontend.batch_pipeline.tables.CreatorTable import CreatorTable
+from hermes_decompiler.frontend.batch_pipeline.tables.EnvironmentOriginTable import EnvironmentOriginTable
+from hermes_decompiler.frontend.batch_pipeline.tables.PrivateNameTable import PrivateNameTable
 
 
 @dataclass(frozen=True)
