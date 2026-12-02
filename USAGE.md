@@ -24,12 +24,13 @@ file apps/testy/99/index.android.bundle
 #python vendor/hermes-dec/src/hermes_dec/decompilation/hbc_decompiler.py apps/testy/96/index.android.bundle apps/testy/96/output/output.js
 python vendor/hermes-dec/src/hermes_dec/disassembly/hbc_disassembler.py apps/testy/96/index.android.bundle apps/testy/96/output/output.hasm
 python vendor/hermes-dec/src/hermes_dec/disassembly/hbc_disassembler.py apps/testy/98/index.android.bundle apps/testy/98/output/output.hasm
-python vendor/hermes-dec/src/hermes_dec/disassembly/hbc_disassembler.py apps/testy/98/index.android.bundle apps/testy/99/output/output.hasm
+python vendor/hermes-dec/src/hermes_dec/disassembly/hbc_disassembler.py apps/testy/99/index.android.bundle apps/testy/99/output/output.hasm
 
 # hermes-disassembler
 # 96 & 98
 python scripts/run-hermes-disassembler.py apps/testy/96/index.android.bundle apps/testy/96/output/disassembler-output.hasm
 python scripts/run-hermes-disassembler.py apps/testy/98/index.android.bundle apps/testy/98/output/disassembler-output.hasm
+python scripts/run-hermes-disassembler.py apps/testy/99/index.android.bundle apps/testy/99/output/disassembler-output.hasm
 ```
 
 ## Step—2 Split
