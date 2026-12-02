@@ -31,5 +31,9 @@ echo "sdk.dir=/Users/mehmet/Library/Android/sdk" > local.properties
 
 # /android/app/build/generated/assets/react/release/index.android.bundle
 # android/app/build/outputs/apk/release/app-release.apk
+
+file app/build/generated/assets/react/release/index.android.bundle
+file index.android.bundle
+
 ```
   

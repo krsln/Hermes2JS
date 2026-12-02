@@ -15,6 +15,8 @@ file apps/testy/96/index.android.bundle
 # index.android.bundle: Hermes JavaScript bytecode, version 96
 file apps/testy/98/index.android.bundle
 # index.android.bundle: Hermes JavaScript bytecode, version 98
+file apps/testy/99/index.android.bundle
+# index.android.bundle: Hermes JavaScript bytecode, version 99
  
 # hermes-dec
 # 96 & 98
@@ -22,6 +24,7 @@ file apps/testy/98/index.android.bundle
 #python vendor/hermes-dec/src/hermes_dec/decompilation/hbc_decompiler.py apps/testy/96/index.android.bundle apps/testy/96/output/output.js
 python vendor/hermes-dec/src/hermes_dec/disassembly/hbc_disassembler.py apps/testy/96/index.android.bundle apps/testy/96/output/output.hasm
 python vendor/hermes-dec/src/hermes_dec/disassembly/hbc_disassembler.py apps/testy/98/index.android.bundle apps/testy/98/output/output.hasm
+python vendor/hermes-dec/src/hermes_dec/disassembly/hbc_disassembler.py apps/testy/98/index.android.bundle apps/testy/99/output/output.hasm
 
 # hermes-disassembler
 # 96 & 98

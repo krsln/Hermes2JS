@@ -27,11 +27,18 @@ prepare-98: VERSION=98
 prepare-98: FUNCTION_RANGES=9446..9542 12469..12489 13737..13746
 prepare-98: prepare
 
+prepare-99: VERSION=99
+#prepare-99: FUNCTION_RANGES=9446..9542 12469..12489 13737..13746 ## todo
+prepare-99: prepare
+
 decompile-96: VERSION=96
 decompile-96: decompile
 
 decompile-98: VERSION=98
 decompile-98: decompile
+
+decompile-99: VERSION=99
+decompile-99: decompile
 
 prepare:
 	## Step 1 — Disassemble
