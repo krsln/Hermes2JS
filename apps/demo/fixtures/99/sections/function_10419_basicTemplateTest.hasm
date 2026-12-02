@@ -1,0 +1,33 @@
+
+=> [Function #10419 "basicTemplateTest" of 115 bytes]: 3 params, frame size=20, strict=1, exc handler=0, debug info=0  @ offset 0x0022b9b0
+
+Bytecode listing:
+
+==> 00000000: <GetGlobalObject>: <Reg8: 1>
+==> 00000002: <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+==> 00000008: <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+==> 0000000d: <LoadConstString>: <Reg8: 2, string_id: 716>  # String: '__BC:Strings/TemplateLiteralTests/basicTemplateTest/start' (String)
+==> 00000011: <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
+==> 00000016: <TryGetById>: <Reg8: 2, Reg8: 1, UInt8: 2, string_id: 17>  # String: 'HermesInternal' (Identifier)
+==> 0000001c: <GetByIdShort>: <Reg8: 7, Reg8: 2, UInt8: 3, string_id: 107>  # String: 'concat' (Identifier)
+==> 00000021: <LoadConstString>: <Reg8: 8, string_id: 1531>  # String: ' years old.' (String)
+==> 00000025: <LoadConstString>: <Reg8: 10, string_id: 1194>  # String: '! You are ' (String)
+==> 00000029: <LoadConstString>: <Reg8: 12, string_id: 3103>  # String: 'Hello, ' (String)
+==> 0000002d: <LoadParam>: <Reg8: 9, UInt8: 2>
+==> 00000030: <LoadParam>: <Reg8: 11, UInt8: 1>
+==> 00000033: <Call>: <Reg8: 4, Reg8: 7, UInt8: 5>
+==> 00000037: <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+==> 0000003d: <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+==> 00000042: <Call2>: <Reg8: 2, Reg8: 2, Reg8: 3, Reg8: 4>
+==> 00000047: <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+==> 0000004d: <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+==> 00000052: <LoadConstString>: <Reg8: 2, string_id: 5887>  # String: 'line one\nline two' (String)
+==> 00000056: <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
+==> 0000005b: <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+==> 00000061: <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+==> 00000066: <LoadConstString>: <Reg8: 1, string_id: 6175>  # String: '__BC:Strings/TemplateLiteralTests/basicTemplateTest/end' (String)
+==> 0000006a: <Call2>: <Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 1>
+==> 0000006f: <LoadConstUndefined>: <Reg8: 0>
+==> 00000071: <Ret>: <Reg8: 0>
+
+
