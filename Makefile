@@ -1,15 +1,20 @@
-.PHONY: prepare-96 prepare-98 decompile-96 decompile-98 test lint
+.PHONY: prepare-96 prepare-98 decompile-96 decompile-98 test lint types
 
 # The test suite (about a minute).
 test:
 	python -m pytest -q
 
-# No linter is a dependency: every module must at least compile, and ruff or pyflakes runs when installed.
+# No linter is a runtime dependency: every module must at least compile, and ruff (pip install -e .[dev]) checks the
+# pyflakes rules configured in pyproject.toml; pyflakes alone is the fallback.
 lint:
-	python -m compileall -q hermes_decompiler scripts tests
-	@if python -m ruff --version >/dev/null 2>&1; then python -m ruff check hermes_decompiler scripts; \
-	elif python -m pyflakes --version >/dev/null 2>&1; then python -m pyflakes hermes_decompiler scripts; \
+	python -m compileall -q hermes_decompiler hermes_disassembler scripts tests
+	@if python -m ruff --version >/dev/null 2>&1; then python -m ruff check hermes_decompiler hermes_disassembler scripts tests; \
+	elif python -m pyflakes --version >/dev/null 2>&1; then python -m pyflakes hermes_decompiler hermes_disassembler scripts; \
 	else echo "ruff/pyflakes not installed: compile check only"; fi
+
+# Type check: exits non-zero until the errors of docs/FINDINGS.md F-381 are fixed (379 on 2026-12-02).
+types:
+	python -m mypy
 
 # hermes-disassembler | hermes-dec
 DISASSEMBLER ?= hermes-disassembler

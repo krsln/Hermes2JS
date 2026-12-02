@@ -29,6 +29,8 @@ dependencies = []
 [project.optional-dependencies]
 dev = [
     "pytest",
+    "ruff",
+    "mypy",
 ]
 
 [tool.setuptools.packages.find]
@@ -46,3 +48,24 @@ hermes_disassembler = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+# Lint: pyflakes rules (unused names, undefined names, redefinitions). The star imports of the IR and handler packages
+# (F403/F405) are known and listed in docs/FINDINGS.md (F-385); `tests/test_hermes_disassembler.py` keeps one parse for its
+# side effect.
+[tool.ruff]
+target-version = "py310"
+extend-exclude = ["vendor", "apps", "projects"]
+
+[tool.ruff.lint]
+select = ["F"]
+ignore = ["F403", "F405"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/test_hermes_disassembler.py" = ["F841"]
+
+# Types are not enforced yet: `mypy hermes_decompiler hermes_disassembler` reports 379 errors (docs/FINDINGS.md, F-381). The
+# configuration only fixes the scope so that the count can be tracked and brought down.
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+files = ["hermes_decompiler", "hermes_disassembler"]
