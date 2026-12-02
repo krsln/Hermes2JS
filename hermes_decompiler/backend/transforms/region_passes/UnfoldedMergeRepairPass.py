@@ -266,7 +266,7 @@ class UnfoldedMergeRepairPass(RegionPass):
 
                 # The write's own register went out and came back (`Mov r4, r3` ... `Mov r3, r4`).
                 round_trip = any(
-                    int(self._MOV_SOURCE_RE.match(i.entry.args).group(1)) == write.dest_reg for i in feeders
+                    self._mov_source_register(i) == write.dest_reg for i in feeders
                 )
 
                 round_trip = round_trip and if_region.else_body is not None and all(
@@ -371,8 +371,8 @@ class UnfoldedMergeRepairPass(RegionPass):
         sources = readers + chained
 
         for copy in chained:
-            source = self._MOV_SOURCE_RE.match(copy.entry.args)
-            feeders = [i for i in sources if i is not copy and i.dest_reg == int(source.group(1)) and i.address < copy.address]
+            source_register = self._mov_source_register(copy)
+            feeders = [i for i in sources if i is not copy and i.dest_reg == source_register and i.address < copy.address]
 
             if not feeders:
                 continue
@@ -584,8 +584,7 @@ class UnfoldedMergeRepairPass(RegionPass):
 
         # A copy of a reader's register reads that register, not the arm's value.
         for instruction in chained:
-            source = self._MOV_SOURCE_RE.match(instruction.entry.args)
-            instruction.value = Identifier(name=f"r{int(source.group(1))}")
+            instruction.value = Identifier(name=f"r{self._mov_source_register(instruction)}")
 
         self._drop_indexes()
         write.definition_used = False
@@ -754,6 +753,16 @@ class UnfoldedMergeRepairPass(RegionPass):
             self._read_index = RegisterReadIndex(self.cfg, self.graph.root)
 
         return self._read_index.reads(write.dest_reg, end, ignore_blocks=(*region_blocks, *cut_off))
+
+    @classmethod
+    def _mov_source_register(cls, instruction) -> int:
+        """The register a `Mov` reads; callers only pass instructions that were selected as `Mov`s."""
+        match = cls._MOV_SOURCE_RE.match(instruction.entry.args)
+
+        if match is None:
+            raise ValueError(f"not a `Mov` with a register source: {instruction.entry.args!r}")
+
+        return int(match.group(1))
 
     def _arm_end_and_cut_off(self, region_blocks):
         """The last instruction address of the arm (`None` when it holds none) and the tail copies it cannot reach."""

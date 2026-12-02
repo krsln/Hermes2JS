@@ -61,10 +61,15 @@ class ShortCircuitConditionCfgPass:
 
     def __init__(self, cfg: CFG):
         self.cfg = cfg
+
+        if cfg.loop_analysis is None:
+            raise ValueError("ShortCircuitConditionCfgPass needs the CFG's loop analysis")
+
+        self._loops = cfg.loop_analysis.loops
         self._loop_blocks = self._collect_loop_blocks(cfg)
-        self._loop_headers = frozenset(loop.header for loop in cfg.loop_analysis.loops.values())
+        self._loop_headers = frozenset(loop.header for loop in self._loops.values())
         self._loop_members = frozenset(
-            b for loop in cfg.loop_analysis.loops.values() for b in loop.members
+            b for loop in self._loops.values() for b in loop.members
         )
 
     @staticmethod
@@ -118,7 +123,7 @@ class ShortCircuitConditionCfgPass:
             return False
 
         loops = [
-            loop for loop in self.cfg.loop_analysis.loops.values()
+            loop for loop in self._loops.values()
             if loop.header is block or block in loop.members
         ]
 
@@ -145,7 +150,7 @@ class ShortCircuitConditionCfgPass:
         if target is None:
             return False
 
-        for loop in self.cfg.loop_analysis.loops.values():
+        for loop in self._loops.values():
             inside = loop.header is block or block in loop.members or loop.header is successor or successor in loop.members
 
             if inside and (target is loop.header or target in loop.members):

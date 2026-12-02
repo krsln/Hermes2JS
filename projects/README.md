@@ -13,9 +13,12 @@ https://docs.expo.dev/tutorial/create-your-first-app/
 
 ## Expo SDK (stable)
 
+https://docs.expo.dev/versions/latest/
+
 | React Native | Expo SDK | Komut                                                            |
 |--------------|----------|------------------------------------------------------------------|
-| 0.87         | ~        | preview                                                          |
+| 0.8x         | ~        | preview                                                          |
+| 0.88         | 58       | `npx create-expo-app@latest MyTestApp --template default@sdk-58` |
 | 0.86         | 57       | `npx create-expo-app@latest MyTestApp --template default@sdk-57` |
 | 0.85         | 56       | `npx create-expo-app@latest MyTestApp --template default@sdk-56` |
 | 0.83         | 55       | `npx create-expo-app@latest MyTestApp --template default@sdk-55` |
@@ -23,6 +26,9 @@ https://docs.expo.dev/tutorial/create-your-first-app/
 ## Create
 
 ```shell
+# Version 99
+npx create-expo-app@latest hermes-test-sdk-58 --template default@sdk-58
+
 # Version 98
 npx create-expo-app@latest hermes-test-sdk-57 --template default@sdk-57
 
