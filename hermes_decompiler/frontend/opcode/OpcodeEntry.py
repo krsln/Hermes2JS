@@ -147,7 +147,9 @@ def _normalize_js_literals(text: str) -> str:
             out.append(text[i:j + 1])
             i = j + 1
         elif ch.isalpha() or ch in "_$":
-            word = _BARE_WORD_RE.match(text, i).group(0)
+            match = _BARE_WORD_RE.match(text, i)
+            assert match is not None  # `ch` is a letter, `_` or `$`: the word pattern starts with exactly that
+            word = match.group(0)
             out.append(_JS_KEYWORDS.get(word, word))
             i += len(word)
         else:
