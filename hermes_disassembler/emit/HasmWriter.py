@@ -128,6 +128,12 @@ __all__ = ["format_instruction", "format_function", "format_bundle", "SECTION_SE
 _LABEL_SWAPPING_SEMANTICS = frozenset({"string_id", "function_id", "bigint_id"})
 
 
+def _operand_id(value: int | float) -> int:
+    """An operand that a `semantics` tag names as an index or count (`string_id`, `function_id`, ...) is an integer by
+    construction; `Operand` values are typed `int | float` only because a `Double` operand shares the list."""
+    return int(value)
+
+
 def _format_operand(operand_type: str, value: int | float, semantic: str | None) -> str:
     label = semantic if semantic in _LABEL_SWAPPING_SEMANTICS else operand_type
     return f"{label}: {value}"
@@ -197,15 +203,15 @@ def format_instruction(
     for i, value in enumerate(instruction.operands):
         tag = semantics.get(i)
         if tag == "string_id":
-            string_value = table.resolve(value)
-            kind = "Identifier" if table.is_identifier(value) else "String"
+            string_value = table.resolve(_operand_id(value))
+            kind = "Identifier" if table.is_identifier(_operand_id(value)) else "String"
             comment_parts.append(f"String: {string_value!r} ({kind})")
         elif tag == "function_id" and all_functions is not None:
-            comment_parts.append(_format_function_reference(all_functions[value], table))
+            comment_parts.append(_format_function_reference(all_functions[_operand_id(value)], table))
         elif tag == "builtin_id":
-            comment_parts.append(f"Built-in function: [#{value} {resolve_builtin(version, value)}]")
+            comment_parts.append(f"Built-in function: [#{value} {resolve_builtin(version, _operand_id(value))}]")
         elif tag == "bigint_id" and bc_header is not None:
-            comment_parts.append(f"BigInt: {resolve_bigint(data, table, bc_header, value)}")
+            comment_parts.append(f"BigInt: {resolve_bigint(data, table, bc_header, _operand_id(value))}")
         elif operand_types[i] in _JUMP_OPERAND_TYPES:
             # Not just DEFINE_JUMP_N's operand-0 case - SwitchImm's/
             # UIntSwitchImm's/StringSwitchImm's default-case Addr32
@@ -249,11 +255,11 @@ def format_instruction(
         # `# String switch table: [["to top", "0000007a"], ...]` - JSON, so a case string may hold any
         # character; the target is function-relative like the other jump comments. Real hermes-dec prints
         # nothing here, which left the decompiler a switch without cases (F-219).
-        entries = [
+        switch_entries = [
             [table.resolve(string_id), f"{target - function_offset:08x}"]
             for string_id, target in resolve_string_switch_entries(data, instruction)
         ]
-        comment_parts.append(f"String switch table: {json.dumps(entries)}")
+        comment_parts.append(f"String switch table: {json.dumps(switch_entries)}")
 
     rel_offset = instruction.offset - function_offset
     line = f"==> {rel_offset:08x}: <{instruction.name}>: <{', '.join(operand_strs)}>"
@@ -270,10 +276,10 @@ def _format_object_buffer_comment(data: bytes, table: StringTable, version: int,
     """
     try:
         if version in (98, 99):
-            shape_idx, val_idx = instruction.operands[1], instruction.operands[2]
+            shape_idx, val_idx = _operand_id(instruction.operands[1]), _operand_id(instruction.operands[2])
             literal = resolve_object_literal(data, table, version, shape_idx, val_idx)
         elif version == 96:
-            count, key_idx, val_idx = instruction.operands[2], instruction.operands[3], instruction.operands[4]
+            count, key_idx, val_idx = (_operand_id(instruction.operands[i]) for i in (2, 3, 4))
             literal = resolve_object_literal(data, table, version, count, key_idx, val_idx)
         else:
             raise HermesBytecodeError(f"no object literal layout known for bytecode {version}")
@@ -313,8 +319,8 @@ def _format_array_buffer_comment(data: bytes, table: StringTable, version: int, 
     array doesn't abort formatting the rest of the bundle.
     """
     count_index, buf_idx_index = _ARRAY_BUFFER_OPCODES[instruction.name]
-    count = instruction.operands[count_index]
-    buf_idx = instruction.operands[buf_idx_index]
+    count = _operand_id(instruction.operands[count_index])
+    buf_idx = _operand_id(instruction.operands[buf_idx_index])
     try:
         values = decode_literal_buffer(data, table.literal_value_buffer_offset + buf_idx, count, version, table)
     except (HermesBytecodeError, ValueError, IndexError) as exc:
@@ -442,6 +448,9 @@ def _format_debug_offsets_line(data: bytes, header: FunctionHeaderEntry, version
         offsets = resolve_debug_offsets(data, header, version)
     except HermesBytecodeError as exc:
         return f"  [Debug offsets: <unresolved: {exc}>]"
+
+    if offsets is None:
+        return "  [Debug offsets: <none>]"
 
     return f"  [Debug offsets: source_locs=0x{offsets.source_locations:x}, scope_desc_data=0x{offsets.scope_desc_data:x}]"
 
