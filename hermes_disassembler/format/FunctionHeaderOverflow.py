@@ -143,7 +143,11 @@ __all__ = [
 # Small-header limits each version's large-header path exists to work
 # around - the field width in SmallFuncHeader that most commonly
 # overflows in practice. Exposed for tests/diagnostics, not load-bearing.
-_SMALL_BYTECODE_SIZE_LIMIT = {96: (1 << 15) - 1, 98: (1 << 14) - 1, 99: (1 << 14) - 1}
+_SMALL_BYTECODE_SIZE_LIMIT = {
+    96: (1 << 15) - 1,
+    98: (1 << 14) - 1,
+    99: (1 << 14) - 1
+}
 
 #: Size in bytes of the "large" FunctionHeader struct, per version - the
 #: two layouts are NOT the same size (31 vs 37 bytes; see module
@@ -152,7 +156,11 @@ _SMALL_BYTECODE_SIZE_LIMIT = {96: (1 << 15) - 1, 98: (1 << 14) - 1, 99: (1 << 14
 #: handler table (and DebugOffsets.py, which reads the debug offsets
 #: struct) immediately after this struct for an overflowed function. 99
 #: is intentionally absent - see module docstring.
-VERSION_TO_LARGE_HEADER_SIZE: dict[int, int] = {96: 31, 98: 37, 99: 36}
+VERSION_TO_LARGE_HEADER_SIZE: dict[int, int] = {
+    96: 31,
+    98: 37,
+    99: 36
+}
 
 
 def _large_offset_v96(small: bytes) -> int:
