@@ -132,8 +132,8 @@ python scripts/decompile_sections.py -i ./apps/testy/98/output/sections/ -o ./ap
 ## 99
 python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/ --log-level WARNING
-# ERROR  | ~
-# WARNING  | 
+# WARNING  | 78 - then :: Failed to convert /Users/mehmet/Documents/GitHub/Hermes2JS/apps/testy/99/output/sections/function_14839__anon_2__openAuthSessionPolyfillAsync.hasm
 ```
  
 
+ 
