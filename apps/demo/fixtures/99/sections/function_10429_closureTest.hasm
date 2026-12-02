@@ -11,7 +11,7 @@ Bytecode listing:
 ==> 00000016: <CreateFunctionEnvironment>: <Reg8: 3, UInt8: 1>
 ==> 00000019: <LoadConstZero>: <Reg8: 0>
 ==> 0000001b: <StoreNPToEnvironment>: <Reg8: 3, UInt8: 0, Reg8: 0>
-==> 0000001f: <NewObjectWithBuffer>: <Reg8: 6, UInt16: 1772, UInt16: 18009>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+==> 0000001f: <NewObjectWithBuffer>: <Reg8: 6, UInt16: 1772, UInt16: 18009>  # Object: {'increment': null, 'decrement': null, 'value': null}
 ==> 00000025: <CreateClosure>: <Reg8: 4, Reg8: 3, function_id: 14850>  # Function: [#14850 increment of 20 bytes]: 1 params @ offset 0x00296da3
 ==> 0000002a: <PutOwnBySlotIdx>: <Reg8: 6, Reg8: 4, UInt8: 0>
 ==> 0000002e: <CreateClosure>: <Reg8: 4, Reg8: 3, function_id: 14851>  # Function: [#14851 decrement of 20 bytes]: 1 params @ offset 0x00296db7
