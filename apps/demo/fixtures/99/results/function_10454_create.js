@@ -1,0 +1,58 @@
+function create(param1) {
+    // ──────────────── Block 0 ──────────────── 
+    // CODE → addr:  0 | <GetParentEnvironment>: <Reg8: 0, UInt8: 0>
+    r0 = getParentEnvironment(0);
+    // CODE → addr:  3 | <GetGlobalObject>: <Reg8: 1>
+    // USED → r1 = globalThis;
+    // CODE → addr:  5 | <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+    // USED → r4 = console;
+    // CODE → addr: 11 | <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+    // USED → r3 = console.log;
+    // CODE → addr: 16 | <LoadConstString>: <Reg8: 2, string_id: 583>  # String: '__BC:Classes/ClassTests/Dog/static-create' (String)
+    // USED → r2 = "__BC:Classes/ClassTests/Dog/static-create";
+    // CODE → addr: 20 | <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
+    console.log("__BC:Classes/ClassTests/Dog/static-create");
+    // CODE → addr: 25 | <LoadFromEnvironment>: <Reg8: 5, Reg8: 0, UInt8: 2>
+    r5 = r0[2];
+    if (typeof r0[2] !== "function") {
+        // ──────────────── Block 1 ──────────────── 
+        // CODE → addr: 41 | <LoadConstString>: <Reg8: 7, string_id: 5537>  # String: 'Trying to call a non-function' (String)
+        // USED → r7 = "Trying to call a non-function";
+        // CODE → addr: 45 | <CallBuiltin>: <Reg8: 2, UInt8: 44, UInt8: 2>  # Built-in function: [#44 throwTypeError]
+        r2 = throwTypeError("Trying to call a non-function");
+    }
+    // ──────────────── Block 2 ──────────────── 
+    // CODE → addr: 49 | <LoadParam>: <Reg8: 7, UInt8: 1>
+    // USED → r7 = param1;
+    // CODE → addr: 52 | <LoadFromEnvironment>: <Reg8: 0, Reg8: 0, UInt8: 4>
+    r0 = r0[4];
+    // CODE → addr: 56 | <LoadParentNoTraps>: <Reg8: 3, Reg8: 0>
+    r3 = __getPrototypeOfNoTraps__(r0);
+    // CODE → addr: 59 | <CreateThisForSuper>: <Reg8: 2, Reg8: 3, Reg8: 5, UInt8: 2>
+    // USED → r2 = CreateThisForSuper(r3);
+    // CODE → addr: 64 | <LoadConstString>: <Reg8: 6, string_id: 5660>  # String: 'Woof' (String)
+    // USED → r6 = "Woof";
+    // CODE → addr: 68 | <Mov>: <Reg8: 8, Reg8: 2>
+    // USED → r8 = CreateThisForSuper(r3);
+    // CODE → addr: 71 | <CallWithNewTarget>: <Reg8: 0, Reg8: 3, Reg8: 5, UInt8: 3>
+    r0 = Reflect.construct(r3, [param1, "Woof"], r5);
+    // CODE → addr: 76 | <SelectObject>: <Reg8: 0, Reg8: 2, Reg8: 0>
+    // CODE → addr: 80 | <LoadConstEmpty>: <Reg8: 2>
+    // USED → r2 = undefined /* empty */;
+    // CODE → addr: 82 | <ThrowIfThisInitialized>: <Reg8: 2>
+    __throwIfThisInitialized__(undefined /* empty */);
+    // CODE → addr: 84 | <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+    // USED → r3 = console;
+    // CODE → addr: 90 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+    // USED → r2 = console.log;
+    // CODE → addr: 95 | <LoadConstString>: <Reg8: 1, string_id: 4140>  # String: '__BC:Classes/ClassTests/Dog/constructor' (String)
+    // USED → r1 = "__BC:Classes/ClassTests/Dog/constructor";
+    // CODE → addr: 99 | <Call2>: <Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 1>
+    console.log("__BC:Classes/ClassTests/Dog/constructor");
+    // CODE → addr:104 | <LoadConstString>: <Reg8: 1, string_id: 4850>  # String: 'Mixed' (String)
+    // USED → r1 = "Mixed";
+    // CODE → addr:108 | <PutByIdStrict>: <Reg8: 0, Reg8: 1, UInt8: 0, string_id: 17665>  # String: 'breed' (Identifier)
+    r0.breed = "Mixed";
+    // CODE → addr:114 | <Ret>: <Reg8: 0>
+    return r0;
+}

@@ -1,0 +1,39 @@
+
+=> [Function #10429 "closureTest" of 143 bytes]: 1 params, frame size=16, strict=1, exc handler=0, debug info=0  @ offset 0x0022c064
+
+Bytecode listing:
+
+==> 00000000: <GetGlobalObject>: <Reg8: 2>
+==> 00000002: <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+==> 00000008: <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+==> 0000000d: <LoadConstString>: <Reg8: 3, string_id: 5906>  # String: '__BC:Functions/ClosureTests/closureTest/start' (String)
+==> 00000011: <Call2>: <Reg8: 3, Reg8: 4, Reg8: 5, Reg8: 3>
+==> 00000016: <CreateFunctionEnvironment>: <Reg8: 3, UInt8: 1>
+==> 00000019: <LoadConstZero>: <Reg8: 0>
+==> 0000001b: <StoreNPToEnvironment>: <Reg8: 3, UInt8: 0, Reg8: 0>
+==> 0000001f: <NewObjectWithBuffer>: <Reg8: 6, UInt16: 1772, UInt16: 18009>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+==> 00000025: <CreateClosure>: <Reg8: 4, Reg8: 3, function_id: 14850>  # Function: [#14850 increment of 20 bytes]: 1 params @ offset 0x00296da3
+==> 0000002a: <PutOwnBySlotIdx>: <Reg8: 6, Reg8: 4, UInt8: 0>
+==> 0000002e: <CreateClosure>: <Reg8: 4, Reg8: 3, function_id: 14851>  # Function: [#14851 decrement of 20 bytes]: 1 params @ offset 0x00296db7
+==> 00000033: <PutOwnBySlotIdx>: <Reg8: 6, Reg8: 4, UInt8: 1>
+==> 00000037: <CreateClosure>: <Reg8: 3, Reg8: 3, function_id: 14852>  # Function: [#14852 value of 9 bytes]: 1 params @ offset 0x001b249a
+==> 0000003c: <PutOwnBySlotIdx>: <Reg8: 6, Reg8: 3, UInt8: 2>
+==> 00000040: <GetById>: <Reg8: 3, Reg8: 6, UInt8: 2, string_id: 12688>  # String: 'increment' (Identifier)
+==> 00000046: <Call1>: <Reg8: 3, Reg8: 3, Reg8: 6>
+==> 0000004a: <GetById>: <Reg8: 3, Reg8: 6, UInt8: 2, string_id: 12688>  # String: 'increment' (Identifier)
+==> 00000050: <Call1>: <Reg8: 3, Reg8: 3, Reg8: 6>
+==> 00000054: <GetById>: <Reg8: 3, Reg8: 6, UInt8: 3, string_id: 16868>  # String: 'decrement' (Identifier)
+==> 0000005a: <Call1>: <Reg8: 3, Reg8: 3, Reg8: 6>
+==> 0000005e: <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+==> 00000064: <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+==> 00000069: <GetByIdShort>: <Reg8: 3, Reg8: 6, UInt8: 4, string_id: 253>  # String: 'value' (Identifier)
+==> 0000006e: <Call1>: <Reg8: 3, Reg8: 3, Reg8: 6>
+==> 00000072: <Call2>: <Reg8: 3, Reg8: 4, Reg8: 5, Reg8: 3>
+==> 00000077: <TryGetById>: <Reg8: 4, Reg8: 2, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+==> 0000007d: <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+==> 00000082: <LoadConstString>: <Reg8: 2, string_id: 6107>  # String: '__BC:Functions/ClosureTests/closureTest/end' (String)
+==> 00000086: <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
+==> 0000008b: <LoadConstUndefined>: <Reg8: 1>
+==> 0000008d: <Ret>: <Reg8: 1>
+
+

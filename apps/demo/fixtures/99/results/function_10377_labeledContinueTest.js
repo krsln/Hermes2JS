@@ -1,0 +1,68 @@
+function labeledContinueTest() {
+    // ──────────────── Block 0 ──────────────── 
+    // CODE → addr:  0 | <GetGlobalObject>: <Reg8: 8>
+    // USED → r8 = globalThis;
+    // CODE → addr:  2 | <TryGetById>: <Reg8: 11, Reg8: 8, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+    // USED → r11 = console;
+    // CODE → addr:  8 | <GetByIdShort>: <Reg8: 10, Reg8: 11, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+    // USED → r10 = console.log;
+    // CODE → addr: 13 | <LoadConstString>: <Reg8: 9, string_id: 5985>  # String: '__BC:ControlFlow/LabeledTests/labeledContinueTest/start' (String)
+    // USED → r9 = "__BC:ControlFlow/LabeledTests/labeledContinueTest/start";
+    // CODE → addr: 17 | <Call2>: <Reg8: 9, Reg8: 10, Reg8: 11, Reg8: 9>
+    console.log("__BC:ControlFlow/LabeledTests/labeledContinueTest/start");
+    // CODE → addr: 22 | <LoadConstUInt8>: <Reg8: 3, UInt8: 1>
+    // USED → r3 = 1;
+    // CODE → addr: 25 | <LoadConstUInt8>: <Reg8: 6, UInt8: 3>
+    // USED → r6 = 3;
+    // CODE → addr: 28 | <LoadConstString>: <Reg8: 10, string_id: 5981>  # String: '__BC:ControlFlow/LabeledTests/labeledContinueTest/continue-outer' (String)
+    // USED → r10 = "__BC:ControlFlow/LabeledTests/labeledContinueTest/continue-outer";
+    // CODE → addr: 32 | <LoadConstString>: <Reg8: 9, string_id: 5986>  # String: '__BC:ControlFlow/LabeledTests/labeledContinueTest/unreachable-with-j1' (String)
+    // USED → r9 = "__BC:ControlFlow/LabeledTests/labeledContinueTest/unreachable-with-j1";
+    loop_1:
+    // LOOP → START (for)
+    for (i = 0; i < 3; i++) {
+        // LOOP → START (for)
+        for (j = 0; j < 3; j++) {
+            if (j === 1) {
+                // ──────────────── Block 5 ──────────────── 
+                // CODE → addr: 93 | <TryGetById>: <Reg8: 12, Reg8: 8, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+                // USED → r12 = console;
+                // CODE → addr: 99 | <GetByIdShort>: <Reg8: 11, Reg8: 12, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+                // USED → r11 = console.log;
+                // CODE → addr:104 | <Call2>: <Reg8: 11, Reg8: 11, Reg8: 12, Reg8: 10>
+                console.log("__BC:ControlFlow/LabeledTests/labeledContinueTest/continue-outer");
+                // ──────────────── Block 8 ──────────────── 
+                // CODE → addr:  0 | ContinueStatement
+                continue loop_1;
+            }
+            // ──────────────── Block 3 ──────────────── 
+            // CODE → addr: 50 | <TryGetById>: <Reg8: 12, Reg8: 8, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+            // USED → r12 = console;
+            // CODE → addr: 56 | <GetByIdShort>: <Reg8: 11, Reg8: 12, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+            // USED → r11 = console.log;
+            // CODE → addr: 61 | <Call3>: <Reg8: 11, Reg8: 11, Reg8: 12, Reg8: 2, Reg8: 1>
+            console.log(i, j);
+        }
+        // LOOP → END
+        // ──────────────── Block 4 ──────────────── 
+        // CODE → addr: 75 | <TryGetById>: <Reg8: 12, Reg8: 8, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+        // USED → r12 = console;
+        // CODE → addr: 81 | <GetByIdShort>: <Reg8: 11, Reg8: 12, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+        // USED → r11 = console.log;
+        // CODE → addr: 86 | <Call2>: <Reg8: 11, Reg8: 11, Reg8: 12, Reg8: 9>
+        console.log("__BC:ControlFlow/LabeledTests/labeledContinueTest/unreachable-with-j1");
+    }
+    // LOOP → END
+    // ──────────────── Block 7 ──────────────── 
+    // CODE → addr:117 | <TryGetById>: <Reg8: 10, Reg8: 8, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
+    // USED → r10 = console;
+    // CODE → addr:123 | <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
+    // USED → r9 = console.log;
+    // CODE → addr:128 | <LoadConstString>: <Reg8: 8, string_id: 5982>  # String: '__BC:ControlFlow/LabeledTests/labeledContinueTest/end' (String)
+    // USED → r8 = "__BC:ControlFlow/LabeledTests/labeledContinueTest/end";
+    // CODE → addr:132 | <Call2>: <Reg8: 8, Reg8: 9, Reg8: 10, Reg8: 8>
+    console.log("__BC:ControlFlow/LabeledTests/labeledContinueTest/end");
+    // CODE → addr:137 | <LoadConstUndefined>: <Reg8: 7>
+    // USED → r7 = undefined;
+    // CODE → addr:139 | <Ret>: <Reg8: 7>
+}
