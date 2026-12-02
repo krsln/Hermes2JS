@@ -37,6 +37,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 from dataclasses import dataclass
+from typing import Any
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
 from hermes_decompiler.backend.transforms.cfg_passes._generator_dispatch import _operands
@@ -243,7 +244,7 @@ class ArrayDestructuringCfgPass:
                 isinstance(value, CallExpression) and isinstance(value.callee, Identifier)
                 and value.callee.name == "copyDataProperties" and len(value.arguments) == 3
                 and all(isinstance(a, Identifier) for a in value.arguments)
-                and [a.name for a in value.arguments] == [f"r{new.dest_reg}", f"r{copy_of.dest_reg}",
+                and [a.name for a in value.arguments if isinstance(a, Identifier)] == [f"r{new.dest_reg}", f"r{copy_of.dest_reg}",
                                                           f"r{keys.dest_reg}"]
                 and isinstance(copy_of.value, Identifier) and copy_of.value.name == f"r{source}"
                 and isinstance(call.dest_reg, int)
@@ -683,7 +684,7 @@ class ArrayDestructuringCfgPass:
                     # A constant key loaded just for the store is inlined into it, so its load is dead.
                     lead = 0
 
-                    creates = []
+                    creates: list[Any] = []
 
                     while lead < len(insts) and (
                             (insts[lead].handler in _KEY_LOADS and insts[lead].definition_used)
@@ -1387,7 +1388,7 @@ def _leaves(items):
 
 
 def _pattern_expression(items) -> ArrayExpression:
-    elements = []
+    elements: list[Any] = []
 
     for item in items:
         if item.kind == "hole":

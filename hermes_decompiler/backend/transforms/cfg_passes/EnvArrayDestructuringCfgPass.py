@@ -145,7 +145,7 @@ class EnvArrayDestructuringCfgPass:
         written = {it, src, u, f, v, x, flag}
         targets = []
         cur = taken
-        undefined = u
+        undefined: int | None = u
         slot_t = None
         seen: set[int] = set()
 
