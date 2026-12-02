@@ -18,6 +18,7 @@ dist/
 # Generated Hermes bytecode-disassembly output
 /apps/testy/96/output
 /apps/testy/98/output
+/apps/testy/99/output
 /apps/coachy
 
 # ai
