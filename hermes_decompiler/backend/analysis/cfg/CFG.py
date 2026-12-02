@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from hermes_decompiler.backend.analysis.cfg import BasicBlock
+from hermes_decompiler.backend.analysis.cfg.BasicBlock import BasicBlock
 from hermes_decompiler.backend.analysis.cfg.CFGVerifier import CFGVerifier
 from hermes_decompiler.frontend.opcode import OpcodeResult
 
