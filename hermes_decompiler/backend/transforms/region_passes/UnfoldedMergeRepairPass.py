@@ -815,8 +815,6 @@ class UnfoldedMergeRepairPass(RegionPass):
         Left alone when every path through the `if` writes the register (no
         path keeps the default), when nothing after the `if` names it, and
         when the default already prints."""
-        register = write.dest_reg
-
         if isinstance(write.value, ThisPlaceholder):
             return
 

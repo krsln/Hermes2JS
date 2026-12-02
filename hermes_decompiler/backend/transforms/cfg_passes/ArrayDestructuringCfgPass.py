@@ -1172,7 +1172,6 @@ class ArrayDestructuringCfgPass:
             join.predecessors.append(head)
 
         gone_ids = {block.id for block in gone}
-        dropped_ids = {block.id for block in drop}
         self.cfg.blocks = [block for block in self.cfg.blocks if block.id not in gone_ids]
 
         # Handlers that guarded only the pattern (the rest loop's cleanup,

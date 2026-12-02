@@ -1045,7 +1045,6 @@ class ShortCircuitConditionCfgPass:
         if not self.cfg.exception_handlers:
             return self._handlers()
 
-        name = f"r{register}"
         reached = set()
         seen = {id(start)}
         pending = [start]

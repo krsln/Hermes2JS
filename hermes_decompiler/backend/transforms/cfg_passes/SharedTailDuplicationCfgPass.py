@@ -27,7 +27,6 @@ jump onto its first block.
 
 from __future__ import annotations
 
-import copy
 import dataclasses
 
 from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction

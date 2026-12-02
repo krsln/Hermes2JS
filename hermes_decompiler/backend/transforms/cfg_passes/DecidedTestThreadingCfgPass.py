@@ -15,7 +15,6 @@ conditional branch on the same register, with no write of that register in betwe
 
 from __future__ import annotations
 
-import dataclasses
 
 from hermes_decompiler.backend.analysis.cfg import CFG
 from hermes_decompiler.ir.expressions import Identifier, UnaryExpression

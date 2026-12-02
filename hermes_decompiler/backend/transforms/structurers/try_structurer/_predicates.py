@@ -84,8 +84,6 @@ def strip_duplicate_run(region: SequenceRegion, item_triples: list) -> None:
     if not item_triples:
         return
 
-    n = len(item_triples)
-
     for block in list(region.covered_blocks):
 
         candidates = [i for i in block.instructions if i.value is not None]

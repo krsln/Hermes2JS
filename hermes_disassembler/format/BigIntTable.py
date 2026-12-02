@@ -41,7 +41,7 @@ from __future__ import annotations
 import struct
 from dataclasses import dataclass
 
-from hermes_disassembler.core.Exceptions import HermesBytecodeError, TruncatedFileError
+from hermes_disassembler.core.Exceptions import TruncatedFileError
 from hermes_disassembler.format.BytecodeFileHeader import BytecodeFileHeader
 from hermes_disassembler.format.StringTable import StringTable
 
