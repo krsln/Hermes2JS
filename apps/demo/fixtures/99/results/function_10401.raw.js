@@ -10,14 +10,14 @@ function objectLiteralTest() {
     // USED → r2 = "__BC:Objects/ObjectLiteralTests/objectLiteralTest/start";
     // CODE → addr: 17 | <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
     console.log("__BC:Objects/ObjectLiteralTests/objectLiteralTest/start");
-    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 2, UInt16: 1764, UInt16: 47334>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    // CODE → addr: 22 | <NewObjectWithBuffer>: <Reg8: 2, UInt16: 1764, UInt16: 47334>  # Object: {'name': 'Ada', 'age': 30, 'greet': null}
+    r2 = { "name": "Ada", "age": 30, "greet": null };
     // CODE → addr: 28 | <LoadConstUndefined>: <Reg8: 0>
     r0 = undefined;
     // CODE → addr: 30 | <CreateClosure>: <Reg8: 3, Reg8: 0, function_id: 13683>  # Function: [#13683 greet of 35 bytes]: 1 params @ offset 0x00279fc9
     // USED → r3 = greet;
     // CODE → addr: 35 | <PutOwnBySlotIdx>: <Reg8: 2, Reg8: 3, UInt8: 2>
-    r2.slot_2 = greet;
+    r2.greet = greet;
     // CODE → addr: 39 | <TryGetById>: <Reg8: 6, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
     // USED → r6 = console;
     // CODE → addr: 45 | <GetByIdShort>: <Reg8: 5, Reg8: 6, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
@@ -46,8 +46,8 @@ function objectLiteralTest() {
     // USED → r4 = console;
     // CODE → addr:111 | <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
     // USED → r3 = console.log;
-    // CODE → addr:116 | <NewObjectWithBuffer>: <Reg8: 2, UInt16: 1765, UInt16: 18329>  # Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
-    // Warning: No valid object parsed from comment: Object: <unresolved: object literal decoding is not supported for bytecode 99 - see hermes_disassembler.format.ObjectLiteral's module docstring>
+    // CODE → addr:116 | <NewObjectWithBuffer>: <Reg8: 2, UInt16: 1765, UInt16: 18329>  # Object: {'e': 3}
+    r2 = { "e": 3 };
     // CODE → addr:122 | <GetById>: <Reg8: 2, Reg8: 2, UInt8: 5, string_id: 7812>  # String: 'e' (Identifier)
     // USED → r2 = r2.e;
     // CODE → addr:128 | <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
