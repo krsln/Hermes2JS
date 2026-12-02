@@ -8,7 +8,7 @@ from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import CatchRegion
 from hermes_decompiler.backend.transforms.shared import may_alias, read_members, stored_member, structural_key
 from hermes_decompiler.ir.expressions import (
-    ArrayExpression, AwaitExpression, CallExpression, Identifier, Literal, MemberExpression, ObjectExpression,
+    ArrayExpression, AwaitExpression, CallExpression, Identifier, Literal, ObjectExpression,
     YieldExpression,
 )
 from hermes_decompiler.ir.statements import ReturnStatement, ThrowStatement

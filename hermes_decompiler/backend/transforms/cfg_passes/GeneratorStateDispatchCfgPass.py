@@ -46,7 +46,7 @@ from hermes_decompiler.ir import Node
 from hermes_decompiler.ir.expressions import AwaitExpression, Identifier, YieldExpression
 from hermes_decompiler.ir.expressions.Literals import BooleanLiteral, NullLiteral, NumericLiteral, StringLiteral
 from hermes_decompiler.ir.terminators import (
-    TerminatorConditionalBranch, TerminatorJump, TerminatorReturn, TerminatorThrow,
+    TerminatorConditionalBranch, TerminatorJump, TerminatorThrow,
 )
 
 logger = get_logger(__name__)

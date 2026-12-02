@@ -249,7 +249,6 @@ class EnvArrayDestructuringCfgPass:
 
             iters.add(mv[0])
             flags = {se[0]}
-            iters_extra = set()
             written.update({ld[0], mv[0], nx[0], se[0]})
 
             if se[0] == undefined:
@@ -296,7 +295,6 @@ class EnvArrayDestructuringCfgPass:
 
             drop.extend([nb, ab])
             cur = taken
-            del iters_extra
 
         dropped_ids = {b.id for b in drop}
 

@@ -74,7 +74,6 @@ strings to effectively 100% - see `tests/test_hermes_disassembler_object_literal
 from __future__ import annotations
 
 import struct
-from dataclasses import dataclass
 from typing import Union
 
 from hermes_disassembler.core.Exceptions import TruncatedFileError

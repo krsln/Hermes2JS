@@ -26,7 +26,6 @@ import copy
 import dataclasses
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
-from hermes_decompiler.backend.transforms.shared import has_side_effects
 from hermes_decompiler.backend.transforms.shared._repoint import repoint_references
 from hermes_decompiler.ir.expressions import Identifier, Literal
 from hermes_decompiler.ir.terminators import TerminatorConditionalBranch, TerminatorJump, TerminatorReturn, \
