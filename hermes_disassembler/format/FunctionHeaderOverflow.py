@@ -152,7 +152,7 @@ _SMALL_BYTECODE_SIZE_LIMIT = {96: (1 << 15) - 1, 98: (1 << 14) - 1, 99: (1 << 14
 #: handler table (and DebugOffsets.py, which reads the debug offsets
 #: struct) immediately after this struct for an overflowed function. 99
 #: is intentionally absent - see module docstring.
-VERSION_TO_LARGE_HEADER_SIZE: dict[int, int] = {96: 31, 98: 37}
+VERSION_TO_LARGE_HEADER_SIZE: dict[int, int] = {96: 31, 98: 37, 99: 36}
 
 
 def _large_offset_v96(small: bytes) -> int:
@@ -163,6 +163,13 @@ def _large_offset_v96(small: bytes) -> int:
 
 
 def _large_offset_v98(small: bytes) -> int:
+    w1, w2 = struct.unpack_from("<II", small, 0)
+    offset = w1 & 0x1FF_FFFF
+    function_name = (w2 >> 14) & 0xFF
+    return (function_name << 24) | (offset & 0xFF_FFFF)
+
+
+def _large_offset_v99(small: bytes) -> int:
     w1, w2 = struct.unpack_from("<II", small, 0)
     offset = w1 & 0x1FF_FFFF
     function_name = (w2 >> 14) & 0xFF
@@ -222,11 +229,34 @@ def _decode_large_v98(data: bytes, large_offset: int, index: int) -> FunctionHea
     )
 
 
+def _decode_large_v99(data: bytes, large_offset: int, index: int) -> FunctionHeaderEntry:
+    size = VERSION_TO_LARGE_HEADER_SIZE[99]
+    if large_offset + size > len(data):
+        raise TruncatedFileError(f"large FunctionHeader for function {index}", large_offset + size, len(data))
+    # The same eight uint32_t fields as v98, then the three cache-size bytes, then the flags byte: 36 bytes, the
+    # flags at +35 (v98 has one more byte in front of them, see the module docstring).
+    (offset, param_count, _loop_depth, bytecode_size, function_name,
+     _number_reg, _non_ptr_reg, frame_size) = struct.unpack_from("<8I", data, large_offset)
+    flags = data[large_offset + 35]
+    return FunctionHeaderEntry(
+        index=index, is_overflowed=False, was_large_header=True,
+        offset=offset, info_offset=large_offset, param_count=param_count,
+        bytecode_size_in_bytes=bytecode_size,
+        function_name=function_name, frame_size=frame_size,
+        prohibit_invoke=ProhibitInvoke(flags & 0b11),
+        strict_mode=bool((flags >> 2) & 1),
+        has_exception_handler=bool((flags >> 3) & 1),
+        has_debug_info=bool((flags >> 4) & 1),
+        kind=FunctionKind((flags >> 6) & 0b11),
+    )
+
+
 #: version -> (large_offset_fn, decode_large_fn). 99 intentionally absent
 #: (see module docstring).
 VERSION_TO_LARGE_HEADER_LAYOUT = {
     96: (_large_offset_v96, _decode_large_v96),
     98: (_large_offset_v98, _decode_large_v98),
+    99: (_large_offset_v99, _decode_large_v99),
 }
 
 
