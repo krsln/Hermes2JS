@@ -1042,3 +1042,20 @@ def test_the_join_reads_the_register_not_one_constant():
 
     assert "sendAccessibilityEvent(r3, r5)" in code
     assert 'sendAccessibilityEvent(r3, "' not in code
+
+
+# ----------------------------------------------------------------------------------------------------
+# or_between_tests_repeats_undefined (99/3606 `toQueryPair`)
+#
+#     r8 = undefined; if (null != x) { if (typeof x === "object") goto B; r8 = undefined; if (typeof x !== "function") goto E; B: ... }
+#
+# `typeof x === "object" || typeof x === "function"` has a second test that loads `r8 = undefined` again, although every
+# path in already holds it. The load is not dead on the exit (the join reads `r8`), so the second test was never folded
+# into the first: the function arm lost its body and the other exit stayed a `goto`.
+# ----------------------------------------------------------------------------------------------------
+
+def test_second_typeof_test_after_a_repeated_undefined_store_folds_into_an_or():
+    code = _render("or_object_function_99_3606.hasm", 3606)
+
+    assert "goto label" not in code
+    assert '(typeof param1 === "object" || typeof param1 === "function")' in code

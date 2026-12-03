@@ -699,6 +699,8 @@ class ShortCircuitConditionCfgPass:
                     or all(dead(b, instruction.dest_reg, set())
                            for b in (exits[:1] if any(
                 instruction.dest_reg == r.dest_reg for r in rematerialized) else exits))
+                    # The register already holds this undefined on every path in: the store changes nothing.
+                    or self._store_repeats_undefined(successor, instruction)
                     # Written again later in the same block: the exits only ever see the later value.
                     or ((relaxed or end_reads) and any(
                 later.dest_reg == instruction.dest_reg for later in setup[position + 1:]))
@@ -752,6 +754,32 @@ class ShortCircuitConditionCfgPass:
             current[f"r{instruction.dest_reg}"] = value
 
         return self._substitute_all(condition, current, resolved)
+
+    def _store_repeats_undefined(self, block: BasicBlock, instruction) -> bool:
+        """`r8 = undefined` (a constant load) in front of a test, when every path into `block` last wrote `r8` the
+        same way and nothing wrote it since: `r8 = undefined; if (!x) goto E; typeof x === "object" || typeof x ===
+        "function"` (99/3606) loads it again between the two tests of an `||`. Written by an earlier instruction
+        of the same block it is not a repeat."""
+        register = instruction.dest_reg
+
+        if register is None or not isinstance(instruction.value, UndefinedLiteral):
+            return False
+        if any(i is not instruction and i.dest_reg == register for i in block.instructions[:block.instructions.index(
+                instruction)]):
+            return False
+
+        def holds(current: BasicBlock, seen: set[int]) -> bool:
+            if current.id in seen:
+                return True
+            seen.add(current.id)
+
+            for i in reversed(current.instructions):
+                if i.dest_reg == register:
+                    return isinstance(i.value, UndefinedLiteral) and i.terminator is None and i.statement is None
+
+            return bool(current.predecessors) and all(holds(p, seen) for p in current.predecessors)
+
+        return bool(block.predecessors) and all(holds(p, {block.id}) for p in block.predecessors)
 
     def _copy_feeds_the_test(self, successor: BasicBlock, copy_instruction, probe, later: list) -> bool:
         """`r18 = r13; if (r18) goto T;  r18 = r12; if (r18) goto T`: both tests read the one register they copy
