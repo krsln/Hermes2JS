@@ -439,6 +439,8 @@ class RedundantJumpRegionPass(RegionPass, RegionVisitor):
         if node.default_body is not None:
             candidates.append(node.default_body)
 
+        self._strip_fall_through_jumps(node)
+
         for body in candidates:
             if not body.children or not isinstance(body.children[-1], BasicBlock):
                 continue
@@ -464,6 +466,24 @@ class RedundantJumpRegionPass(RegionPass, RegionVisitor):
                     "switch statement.",
                     block.id, block.address,
                 )
+
+    def _strip_fall_through_jumps(self, node: SwitchRegion) -> None:
+        """A case printed right in front of the next case (or of `default:`) that ends in the jump to that
+        case's entry: the jump is the fall-through itself (99/2738: `case 7: ...; default: ...`)."""
+        entries = [case.entry_address for case in node.cases[1:]] + [node.default_entry_address]
+
+        for case, entry in zip(node.cases, entries):
+            body = case.body
+
+            if not case.falls_through or entry is None or not body.children or not isinstance(body.children[-1],
+                                                                                              BasicBlock):
+                continue
+
+            block = body.children[-1]
+            terminator = block.terminator
+
+            if isinstance(terminator, TerminatorJump) and terminator.target == entry:
+                self._clear_trailing_jump(block, terminator)
 
     def _reaches_exit(self, target: int, exit_address: int) -> bool:
         """Is `target` the exit address, or an emptied block that only runs on into it?

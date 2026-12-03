@@ -4,7 +4,7 @@ from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import SequenceRegion, SwitchCase, SwitchRegion
 from hermes_decompiler.core.Exceptions import StructurerInvariantError
 from hermes_decompiler.ir.expressions import NumericLiteral, StringLiteral
-from hermes_decompiler.ir.terminators import TerminatorSwitch
+from hermes_decompiler.ir.terminators import TerminatorJump, TerminatorSwitch
 from ._predicates import is_transparent
 
 
@@ -68,6 +68,24 @@ class _JumpTableSwitchBuilder:
                 jumpers += 1
 
         return last if jumpers >= 2 else None
+
+    @staticmethod
+    def _jumps_out_cleanly(body, default_block) -> bool:
+        """The body's LAST block ends in the plain jump to `default_block` (the one `RedundantJumpRegionPass` drops
+        once the case is printed in front of `default:`), and no other block of the body reaches it."""
+        children = body.children
+
+        if not children or not isinstance(children[-1], BasicBlock):
+            return False
+
+        last = children[-1]
+
+        if not (isinstance(last.terminator, TerminatorJump) and last.terminator.target == default_block.address):
+            return False
+
+        return not any(
+            default_block in block.successors for block in body.covered_blocks if block is not last
+        )
 
     def try_build(self, region: SequenceRegion, header: BasicBlock) -> bool:
         """Try to fold `header`'s jump table into a SwitchRegion in place.
@@ -222,18 +240,55 @@ class _JumpTableSwitchBuilder:
         next_item = {id(i): ordered_items[n + 1] for n, i in enumerate(ordered_items[:-1])}
         case_ids = {id(i) for _, i in resolved}
 
-        for values, item in sorted(resolved, key=lambda r: item_index[id(r[1])]):
+        def flows_into(item, entry) -> bool:
+            return any(entry in block.successors for block in bodies[id(item)].covered_blocks)
+
+        def make_case(values, item, falls):
             tests = [StringLiteral(value=v) if isinstance(v, str) else NumericLiteral(value=v) for v in values]
+            return SwitchCase(tests, bodies[id(item)], falls_through=falls, entry_address=target_of[id(item)].address)
+
+        cases = []
+        falls_into_next = set()
+
+        for values, item in sorted(resolved, key=lambda r: item_index[id(r[1])]):
             following = next_item.get(id(item))
             falls = (
                     following is not None
                     and id(following) in case_ids
-                    and any(
-                target_of[id(following)] in block.successors
-                for block in bodies[id(item)].covered_blocks
+                    and flows_into(item, target_of[id(following)])
+            ) or (
+                    following is not None
+                    and following is default_item
+                    and default_block is not None
+                    and flows_into(item, default_block)
             )
-            )
-            switch_region.add_case(SwitchCase(tests, bodies[id(item)], falls_through=falls))
+            if falls:
+                falls_into_next.add(id(item))
+            cases.append((values, item, falls))
+
+        # A case whose code runs on into `default:` from the middle of the layout (99/2738: `case 7: detach(); //
+        # falls into default: traverse()`) is printed right before `default:`, which is printed last. Only when
+        # nothing else flows into that case or into `default:` by the layout, and one case does it.
+        into_default = []
+
+        if default_item is not None and default_block is not None:
+            into_default = [
+                n for n, (_, item, falls) in enumerate(cases) if not falls and flows_into(item, default_block)
+            ]
+
+        if len(into_default) == 1:
+            n = into_default[0]
+            values, item, _ = cases[n]
+            previous_falls = n > 0 and cases[n - 1][2]
+            default_reached_by_layout = len(ordered_items) > 1 and id(ordered_items[-2]) in falls_into_next
+
+            if not previous_falls and not default_reached_by_layout and self._jumps_out_cleanly(
+                    bodies[id(item)], default_block):
+                cases.append((values, item, True))
+                del cases[n]
+
+        for values, item, falls in cases:
+            switch_region.add_case(make_case(values, item, falls))
 
         for values in empty_cases:
             switch_region.add_case(SwitchCase(
@@ -243,6 +298,7 @@ class _JumpTableSwitchBuilder:
 
         if default_item is not None:
             switch_region.default_body = bodies[id(default_item)]
+            switch_region.default_entry_address = default_block.address if default_block is not None else None
 
         del region.children[header_index:end_boundary]
 
