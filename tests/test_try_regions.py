@@ -857,3 +857,22 @@ def test_a_register_written_in_a_try_is_read_by_name_after_it():
 
     assert "if (r1) {\n        r12 = r1;" in out
     assert "r12 = null" not in out
+
+
+# ----------------------------------------------------------------------------------------------------
+# catch_only_merge (99/14578 `process`)
+#
+#     for (x of xs) { try { f(x) } catch (e) { m = (typeof e === "object" && e != null && "message" in e) ? e.message : e;
+#                                              console.warn(..., m) } }
+#
+# The guards in the catch merge in the `console.warn` tail, which only the handler reaches; the `try` body jumps past it
+# to the loop's latch. The catch stopped at that tail, so the tail was printed after the `try` and the body's exit
+# stayed a `goto`. The catch now stops at the exit the body jumps to.
+# ----------------------------------------------------------------------------------------------------
+
+def test_the_tail_the_catch_guards_merge_in_stays_in_the_catch():
+    code = _render("try_catch_only_merge_99_14578.hasm", 14578)
+
+    assert "goto" not in code
+    assert code.index("} catch (caughtException) {") < code.index("console.warn(")
+    assert code.index("console.warn(") < code.rindex("}\n    }\n}")
