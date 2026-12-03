@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
+from hermes_decompiler.backend.regions.LoopKind import LoopKind
 from hermes_decompiler.backend.regions import IfRegion, RegionVisitor, LoopRegion, SequenceRegion, SwitchRegion, \
     TryRegion
 from hermes_decompiler.core.logging import get_logger
@@ -658,7 +659,23 @@ class RedundantJumpRegionPass(RegionPass, RegionVisitor):
             # so keep climbing from whatever wraps it (the compound
             # region `parent` is itself a try_body/case-body/etc. slot
             # of).
-            node = parent.parent
+            wrapper = parent.parent
+
+            if isinstance(wrapper, LoopRegion) and wrapper.body is parent:
+                # The end of a loop body runs into the next iteration: the loop's header (99/3538: `try { f() }
+                # catch (e) {...}` last in a `for...of`, whose body jumped to the header through two empty blocks).
+                # Only where the back edge is the header itself: a `for` with an update, or a `do...while` test,
+                # sits in between.
+                if (
+                        wrapper.loop_kind in (LoopKind.FOR_OF, LoopKind.FOR_IN, LoopKind.WHILE, LoopKind.ENDLESS)
+                        and wrapper.update_block is None
+                        and wrapper.header_block is not None
+                ):
+                    return wrapper.header_block.address
+
+                return None
+
+            node = wrapper
 
         return None
 
