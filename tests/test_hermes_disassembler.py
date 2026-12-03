@@ -167,9 +167,13 @@ def test_v98_builtins_table_size():
     assert len(load_builtins_table(98)) == 59
 
 
-def test_v99_raises_not_generated():
+def test_v99_builtins_table_size():
+    assert len(load_builtins_table(99)) == 61
+
+
+def test_unknown_version_builtins_table_raises():
     with pytest.raises(HermesBytecodeError):
-        load_builtins_table(99)
+        load_builtins_table(100)
 
 
 def test_getbuiltinclosure_57_resolves_to_spawnasync_98():
@@ -602,14 +606,40 @@ def test_unconfirmed_version_raises_when_resolution_needed():
     from hermes_disassembler.format.BytecodeFileHeader import HEADER_SIZE
     from hermes_disassembler.format.FunctionHeader import FunctionHeaderEntry
 
-    # a minimal header claiming version 99 with function_count=1 (99's large
-    # FunctionHeader layout is intentionally unconfirmed - see module docstring)
+    # a minimal header claiming an unconfirmed version (100) with
+    # function_count=1: its large FunctionHeader layout is unknown
     class _FakeHeader:
-        version = 99
+        version = 100
 
     entry = FunctionHeaderEntry(index=0, is_overflowed=True)
     with pytest.raises(HermesBytecodeError):
         resolve_overflowed_headers(b"\x00" * HEADER_SIZE, _FakeHeader(), (entry,))
+
+
+def test_v99_large_header_layout_is_36_bytes_with_flags_at_35():
+    from hermes_disassembler.format.FunctionHeaderOverflow import (
+        VERSION_TO_LARGE_HEADER_LAYOUT, VERSION_TO_LARGE_HEADER_SIZE, _decode_large_v99, _large_offset_v98)
+
+    assert VERSION_TO_LARGE_HEADER_SIZE[99] == 36
+    assert VERSION_TO_LARGE_HEADER_LAYOUT[99] == (_large_offset_v98, _decode_large_v99)
+    blob = bytearray(36)
+    blob[35] = (1 << 6) | (1 << 4) | (1 << 2)
+    e = _decode_large_v99(bytes(blob), 0, 0)
+    assert e.kind == FunctionKind(1) and e.has_debug_info and e.strict_mode and not e.has_exception_handler
+
+
+def test_v99_bundle_resolves_all_overflowed_headers():
+    path = APPS_TESTY / "99" / "index.android.bundle"
+    if not path.is_file():
+        pytest.skip(f"fixture not found: {path}")
+    data = path.read_bytes()
+    header = BytecodeFileHeader.parse(data)
+    assert header.version == 99
+    entries = parse_function_headers(data, header)
+    resolved = resolve_overflowed_headers(data, header, entries)
+    assert len(resolved) == len(entries)
+    assert not any(e.is_overflowed for e in resolved)
+    assert any(e.was_large_header for e in resolved)
 
 
 # ----------------------------------------------------------------------------------------------------
@@ -1554,9 +1584,17 @@ def test_short_and_long_forms_carry_the_same_semantics(version: int):
     assert mismatches == []
 
 
-def test_v99_raises_not_generated_2():
+def test_v99_opcode_table_differs_from_98_as_documented():
+    n98 = {r[0] for r in load_opcode_table(98)}
+    n99 = {r[0] for r in load_opcode_table(99)}
+    assert len(n99) == 220
+    assert {"NewTypedObjectWithBuffer", "ToUint32"} <= n99 and not {"NewTypedObjectWithBuffer", "ToUint32"} & n98
+    assert "CacheNewObject" in n98 and "CacheNewObject" not in n99
+
+
+def test_unknown_version_opcode_table_raises():
     with pytest.raises(HermesBytecodeError):
-        load_opcode_table(99)
+        load_opcode_table(100)
 
 
 def test_clear_decodes_exactly_96():

@@ -31,9 +31,9 @@ Exits non-zero with a clear message (not a traceback) for a missing
 input file or an unsupported bytecode version - see
 `hermes_disassembler.format.BytecodeFileHeader.VERSION_TO_LAYOUT` and
 `hermes_disassembler.format.Opcode.load_opcode_table` for which
-versions are currently supported (96 and 98 as of this writing; 99 is
-missing an opcode table, and no version past what those two modules
-confirm should be assumed to work - see their module docstrings).
+versions are currently supported (96, 98 and 99 as of this writing; no
+version past what those two modules confirm should be assumed to work
+- see their module docstrings).
 """
 from __future__ import annotations
 
