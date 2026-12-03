@@ -120,7 +120,11 @@ python scripts/decompile_sections.py -i ./apps/demo/fixtures/98/sections -o ./ap
 # WARNING 6
 python scripts/decompile_sections.py -i ./apps/demo/fixtures/98/sections -o ./apps/demo/fixtures/98/results --no-verbose
 
-# ———— whole sections ———————————————————————————————————————————————————
+```
+
+# Testy - whole sections
+
+```shell
 ## 96
 python scripts/decompile_sections.py -i ./apps/testy/96/output/sections/ -o ./apps/testy/96/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/96/output/sections/ -o ./apps/testy/96/output/results/ --log-level WARNING
