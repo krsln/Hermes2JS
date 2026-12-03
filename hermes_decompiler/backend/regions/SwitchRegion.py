@@ -12,9 +12,12 @@ class SwitchCase:
     rather than being duplicated.
     """
 
-    def __init__(self, tests: list, body: "SequenceRegion", falls_through: bool = False):
+    def __init__(self, tests: list, body: "SequenceRegion", falls_through: bool = False,
+                 entry_address: int | None = None):
         self.tests = tests
         self.body = body
+        # Address of the block the body starts at (what a jump into this case names).
+        self.entry_address = entry_address
         # The body's code runs on into the next `case` (no `break`): `case 5: if (!a) f(); case 6: g()`.
         self.falls_through = falls_through
 
@@ -28,6 +31,8 @@ class SwitchRegion(Region):
         self.cases: list[SwitchCase] = []
 
         self._default_body: SequenceRegion | None = None
+        # Address of the block the `default:` body starts at.
+        self.default_entry_address: int | None = None
 
     @property
     def default_body(self) -> "SequenceRegion | None":
