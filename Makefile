@@ -1,4 +1,7 @@
-.PHONY: prepare-96 prepare-98 decompile-96 decompile-98 test lint types
+.PHONY: test lint types
+.PHONY: prepare-96 prepare-98 prepare-99 prepare-all
+.PHONY: decompile-96 decompile-98 decompile-99 decompile-all
+.PHONY: decompile-sections-96 decompile-sections-98 decompile-sections-99 decompile-sections-all
 
 # The test suite (about a minute).
 test:
@@ -19,26 +22,9 @@ types:
 # hermes-disassembler | hermes-dec
 DISASSEMBLER ?= hermes-disassembler
 
-prepare-96: VERSION=96
-prepare-96: FUNCTION_RANGES=15042..15216
-prepare-96: prepare
-
-prepare-98: VERSION=98
-prepare-98: FUNCTION_RANGES=9446..9542 12469..12489 13737..13746
-prepare-98: prepare
-
-prepare-99: VERSION=99
-prepare-99: FUNCTION_RANGES=10366..10462
-prepare-99: prepare
-
-decompile-96: VERSION=96
-decompile-96: decompile
-
-decompile-98: VERSION=98
-decompile-98: decompile
-
-decompile-99: VERSION=99
-decompile-99: decompile
+# --------------------------------------------------
+# Prepare bytecode
+# --------------------------------------------------
 
 prepare:
 	## Step 1 — Disassemble
@@ -69,9 +55,79 @@ endif
 		cp apps/testy/$(VERSION)/output/sections/function_{$(range)}_*.hasm \
 		   apps/demo/fixtures/$(VERSION)/sections/;)
 
+prepare-96: VERSION=96
+prepare-96: FUNCTION_RANGES=15042..15216
+prepare-96: prepare
+
+prepare-98: VERSION=98
+prepare-98: FUNCTION_RANGES=9446..9542 12469..12489 13737..13746
+prepare-98: prepare
+
+prepare-99: VERSION=99
+prepare-99: FUNCTION_RANGES=10366..10462
+prepare-99: prepare
+
+prepare-all:
+	$(MAKE) prepare-96
+	$(MAKE) prepare-98
+	$(MAKE) prepare-99
+
+# --------------------------------------------------
+# Decompile bytecode
+# --------------------------------------------------
+
 decompile:
 	## Decompile sections
 	PYTHONPATH=. python scripts/decompile_sections.py \
 		-i apps/demo/fixtures/$(VERSION)/sections \
 		-o apps/demo/fixtures/$(VERSION)/results
+
+decompile-96:
+	$(MAKE) VERSION=96 decompile
+
+decompile-98:
+	$(MAKE) VERSION=98 decompile
+
+decompile-99:
+	$(MAKE) VERSION=99 decompile
+
+decompile-all:
+	$(MAKE) decompile-96
+	$(MAKE) decompile-98
+	$(MAKE) decompile-99
+
+# --------------------------------------------------
+# Decompile sections
+# --------------------------------------------------
+
+define DECOMPILE_SECTIONS
+	@echo ""
+	@echo "========================================"
+	@echo " Hermes $(1) - Decompile Sections"
+	@echo "========================================"
+	@python scripts/decompile_sections.py \
+		-i ./apps/testy/$(1)/output/sections/ \
+		-o ./apps/testy/$(1)/output/results/ \
+		--log-level WARNING 2>&1 | \
+		awk '/WARNING/ { count++ } { print } END {
+			printf "\nWARNING count: %d\n", count
+		}'
+endef
+
+decompile-sections-96:
+	$(call DECOMPILE_SECTIONS,96)
+
+decompile-sections-98:
+	$(call DECOMPILE_SECTIONS,98)
+
+decompile-sections-99:
+	$(call DECOMPILE_SECTIONS,99)
+
+decompile-sections-all:
+	$(MAKE) decompile-sections-96
+	$(MAKE) decompile-sections-98
+	$(MAKE) decompile-sections-99
+
+
+
 

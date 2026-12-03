@@ -328,7 +328,43 @@ class _HandlerBuilder:
         ):
             return set()
 
-        return {merge_block}
+        later = self._exit_behind_catch_only_merge(handler_block, merge_block, handler)
+
+        return {later} if later is not None else {merge_block}
+
+    def _exit_behind_catch_only_merge(
+            self, handler_block: BasicBlock, merge_block: BasicBlock, handler: dict | None
+    ) -> BasicBlock | None:
+        """The block the protected code jumps out to, when the catch's own paths merge EARLIER, in code only the
+        handler reaches. `catch (e) { if (typeof e === "object") { r = e.message } <tail> }` merges in `<tail>`,
+        which the handler dominates, while the `try` body jumps past it to the loop's latch (99/14578): stopping at
+        `<tail>` printed it after the `try`, and the body's exit stayed a `goto`. The stop is that exit when it
+        post-dominates the merge; `None` leaves the merge as the stop."""
+        dominators = self.cfg.dominator_tree
+        post_dominators = self.cfg.post_dominator_tree
+
+        if handler is None or dominators is None or post_dominators is None:
+            return None
+
+        if not dominators.dominates(handler_block, merge_block):
+            return None
+
+        exits = self._try_exit_the_catch_runs_into(handler_block, handler)
+
+        if len(exits) != 1:
+            return None
+
+        (exit_block,) = exits
+        block = post_dominators.immediate_post_dominator(merge_block)
+
+        for _ in range(len(self.cfg.blocks)):
+            if block is None:
+                return None
+            if block is exit_block:
+                return exit_block
+            block = post_dominators.immediate_post_dominator(block)
+
+        return None
 
     # -------------------------------------------------------------
 
