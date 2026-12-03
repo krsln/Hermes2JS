@@ -935,14 +935,14 @@ Bytecode listing:
 
 
 def test_a_printed_constant_between_nested_ifs_is_not_looked_past():
-    # `if (p !== null) { r2 = undefined; if (p !== undefined) {...} }`: the
-    # `r2 = undefined` between the two tests is a printed definition later code
-    # reads by name, so the ifs must not be folded into one `&&` that drops it.
+    # `r2 = undefined; if (p !== null) { r2 = undefined; if (p !== undefined) {...} }`: the second `r2 = undefined`
+    # repeats the first (every path in already holds it), so the ifs fold into one `&&`; the first one stays printed
+    # because the join reads `r2` by name. (Before the repeat was recognised the ifs stayed nested to keep it.)
     code = _code_6(_NESTED_IF_CONST_HASM, 13356)
 
-    assert "param1 !== null && param1 !== undefined" not in code
-    assert "if (param1 !== undefined) {" in code
-    assert code.index("if (param1 !== null) {") < code.index("if (param1 !== undefined) {")
+    assert "if (param1 !== null && param1 !== undefined) {" in code
+    assert 0 < code.index("r2 = undefined;") < code.index("if (param1 !== null")
+    assert "return r2;" in code
 
 
 # ----------------------------------------------------------------------------------------------------
