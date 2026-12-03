@@ -876,3 +876,20 @@ def test_the_tail_the_catch_guards_merge_in_stays_in_the_catch():
     assert "goto" not in code
     assert code.index("} catch (caughtException) {") < code.index("console.warn(")
     assert code.index("console.warn(") < code.rindex("}\n    }\n}")
+
+
+# ----------------------------------------------------------------------------------------------------
+# try_last_in_loop_body (99/3538 `doNotifyResizeObservers`)
+#
+#     for (id of ids) { ...; if (observer) { try { callback.call(...) } catch (e) { console.error(e) } } }
+#
+# The try body leaves through two empty `jmp` blocks that end at the loop header. The `try` is the last statement of the
+# loop body (inside two `if`s), so that jump is the implied next iteration; the pass only knew a following sibling as
+# the place the `try` falls into and left it as `goto label_N`.
+# ----------------------------------------------------------------------------------------------------
+
+def test_a_try_ending_a_loop_body_needs_no_jump_to_the_header():
+    code = _render("try_last_in_loop_99_3538.hasm", 3538)
+
+    assert "goto" not in code
+    assert "} catch (caughtException) {" in code
