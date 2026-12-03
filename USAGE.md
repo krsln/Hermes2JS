@@ -132,7 +132,7 @@ python scripts/decompile_sections.py -i ./apps/testy/98/output/sections/ -o ./ap
 ## 99
 python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/ --log-level WARNING
-# WARNING  | 78 
+# WARNING  | 77 
 
 ```
  

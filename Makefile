@@ -100,18 +100,21 @@ decompile-all:
 # Decompile sections
 # --------------------------------------------------
 
+# Every log line of the run is printed as it comes (WARNING and above); at the end the number of `WARNING  |` lines is
+# printed. The exit status is the decompiler's, not `tee`'s or `grep`'s.
 define DECOMPILE_SECTIONS
 	@echo ""
 	@echo "========================================"
 	@echo " Hermes $(1) - Decompile Sections"
 	@echo "========================================"
-	@python scripts/decompile_sections.py \
+	@log=$$(mktemp); status=$$(mktemp); \
+	{ PYTHONPATH=. python scripts/decompile_sections.py \
 		-i ./apps/testy/$(1)/output/sections/ \
 		-o ./apps/testy/$(1)/output/results/ \
-		--log-level WARNING 2>&1 | \
-		awk '/WARNING/ { count++ } { print } END {
-			printf "\nWARNING count: %d\n", count
-		}'
+		--log-level WARNING; echo $$? > $$status; } 2>&1 | tee $$log; \
+	count=$$(grep -c 'WARNING  |' $$log || true); \
+	echo ""; echo "WARNING count: $$count"; \
+	code=$$(cat $$status); rm -f $$log $$status; exit $$code
 endef
 
 decompile-sections-96:
@@ -127,7 +130,3 @@ decompile-sections-all:
 	$(MAKE) decompile-sections-96
 	$(MAKE) decompile-sections-98
 	$(MAKE) decompile-sections-99
-
-
-
-
