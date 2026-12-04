@@ -59,7 +59,6 @@ class LoopLabeledExitStructurer(RegionStructurer):
 
     def __init__(self, graph, cfg):
         super().__init__(graph, cfg)
-        self._synth_block_id: int | None = None
 
     def run(self) -> None:
         self._visit(self.graph.root)
@@ -318,12 +317,7 @@ class LoopLabeledExitStructurer(RegionStructurer):
     def _allocate_block_id(self) -> int:
         """Allocates a unique BasicBlock id for a synthetic block."""
 
-        if self._synth_block_id is None:
-            self._synth_block_id = max((b.id for b in self.cfg.blocks), default=0) + 1
-
-        block_id = self._synth_block_id
-        self._synth_block_id += 1
-        return block_id
+        return self.cfg.allocate_block_id()
 
     def _find_target_loop_for_address(
             self,

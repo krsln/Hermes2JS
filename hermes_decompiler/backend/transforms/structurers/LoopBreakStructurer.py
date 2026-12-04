@@ -762,7 +762,7 @@ class LoopBreakStructurer(RegionStructurer):
 
         from hermes_decompiler.frontend.opcode import OpcodeEntry, OpcodeResult
 
-        new_id = max((b.id for b in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
 
         # A break that took over a forwarded exit is a synthetic block (address -1, `flow_audit.synthetic_kind`):
         # sharing its block's address it would shadow that block in the address lookups (98/10142 `BezierEasing`:

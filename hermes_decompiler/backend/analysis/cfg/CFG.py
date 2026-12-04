@@ -38,6 +38,16 @@ class CFG:
             int, list[tuple[int, BasicBlock, OpcodeResult]]
         ] = {}
 
+    def allocate_block_id(self) -> int:
+        """A block id no block has had so far, synthetic blocks that never joined `blocks` included.
+
+        `max(b.id for b in cfg.blocks) + 1` hands out the id of a synthetic block again (a loop `break` or a labeled
+        exit lives in the region tree only): two blocks with one id are one key of `RegionGraph.block_owner`, and
+        the second silently drops out of every pass (99/12858: the merged `return r0` was never resolved)."""
+        self._last_block_id = max(getattr(self, "_last_block_id", 0), max((b.id for b in self.blocks), default=0)) + 1
+
+        return self._last_block_id
+
     @classmethod
     def from_results(cls, results: list[OpcodeResult], exception_handlers: list[dict] | None = None) -> "CFG":
         from hermes_decompiler.backend.analysis.cfg.CFGBuilder import CFGBuilder
