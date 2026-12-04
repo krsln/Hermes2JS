@@ -379,6 +379,12 @@ class ReturnValueResolutionPass(RegionPass):
                     (i.value, i) for _, _, instrs in self.flow.blocks for i in instrs
                     if i.dest_reg == reg and i.value is not None
                 ]
+                # A constant loaded by a block that a merge took away (`r1 = undefined; if (p === r1)` folded into a
+                # condition) is in no block of the flow, but the function still writes it once.
+                only += [
+                    (i.value, i) for i in getattr(self.cfg, "dropped_constants", ())
+                    if i.dest_reg == reg and not any(i is o for _, o in only)
+                ]
 
                 if len(only) == 1 and isinstance(only[0][0], Literal):
                     return only[0]
