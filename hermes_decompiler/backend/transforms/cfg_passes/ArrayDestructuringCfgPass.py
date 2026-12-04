@@ -629,12 +629,18 @@ class ArrayDestructuringCfgPass:
 
             # An object pattern as the element's target (`[{ a, b }, c] = src`): the element value is
             # read by plain property loads before the next fetch, in the order the pattern runs them.
-            if peeled is None and prev_tmp is not None and items and items[-1].kind == "reg" \
-                    and items[-1].default is None and items[-1].reg == prev_tmp:
+            #
+            # In the binding form the element value is copied into its own register first (`Mov r11 <- r5`,
+            # `peeled`): the properties are read from that copy, and the element may have a default
+            # (`[a, { b } = {}] = src`, 99/13197), which stays on the object element.
+            if prev_tmp is not None and items and items[-1].kind == "reg" and items[-1].reg == prev_tmp \
+                    and ((peeled is None and items[-1].default is None)
+                         or (peeled is not None and ctx.peeled_form is not False)):
                 props = []
+                source_reg = _operands(peeled)[0] if peeled is not None else prev_tmp
 
                 while insts:
-                    read = _property_read(insts[0], prev_tmp, allow_self=True)
+                    read = _property_read(insts[0], source_reg, allow_self=True)
 
                     if read is None:
                         break
@@ -643,23 +649,50 @@ class ArrayDestructuringCfgPass:
                     self_read = insts[0].dest_reg == prev_tmp
                     insts = insts[1:]
 
+                    # A property with a default: `JStrictNotEqual leaf, undefined -> J` ends the block, the default
+                    # block computes the leaf, both meet in `J` where the pattern goes on (`{ a = 1 }`).
+                    if len(insts) == 1 and insts[0].handler == "JStrictNotEqual" and not self_read:
+                        advanced = self._property_default(cur_block, leaf, undef_reg, aliases, ctx)
+
+                        if advanced is None:
+                            return None
+
+                        cur_block = advanced
+                        insts = list(cur_block.instructions)
+                        seen.add(id(cur_block))
+
                     # A closure variable is also kept in its own register: `rA = leaf` sits between the read and the
                     # store of the slot (98/6599). The copy is restored from the slot when something still reads it.
                     copies = 0
 
                     while copies < len(insts) and insts[copies].handler == "Mov" \
                             and _operands(insts[copies])[1] == leaf.reg \
-                            and _operands(insts[copies])[0] not in (leaf.reg, prev_tmp):
+                            and _operands(insts[copies])[0] not in (leaf.reg, source_reg):
                         copies += 1
 
                     after = insts[copies:]
 
+                    # The environment the slot belongs to is created right before its first store: it moves in
+                    # front of the pattern (an allocation; 99/13197).
+                    creates = []
+
+                    if leaf.default is not None and after and after[0].handler in _ENV_CREATES \
+                            and not ctx.hoist and _is_env_creation(after[0]) and len(after) > 1:
+                        creates = [after[0]]
+                        after = after[1:]
+
+                    store = None
+
+                    if after:
+                        store = (_plain_store(after[0], leaf.reg) or _plain_store_of_read(after[0], source_reg, read,
+                                                                                          leaf.reg)
+                                 or _environment_store_of(after[0], leaf.reg))
+
                     # `{ a: slot }`: the value goes straight into an environment slot (nothing runs on the way).
-                    if after and (
-                            store := _plain_store(after[0], leaf.reg) or _plain_store_of_read(after[0], prev_tmp, read,
-                                                                                              leaf.reg)
-                    ) is not None and _is_env_slot(store, self._env_names):
+                    if store is not None and _is_env_slot(store, self._env_names) \
+                            and not any(_reads_name(after[0], f"r{c.dest_reg}") for c in creates):
                         leaf.slot = store
+                        ctx.hoist.extend(creates)
                         ctx.slot_copies.append((leaf.reg, store))
                         ctx.slot_copies.extend((_operands(c)[0], store) for c in insts[:copies])
                         insts = after[1:]
@@ -674,13 +707,17 @@ class ArrayDestructuringCfgPass:
                         break
 
                 if props:
-                    items[-1] = _Elem("object", props=props, temp=prev_tmp)
+                    items[-1] = _Elem("object", props=props, temp=source_reg, default=items[-1].default)
+
+                    if peeled is not None:
+                        ctx.peeled_form = True
+
                     prev_tmp = None
                     matched_rest = self._match_object_rest(insts, items[-1].temp, ctx)
 
                     if matched_rest is not None:
                         items[-1].rest, insts = matched_rest
-                else:
+                elif peeled is None:
                     # A constant key loaded just for the store is inlined into it, so its load is dead.
                     lead = 0
 
@@ -936,6 +973,31 @@ class ArrayDestructuringCfgPass:
             ctx.drop.extend([*own, fall, assign, *extra])
             prev_tmp = ek
             cur_block, cur_insts = after, list(after.instructions)
+
+    def _property_default(self, block: BasicBlock, leaf: "_Elem", undef_reg: int, flags: set[int], ctx: "_Ctx"):
+        """`{ a = default }`: `block` ends in `JStrictNotEqual leaf, undefined -> J` and falls into the block that
+        computes the default into the leaf register. Records the default on the leaf, drops both blocks and returns
+        `J`, or None when the shape differs."""
+        branch = _taken_fall(block)
+        operands = _operands(block.instructions[-1])
+
+        if branch is None or block is ctx.top or len(operands) != 3 or operands[1:] != [leaf.reg, undef_reg]:
+            return None
+
+        join, default_block = branch
+
+        if len(default_block.predecessors) != 1 or {p.id for p in join.predecessors} != {block.id, default_block.id}:
+            return None
+
+        default = self._default_value(default_block, leaf.reg, join, set(flags))
+
+        if default is None:
+            return None
+
+        leaf.default = default
+        ctx.drop.extend([block, default_block])
+
+        return join
 
     @staticmethod
     def _late_copies(insts, items):
@@ -1305,6 +1367,27 @@ def _plain_store(instruction, source: int, alias: int | None = None):
     return left
 
 
+def _environment_store_of(instruction, register: int):
+    """`env[k] = rRegister` as a `StoreToEnvironment`/`StoreNPToEnvironment` of that register, read from the operands
+    (the IR may have inlined the register's value into the store): the slot expression."""
+    value = instruction.value
+
+    if (
+            instruction.handler not in ("StoreToEnvironment", "StoreNPToEnvironment")
+            or not isinstance(value, AssignmentExpression)
+            or instruction.dest_reg is not None
+            or _operands(instruction)[2:] != [register]
+    ):
+        return None
+
+    left = value.left
+
+    if not isinstance(left, MemberExpression) or not left.computed or not isinstance(left.prop, NumericLiteral):
+        return None
+
+    return left
+
+
 def _plain_store_of_read(instruction, source: int, name: str, leaf_register: int):
     """`slot = rSource.name` where the property load was inlined into the store: the store of that leaf."""
     value = instruction.value
@@ -1387,6 +1470,13 @@ def _leaves(items):
             yield item
 
 
+def _with_default(target, default):
+    if default is None:
+        return target
+
+    return AssignmentExpression(left=target, operator=AssignmentOperator.ASSIGN, right=default)
+
+
 def _pattern_expression(items) -> ArrayExpression:
     elements: list[Any] = []
 
@@ -1399,7 +1489,8 @@ def _pattern_expression(items) -> ArrayExpression:
             elements.append(item.default)
         elif item.kind == "object":
             properties = [
-                ObjectProperty(key=Identifier(name=name), value=leaf.slot or Identifier(name=f"r{leaf.reg}"))
+                ObjectProperty(key=Identifier(name=name), value=_with_default(
+                    leaf.slot or Identifier(name=f"r{leaf.reg}"), leaf.default))
                 for name, leaf in item.props
             ]
 
@@ -1407,7 +1498,7 @@ def _pattern_expression(items) -> ArrayExpression:
                 slot, register, _ = item.rest
                 properties.append(SpreadElement(argument=slot or Identifier(name=f"r{register}")))
 
-            elements.append(ObjectExpression(properties=tuple(properties)))
+            elements.append(_with_default(ObjectExpression(properties=tuple(properties)), item.default))
         elif item.kind == "rest":
             elements.append(SpreadElement(argument=Identifier(name=f"r{item.reg}")))
         elif item.default is not None:
