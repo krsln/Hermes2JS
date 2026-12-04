@@ -177,13 +177,26 @@ class ShortCircuitConditionCfgPass:
         """
 
         for block in self.cfg.blocks:
-
+            next_block = self._fallthrough(block)
+            constants = [
+                i for i in (next_block.instructions if next_block is not None else ())
+                if i.terminator is None and i.dest_reg is not None and isinstance(i.value, Literal)
+            ]
             merged = self._try_merge(block)
 
             if merged:
+                if next_block is not None and next_block not in self.cfg.blocks:
+                    self._remember_dropped_constants(constants)
+
                 return True
 
         return False
+
+    def _remember_dropped_constants(self, constants: list) -> None:
+        """The constants a merged-away block loaded (`r1 = undefined` for `p === undefined`): the test took the value,
+        but a `return r1` past it still names the register. `ReturnValueResolutionPass` finds the value here when no
+        block of the flow has it any more (99/5563)."""
+        self.cfg.__dict__.setdefault("dropped_constants", []).extend(constants)
 
     def _try_merge(self, block: BasicBlock) -> bool:
 

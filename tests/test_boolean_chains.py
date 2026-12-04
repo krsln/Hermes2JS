@@ -1059,3 +1059,20 @@ def test_second_typeof_test_after_a_repeated_undefined_store_folds_into_an_or():
 
     assert "goto label" not in code
     assert '(typeof param1 === "object" || typeof param1 === "function")' in code
+
+
+# ----------------------------------------------------------------------------------------------------
+# inlined_constant_read_after (99/5563 `appendInternalExpoRouterParams`)
+#
+#     if (n !== 0) goto A;  r1 = undefined; if (p === r1) goto B;  A: return r2;  B: return r1
+#
+# The second test's block holds only a constant the test inlined (`p === undefined`) and its branch, so the blocks were
+# merged and the load dropped - but `return r1` on the way out of the second test still reads it, and printed `return r1`
+# with no `r1` anywhere. Such a block is not merged now; the return resolves to `undefined`.
+# ----------------------------------------------------------------------------------------------------
+
+def test_a_constant_the_test_inlined_and_a_return_reads_is_not_dropped():
+    code = _render("inlined_constant_read_after_99_5563.hasm", 5563)
+
+    assert "return r1" not in code
+    assert "return undefined;" in code
