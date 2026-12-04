@@ -690,3 +690,24 @@ def test_two_dead_cleanup_catches_that_meet_are_dropped_together():
     assert "[r11, r10] = r5;" in out
     assert "caughtException" not in out
     assert ".return()" not in out
+
+
+# ----------------------------------------------------------------------------------------------------
+# object_element_with_defaults_and_rest
+#
+# `[keyframes, { animationTimingFunction = undefined, ...rest } = {}] = param1` in the binding form: the element
+# has a default (`= {}`, computed into the fetch register), is copied into its own register, a property has a
+# default (`JStrictNotEqual leaf, undefined`), the leaf goes into an environment slot created right before the
+# store, and the object rest follows. The pass declined at the `JStrictNotEqual` ending the property block, so
+# the iterator protocol stayed with a `goto` (99/13197, 98/12100).
+# ----------------------------------------------------------------------------------------------------
+
+
+def test_an_object_element_with_a_default_and_a_property_default_is_one_pattern():
+    hasm = (_DATA / "iterator_destructure_object_default_rest_99_13197.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 13197, strict=False), verbose=False, raw=False)
+
+    assert "[r7, { animationTimingFunction: __environment__[0] = undefined, ...r6 } = {  }] = param1;" in out
+    assert "goto" not in out
+    assert "GetIterator" not in out
+    assert ".return()" not in out
