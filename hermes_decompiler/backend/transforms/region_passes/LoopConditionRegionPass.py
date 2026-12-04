@@ -325,7 +325,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
 
         from hermes_decompiler.frontend.opcode import OpcodeEntry, OpcodeResult
 
-        new_id = max((block.id for block in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
         break_block = BasicBlock(new_id, address=header.address)
         entry = OpcodeEntry(bytecode="<synthetic>: BreakStatement", hex_address="")
         break_block.instructions.append(OpcodeResult(entry, statement=BreakStatement(label=None)))
@@ -358,7 +358,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         ) and last.address == -1:
             return
 
-        block = BasicBlock(max(b.id for b in self.graph.block_owner) + 1, address=-1)
+        block = BasicBlock(self.cfg.allocate_block_id(), address=-1)
         entry = OpcodeEntry(bytecode="<synthetic>: BreakStatement", hex_address="")
         block.instructions.append(OpcodeResult(entry, statement=BreakStatement(label=None)))
         self.graph.transfer([block], loop.body)

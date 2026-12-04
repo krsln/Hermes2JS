@@ -763,7 +763,7 @@ class _HandlerBuilder:
 
         leading_instructions = instructions[:split_pos]
 
-        new_id = max((b.id for b in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
 
         leading_block = BasicBlock(new_id, address=start_block.address)
         leading_block.instructions = leading_instructions
@@ -844,7 +844,7 @@ class _HandlerBuilder:
         if not isinstance(parent, SequenceRegion):
             return
 
-        new_id = max((b.id for b in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
 
         tail = BasicBlock(new_id, address=tail_instructions[0].address)
         tail.instructions = tail_instructions

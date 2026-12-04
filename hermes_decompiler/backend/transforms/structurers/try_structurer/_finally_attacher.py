@@ -430,7 +430,7 @@ class _FinallyAttacher:
         has_own_tail = bool(after_match) or block.terminator is not None
 
         if has_own_tail:
-            new_id = max((b.id for b in cfg.blocks), default=0) + 1 if cfg is not None else id(block)
+            new_id = cfg.allocate_block_id() if cfg is not None else id(block)
 
             tail_block = BasicBlock(new_id, address=block.address)
             tail_block.instructions = after_match

@@ -106,7 +106,7 @@ class ConditionalContinueRegionPass(RegionPass, RegionVisitor):
         block.instructions.pop()
         block.terminator = None
 
-        new_id = max((b.id for b in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
         marker = BasicBlock(new_id, address=-1)
         entry = OpcodeEntry(bytecode="<synthetic>: ContinueStatement", hex_address="")
         marker.instructions.append(OpcodeResult(entry, statement=ContinueStatement(label=None)))

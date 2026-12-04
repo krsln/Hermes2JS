@@ -893,3 +893,32 @@ def test_a_try_ending_a_loop_body_needs_no_jump_to_the_header():
 
     assert "goto" not in code
     assert "} catch (caughtException) {" in code
+
+
+# ----------------------------------------------------------------------------------------------------
+# block_id_collision (99/12858 `anonymous`)
+#
+# Passes took a new block's id as `max(b.id for b in cfg.blocks) + 1`. A synthetic block that lives in the region tree
+# only (a labeled `continue`, a loop `break`) is not in `cfg.blocks`, so the next block got ITS id: two blocks, one key of
+# `RegionGraph.block_owner`, and the second never took part in any later pass - here the `return r0` that IfTailMerge
+# made of two returns was never resolved to `undefined`, and the function ended in `return r0;` for a register nobody
+# assigns.
+# ----------------------------------------------------------------------------------------------------
+
+def test_a_synthetic_block_does_not_hand_its_id_to_the_next_block():
+    from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
+
+    cfg = CFG()
+    cfg.blocks = [BasicBlock(1, address=0), BasicBlock(2, address=4)]
+
+    first = cfg.allocate_block_id()  # a synthetic block takes it and never joins `cfg.blocks`
+    second = cfg.allocate_block_id()
+
+    assert (first, second) == (3, 4)
+
+
+def test_a_return_merged_after_a_synthetic_block_is_still_resolved():
+    hasm = (_DATA / "block_id_collision_99_12858.hasm").read_text(encoding="utf-8")
+    code = Decompiler.render(Decompiler.build_context(hasm, 12858, strict=False), verbose=False, raw=False)
+
+    assert "return r0" not in code
