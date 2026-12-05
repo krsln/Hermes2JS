@@ -922,3 +922,15 @@ def test_a_return_merged_after_a_synthetic_block_is_still_resolved():
     code = Decompiler.render(Decompiler.build_context(hasm, 12858, strict=False), verbose=False, raw=False)
 
     assert "return r0" not in code
+
+
+@pytest.mark.xfail(strict=True, reason="F-304: three copies of one `finally`, each with its own handler, are not merged")
+def test_iterator_close_finally_copies_print_no_goto():
+    """96/775 Babel `_iterableToArrayLimit`: the only `goto` left in the 96/98/99 output.
+
+    Strict xfail: when F-304 is fixed this starts to pass and must be turned into a normal test
+    (and given a check that `r0` is not thrown and no register is read before it is assigned).
+    """
+    hasm = (Path(__file__).parent / "data" / "iterator_close_finally_copies_96_775.hasm").read_text()
+    out = Decompiler.render(Decompiler.build_context(hasm, 775, strict=False), verbose=False, raw=False)
+    assert "goto" not in out.replace("`goto", "")
