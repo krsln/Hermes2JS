@@ -1024,3 +1024,18 @@ def test_a_zero_written_by_one_path_is_not_the_value_of_a_later_jump_test():
     assert "r2 = param1 || 0;" in out
     assert "while (!r2)" in out
     assert "(!0)" not in out
+
+
+# ----------------------------------------------------------------------------------------------------
+# A merge a later test reads by name is read by name at the call too (96/12626 `removeParams`)
+#
+# `r4 = !("params" in p) || typeof p.params !== "object" || !p.params ? undefined : p.params; if (r4) f(r4, ...)`:
+# the ternary's statement has to print (the test names `r4`), and the call argument used to carry a second copy of
+# the whole ternary.
+
+def test_merge_read_by_name_is_not_copied_into_the_call_argument():
+    hasm = (Path(__file__).parent / "data" / "join_value_read_twice_96_12626.hasm").read_text()
+    out = Decompiler.render(Decompiler.build_context(hasm, 12626, strict=False), verbose=False, raw=False)
+
+    assert out.count('"params" in param1') == 1
+    assert "r1 = r0(r4, param2);" in out
