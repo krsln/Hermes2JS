@@ -15,7 +15,7 @@ lint:
 	elif python -m pyflakes --version >/dev/null 2>&1; then python -m pyflakes hermes_decompiler hermes_disassembler scripts; \
 	else echo "ruff/pyflakes not installed: compile check only"; fi
 
-# Type check: exits non-zero until the errors of docs/FINDINGS.md F-381 are fixed (379 on 2026-12-02).
+# Type check: no issues since docs/FINDINGS.md F-381 (2026-12-05); any new one fails the run.
 types:
 	python -m mypy
 
