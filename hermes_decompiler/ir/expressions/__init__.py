@@ -1,13 +1,39 @@
-from ._base import *
-from ._raw import *
-from ._this import *
+from ._base import Expression, Identifier, ParenthesizedExpression
+from ._raw import RawExpression
+from ._this import ThisPlaceholder
 
-from .Literals import *
-from .Operations import *
-from .Collections import *
-from .Access import *
-from .Functions import *
-from .Async import *
+from .Literals import (
+    BigIntLiteral,
+    BooleanLiteral,
+    Literal,
+    NullLiteral,
+    NumericLiteral,
+    RegExpLiteral,
+    StringLiteral,
+    TemplateElement,
+    TemplateLiteral,
+    UndefinedLiteral,
+    python_literal,
+)
+from .Operations import (
+    AssignmentExpression,
+    BinaryExpression,
+    ConditionalExpression,
+    SequenceExpression,
+    UnaryExpression,
+    UpdateExpression,
+)
+from .Collections import (
+    ArrayExpression,
+    ArrayHole,
+    ObjectExpression,
+    ObjectProperty,
+    PropertyKind,
+    SpreadElement,
+)
+from .Access import CallExpression, MemberExpression, NewExpression
+from .Functions import ArrowFunctionExpression, ClassExpression, FunctionExpression
+from .Async import AwaitExpression, YieldExpression
 
 __all__ = [
     "Expression", "Identifier", "ParenthesizedExpression",

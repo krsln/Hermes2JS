@@ -1183,7 +1183,7 @@ def _load_5(version: str):
         pytest.skip(f"fixture not found: {path}")
     data = path.read_bytes()
     header = BytecodeFileHeader.parse(data)
-    table = StringTable.parse(data, header)
+    StringTable.parse(data, header)
     entries = parse_function_headers(data, header)
     resolved = resolve_overflowed_headers(data, header, entries)
     return data, resolved

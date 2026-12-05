@@ -1,4 +1,3 @@
-from typing import Any
 import re
 
 from hermes_decompiler.core.logging import get_logger
