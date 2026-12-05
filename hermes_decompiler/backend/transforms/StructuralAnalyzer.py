@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.flow_audit import count_lost_edges
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionGraph
@@ -140,6 +142,23 @@ class StructuralAnalyzer:
         self.cfg = cfg
 
     def build(self):
+        flow = self._run_cfg_passes()
+        root, graph = self._run_structurers()
+        self._run_region_passes(root, graph, flow)
+
+        # ---- Diagnostics ------------------------------------------------
+
+        self._audit_unstructured_blocks(root, graph, self.cfg)
+
+        # Read by `HermesAnalysis.generate_js`: a goto-free tree that lost a path gets the same
+        # retries (private copies of shared returns/tails) as one that printed a `goto`.
+        self.cfg.lost_edges = count_lost_edges(root, self.cfg)
+
+        return root
+
+    def _run_cfg_passes(self) -> FlowSnapshot:
+        """Stage 1: rewrites the CFG before any region exists; returns the flow snapshot the region passes read."""
+
         # ---- 1. cfg_passes --------------------------------------------
 
         # Collapses a chain of single-purpose test blocks that share a
@@ -171,6 +190,11 @@ class StructuralAnalyzer:
         self.cfg.loop_analysis.include_protected_blocks()
 
         flow = FlowSnapshot(self.cfg)
+
+        return flow
+
+    def _run_structurers(self) -> tuple[Any, RegionGraph]:
+        """Stage 2: the CFG blocks become the region tree."""
 
         # ---- 2. structurers -------------------------------------------
         root = SequenceStructurer(self.cfg).run()
@@ -213,6 +237,11 @@ class StructuralAnalyzer:
 
         # A `case` test the if-fold left to the `switch` pass that did not get one keeps its jump (F-179).
         restore_dropped_case_jumps(graph, self.cfg)
+
+        return root, graph
+
+    def _run_region_passes(self, root, graph: RegionGraph, flow: FlowSnapshot) -> None:
+        """Stage 3: folds and extracts expressions in the finished tree (the order is pinned by `PASS_ORDER`)."""
 
         # ---- 3. region_passes -------------------------------------------
 
@@ -387,15 +416,6 @@ class StructuralAnalyzer:
         # off a register NUMBER would silently stop matching.
         InductionVariableNamingPass(graph, self.cfg).run()
 
-        # ---- Diagnostics ------------------------------------------------
-
-        self._audit_unstructured_blocks(root, graph, self.cfg)
-
-        # Read by `HermesAnalysis.generate_js`: a goto-free tree that lost a path gets the same
-        # retries (private copies of shared returns/tails) as one that printed a `goto`.
-        self.cfg.lost_edges = count_lost_edges(root, self.cfg)
-
-        return root
 
     @staticmethod
     def _audit_unstructured_blocks(root, graph: RegionGraph, cfg) -> None:
