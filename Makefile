@@ -1,23 +1,31 @@
-.PHONY: test lint types
+.PHONY: setup test lint types
 .PHONY: prepare-96 prepare-98 prepare-99 prepare-all
 .PHONY: decompile-96 decompile-98 decompile-99 decompile-all
 .PHONY: decompile-sections-96 decompile-sections-98 decompile-sections-99 decompile-sections-all
 
+# One-time setup of a virtualenv with the dev tools (pytest, ruff, mypy). Homebrew's Python refuses `pip install`
+# outside a venv, so the targets below use .venv automatically when it exists.
+setup:
+	python3 -m venv .venv
+	.venv/bin/python -m pip install -e ".[dev]"
+
+PYTHON := $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
+
 # The test suite (about a minute).
 test:
-	python -m pytest -q
+	$(PYTHON) -m pytest -q
 
-# No linter is a runtime dependency: every module must at least compile, and ruff (pip install -e .[dev]) checks the
-# pyflakes rules configured in pyproject.toml; pyflakes alone is the fallback.
+# Every module must compile and pass the pyflakes rules configured in pyproject.toml (ruff, or pyflakes alone as the
+# fallback); without either tool the target fails and points at `make setup`, so a green run always means checked.
 lint:
-	python -m compileall -q hermes_decompiler hermes_disassembler scripts tests
-	@if python -m ruff --version >/dev/null 2>&1; then python -m ruff check hermes_decompiler hermes_disassembler scripts tests; \
-	elif python -m pyflakes --version >/dev/null 2>&1; then python -m pyflakes hermes_decompiler hermes_disassembler scripts; \
-	else echo "ruff/pyflakes not installed: compile check only"; fi
+	$(PYTHON) -m compileall -q hermes_decompiler hermes_disassembler scripts tests
+	@if $(PYTHON) -m ruff --version >/dev/null 2>&1; then $(PYTHON) -m ruff check hermes_decompiler hermes_disassembler scripts tests; \
+	elif $(PYTHON) -m pyflakes --version >/dev/null 2>&1; then $(PYTHON) -m pyflakes hermes_decompiler hermes_disassembler scripts; \
+	else echo "ruff/pyflakes not installed: run make setup (compile check passed)"; exit 1; fi
 
 # Type check: no issues since docs/FINDINGS.md F-381 (2026-12-05); any new one fails the run.
 types:
-	python -m mypy
+	$(PYTHON) -m mypy
 
 # hermes-disassembler | hermes-dec
 DISASSEMBLER ?= hermes-disassembler
