@@ -115,37 +115,12 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
         if not isinstance(block, BasicBlock) or not isinstance(if_region, IfRegion):
             return False
 
-        if if_region.else_body is not None:
+        shape = self._fold_shape(block, if_region)
+
+        if shape is None:
             return False
 
-        if not block.instructions:
-            return False
-
-        last = block.instructions[-1]
-
-        if last.dest_reg is None or not isinstance(last.value, Expression):
-            return False
-
-        then_children = if_region.then_body.children
-
-        if len(then_children) != 1:
-            return False
-
-        then_block = then_children[0]
-
-        if not isinstance(then_block, BasicBlock):
-            return False
-
-        if not then_block.instructions:
-            return False
-
-        then_result = then_block.instructions[-1]
-
-        if then_result.dest_reg != last.dest_reg:
-            return False
-
-        if not isinstance(then_result.value, Expression):
-            return False
+        last, then_block, then_result = shape
 
         # A definition that is PRINTED (nothing folded it into a reader) is
         # deleted with the IfRegion; `then_result` names its register as `rN`
@@ -156,38 +131,8 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
         if tail_value is None:
             return self._decline(last, then_result, then_block, if_region)
 
-        for earlier in then_block.instructions[:-1]:
-            if not is_pure(earlier):
-                return self._decline(last, then_result, then_block, if_region)
-
-            # The fold below keeps ONLY `then_result.value` and deletes the
-            # whole IfRegion, so an earlier instruction survives only if
-            # its value is part of that expression (`a || f(g(x))` keeps
-            # `g(x)` as an operand of `f`). One that isn't - e.g. a
-            # `r7 = it.next()` whose result a LATER block reads - would be
-            # dropped along with its side effect.
-            if has_side_effects(earlier.value) and not self._is_operand_of(
-                    earlier.value, then_result.value
-            ):
-                return self._decline(last, then_result, then_block, if_region)
-
-            # A write to ANOTHER register is deleted with the arm as well. When
-            # code after the `if` holds its value inline (`r8 = r18; r2 = r4 ||
-            # r4`: `StoreToEnvironment r8` reads it) the fold would leave that
-            # reader claiming the arm's value on the path that skips the arm.
-            # Keep the `if`; the repair pass that follows names the register.
-            if (
-                    earlier.dest_reg is not None
-                    and earlier.dest_reg != last.dest_reg
-                    and not self._is_operand_of(earlier.value, then_result.value)
-                    and not self._is_operand_of(earlier.value, tail_value)
-                    and _is_referenced(
-                self.cfg, self.graph.root, earlier.value,
-                ignore_blocks={then_block}, ignore_instructions={last},
-                ignore_regions={if_region},
-            )
-            ):
-                return self._decline(last, then_result, then_block, if_region)
+        if not self._earlier_instructions_survive(if_region, last, then_block, then_result, tail_value):
+            return self._decline(last, then_result, then_block, if_region)
 
         condition = if_region.condition
 
@@ -202,27 +147,12 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
         # arm's own value - the chain's RIGHT operand `b` - so that is
         # accepted too. (It is the weaker match: `!b` alone is not `!(a && b)`
         # when `a` is falsy, which is why the whole value is tried first.)
-        tested = [last.value]
-        tail = self._chain_tail(last.value)
+        chain = self._chain_operator(condition, last)
 
-        if tail is not last.value:
-            tested.append(tail)
+        if chain is None:
+            return self._decline(last, then_result, then_block, if_region)
 
-        operator = self._register_test_operator(condition, last.dest_reg)
-        tested_by_register = operator is not None
-
-        if operator is None:
-            for candidate in tested:
-                if negate_condition(candidate).structurally_equal(condition):
-                    operator = LogicalOperator.OR
-                    break
-
-                if candidate.structurally_equal(condition):
-                    operator = LogicalOperator.AND
-                    break
-
-            else:
-                return self._decline(last, then_result, then_block, if_region)
+        operator, tested_by_register = chain
 
         old_tail_expr = then_result.value
         old_last_value = last.value
@@ -277,6 +207,106 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
             last.definition_used = False
 
         return True
+
+    @staticmethod
+    def _fold_shape(block, if_region):
+        """`(last, then_block, then_result)` of `r = A; if (...) { r = B }`, None for any other shape."""
+        if if_region.else_body is not None:
+            return None
+
+        if not block.instructions:
+            return None
+
+        last = block.instructions[-1]
+
+        if last.dest_reg is None or not isinstance(last.value, Expression):
+            return None
+
+        then_children = if_region.then_body.children
+
+        if len(then_children) != 1:
+            return None
+
+        then_block = then_children[0]
+
+        if not isinstance(then_block, BasicBlock):
+            return None
+
+        if not then_block.instructions:
+            return None
+
+        then_result = then_block.instructions[-1]
+
+        if then_result.dest_reg != last.dest_reg:
+            return None
+
+        if not isinstance(then_result.value, Expression):
+            return None
+
+        return last, then_block, then_result
+
+    def _earlier_instructions_survive(self, if_region, last, then_block, then_result, tail_value) -> bool:
+        """False when an instruction before the arm's value would be lost (or still be read) once the arm is folded."""
+        for earlier in then_block.instructions[:-1]:
+            if not is_pure(earlier):
+                return False
+
+            # The fold below keeps ONLY `then_result.value` and deletes the
+            # whole IfRegion, so an earlier instruction survives only if
+            # its value is part of that expression (`a || f(g(x))` keeps
+            # `g(x)` as an operand of `f`). One that isn't - e.g. a
+            # `r7 = it.next()` whose result a LATER block reads - would be
+            # dropped along with its side effect.
+            if has_side_effects(earlier.value) and not self._is_operand_of(
+                    earlier.value, then_result.value
+            ):
+                return False
+
+            # A write to ANOTHER register is deleted with the arm as well. When
+            # code after the `if` holds its value inline (`r8 = r18; r2 = r4 ||
+            # r4`: `StoreToEnvironment r8` reads it) the fold would leave that
+            # reader claiming the arm's value on the path that skips the arm.
+            # Keep the `if`; the repair pass that follows names the register.
+            if (
+                    earlier.dest_reg is not None
+                    and earlier.dest_reg != last.dest_reg
+                    and not self._is_operand_of(earlier.value, then_result.value)
+                    and not self._is_operand_of(earlier.value, tail_value)
+                    and _is_referenced(
+                self.cfg, self.graph.root, earlier.value,
+                ignore_blocks={then_block}, ignore_instructions={last},
+                ignore_regions={if_region},
+            )
+            ):
+                return False
+
+        return True
+
+    def _chain_operator(self, condition, last):
+        """`(operator, tested_by_register)` of the fold, None when the `if` does not test the chain built so far."""
+        tested = [last.value]
+        tail = self._chain_tail(last.value)
+
+        if tail is not last.value:
+            tested.append(tail)
+
+        operator = self._register_test_operator(condition, last.dest_reg)
+        tested_by_register = operator is not None
+
+        if operator is None:
+            for candidate in tested:
+                if negate_condition(candidate).structurally_equal(condition):
+                    operator = LogicalOperator.OR
+                    break
+
+                if candidate.structurally_equal(condition):
+                    operator = LogicalOperator.AND
+                    break
+
+            else:
+                return None
+
+        return operator, tested_by_register
 
     def _copy_for_reader(self, replacement: Expression, last, then_result, reader):
         """The merged expression for a reader that stands after one of the registers it names is written again
