@@ -14,23 +14,28 @@ _ANALYZER = _package_export
 
 
 def _run_sequence() -> list[str]:
-    """The passes `build` runs, in the order it writes them: every `Name(...).run()` statement."""
-    tree = ast.parse(textwrap.dedent(inspect.getsource(_ANALYZER.build)))
-    names: list[tuple[int, str]] = []
+    """The passes `build` runs, in the order it writes them: every `Name(...).run()` statement of the three stages."""
+    names: list[str] = []
 
-    for node in ast.walk(tree):
-        call = node.value if isinstance(node, (ast.Expr, ast.Assign)) else None
+    for stage in (_ANALYZER._run_cfg_passes, _ANALYZER._run_structurers, _ANALYZER._run_region_passes):
+        tree = ast.parse(textwrap.dedent(inspect.getsource(stage)))
+        found: list[tuple[int, str]] = []
 
-        if (
-                isinstance(call, ast.Call)
-                and isinstance(call.func, ast.Attribute)
-                and call.func.attr == "run"
-                and isinstance(call.func.value, ast.Call)
-                and isinstance(call.func.value.func, ast.Name)
-        ):
-            names.append((node.lineno, call.func.value.func.id))
+        for node in ast.walk(tree):
+            call = node.value if isinstance(node, (ast.Expr, ast.Assign)) else None
 
-    return [name for _, name in sorted(names)]
+            if (
+                    isinstance(call, ast.Call)
+                    and isinstance(call.func, ast.Attribute)
+                    and call.func.attr == "run"
+                    and isinstance(call.func.value, ast.Call)
+                    and isinstance(call.func.value.func, ast.Name)
+            ):
+                found.append((node.lineno, call.func.value.func.id))
+
+        names += [name for _, name in sorted(found)]
+
+    return names
 
 
 def test_the_run_sequence_is_read_from_build():
