@@ -169,57 +169,19 @@ class LoopLabeledExitStructurer(RegionStructurer):
             # The loop's own back-edge test - not an escape edge.
             return False
 
-        covered = loop.body.covered_blocks
+        edge = self._escape_edge(loop, block, branch)
 
-        target_block = next(
-            (s for s in block.successors if s.address == branch.target), None
-        )
-        fallthrough = [s for s in block.successors if s is not target_block]
-
-        if target_block is None or len(fallthrough) != 1:
+        if edge is None:
             return False
 
-        fallthrough_block = fallthrough[0]
+        exit_block, condition = edge
 
-        target_inside = target_block in covered
-        fallthrough_inside = fallthrough_block in covered
+        found = self._find_target_loop(loop, block, exit_block)
 
-        if target_inside == fallthrough_inside:
+        if found is None:
             return False
 
-        if target_inside:
-            exit_block, condition = fallthrough_block, negate_condition(branch.condition)
-        else:
-            exit_block, condition = target_block, branch.condition
-
-        target_loop, kind = self._find_target_loop_for_address(loop, exit_block.address)
-
-        if target_loop is None:
-            successors = list(exit_block.successors)
-
-            if len(successors) == 1:
-                target_loop, kind = self._find_target_loop_for_address(
-                    loop,
-                    successors[0].address,
-                )
-
-        if target_loop is None:
-            logger.debug(
-                "LoopLabeledExitStructurer: no ancestor match for block %d "
-                "(exit block %d, address 0x%x).",
-                block.id,
-                exit_block.id,
-                exit_block.address,
-            )
-            return False
-
-        if target_loop is loop:
-            return False
-
-        if kind is None:
-            raise StructurerInvariantError(
-                "_find_target_loop_for_address returned a target_loop without a kind"
-            )
+        target_loop, kind = found
 
         # ---- convert `block`'s branch into a structured IfRegion ----
         #
@@ -254,6 +216,94 @@ class LoopLabeledExitStructurer(RegionStructurer):
         synth_block = BasicBlock(self._allocate_block_id(), address=-1)
         self._append_labeled_statement(synth_block, statement)
 
+        blocks_for_then_body = self._exit_body_blocks(block, exit_block, target_loop)
+        blocks_for_then_body.append(synth_block)
+
+        then_body = SequenceRegion()
+        self.graph.transfer(blocks_for_then_body, then_body)
+
+        if_region = IfRegion()
+        if_region.condition = condition
+        if_region.then_body = then_body
+        if_region.else_body = None
+
+        insert_at = loop.body.children.index(block) + 1
+        self.graph.insert_at(loop.body, insert_at, if_region)
+
+        block.successors = [s for s in block.successors if s is not exit_block]
+        exit_block.predecessors = [p for p in exit_block.predecessors if p is not block]
+
+        logger.debug(
+            "LoopLabeledExitStructurer: block %d -> %s %s (header=%d)",
+            block.id, kind, target_loop.label, target_loop.header_block.id,
+        )
+        return True
+
+    @staticmethod
+    def _escape_edge(loop: LoopRegion, block: BasicBlock, branch):
+        """`(exit_block, condition)` when exactly one side of `block`'s branch leaves the loop body, else None.
+
+        `condition` is the test under which the exit is taken."""
+        covered = loop.body.covered_blocks
+
+        target_block = next(
+            (s for s in block.successors if s.address == branch.target), None
+        )
+        fallthrough = [s for s in block.successors if s is not target_block]
+
+        if target_block is None or len(fallthrough) != 1:
+            return None
+
+        fallthrough_block = fallthrough[0]
+
+        target_inside = target_block in covered
+        fallthrough_inside = fallthrough_block in covered
+
+        if target_inside == fallthrough_inside:
+            return None
+
+        if target_inside:
+            exit_block, condition = fallthrough_block, negate_condition(branch.condition)
+        else:
+            exit_block, condition = target_block, branch.condition
+
+        return exit_block, condition
+
+    def _find_target_loop(self, loop: LoopRegion, block: BasicBlock, exit_block: BasicBlock):
+        """`(target_loop, kind)` of the enclosing loop the exit goes to, None when there is none or it is `loop`."""
+        target_loop, kind = self._find_target_loop_for_address(loop, exit_block.address)
+
+        if target_loop is None:
+            successors = list(exit_block.successors)
+
+            if len(successors) == 1:
+                target_loop, kind = self._find_target_loop_for_address(
+                    loop,
+                    successors[0].address,
+                )
+
+        if target_loop is None:
+            logger.debug(
+                "LoopLabeledExitStructurer: no ancestor match for block %d "
+                "(exit block %d, address 0x%x).",
+                block.id,
+                exit_block.id,
+                exit_block.address,
+            )
+            return None
+
+        if target_loop is loop:
+            return None
+
+        if kind is None:
+            raise StructurerInvariantError(
+                "_find_target_loop_for_address returned a target_loop without a kind"
+            )
+
+        return target_loop, kind
+
+    def _exit_body_blocks(self, block: BasicBlock, exit_block: BasicBlock, target_loop: LoopRegion) -> list:
+        """The blocks that go before the `break`/`continue`: `exit_block` itself when it can be moved there."""
         # `exit_block` may carry real side-effecting content (e.g., a
         # console.log immediately preceding the escape) that must
         # still execute before the break/continue on the way out.
@@ -292,27 +342,7 @@ class LoopLabeledExitStructurer(RegionStructurer):
             exit_block.terminator = None
             blocks_for_then_body.append(exit_block)
 
-        blocks_for_then_body.append(synth_block)
-
-        then_body = SequenceRegion()
-        self.graph.transfer(blocks_for_then_body, then_body)
-
-        if_region = IfRegion()
-        if_region.condition = condition
-        if_region.then_body = then_body
-        if_region.else_body = None
-
-        insert_at = loop.body.children.index(block) + 1
-        self.graph.insert_at(loop.body, insert_at, if_region)
-
-        block.successors = [s for s in block.successors if s is not exit_block]
-        exit_block.predecessors = [p for p in exit_block.predecessors if p is not block]
-
-        logger.debug(
-            "LoopLabeledExitStructurer: block %d -> %s %s (header=%d)",
-            block.id, kind, target_loop.label, target_loop.header_block.id,
-        )
-        return True
+        return blocks_for_then_body
 
     def _allocate_block_id(self) -> int:
         """Allocates a unique BasicBlock id for a synthetic block."""
