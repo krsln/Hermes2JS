@@ -683,7 +683,22 @@ class ShortCircuitConditionCfgPass:
                     and self._copy_only_feeds_dead_copies(successor, instruction)
             )
 
-            if (
+            if self._setup_instruction_blocks_the_fold(
+                    instruction, position, setup, successor, probe, exits, rematerialized,
+                    dead, dead_copy, relaxed, end_reads, assigned,
+            ):
+                return None
+            probe = substitute_register(probe, f"r{instruction.dest_reg}", instruction.value)
+
+        return self._substitute_setup(setup, assigned, condition)
+
+    def _setup_instruction_blocks_the_fold(
+            self, instruction, position, setup, successor, probe, exits, rematerialized,
+            dead, dead_copy, relaxed, end_reads, assigned,
+    ) -> bool:
+        """True when this setup instruction cannot be dropped into the test: it is no plain value, or something
+        outside the test still reads its register."""
+        return bool(
                     instruction.dest_reg is None
                     or instruction.value is None
                     or instruction.statement is not None
@@ -730,10 +745,10 @@ class ShortCircuitConditionCfgPass:
                     or all(dead(b, instruction.dest_reg, set())
                            for b in self._handlers_reached(successor, instruction.dest_reg))
             )
-            ):
-                return None
-            probe = substitute_register(probe, f"r{instruction.dest_reg}", instruction.value)
+        )
 
+    def _substitute_setup(self, setup: list, assigned: set, condition):
+        """`condition` with every setup instruction's value substituted in (None when a stale inline is found)."""
         # Forward, one register file: a name inside a value means the register as it
         # was at that instruction, and a register the setup writes twice
         # (`r0 = env; r1 = r0[0]; r0 = undefined`) is not one name.
