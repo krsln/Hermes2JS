@@ -250,45 +250,10 @@ class UnfoldedMergeRepairPass(RegionPass):
         # r5` carrying the arm's value) and is exactly what gets repointed.
         # An object an earlier repair of this pass created (`Identifier r0`
         # handed to every reader it repointed) is shared on purpose.
-        if id(write.value) not in self._made:
-            holders = [
-                i for b in self.cfg.blocks for i in b.instructions
-                if i.value is write.value and i.entry.opcode == write.entry.opcode
-            ]
-
-            if len(holders) > 1:
-                # The extra holders being `Mov`s that read this register are
-                # the readers of the join value; only THEY take the register
-                # (a global repoint would also hit every other register the
-                # value was copied into). Anything else is ambiguous.
-                readers = [i for i in holders if i is not write and self._is_reader_mov_of(i, write)]
-                # The `Mov` that handed the write its value (`Mov r13, r10` ...
-                # `Mov r14, r13`) holds the same node because the write COPIED
-                # it: it is the write's source, not an unrelated owner (96/4846).
-                feeders = [i for i in holders if i is not write and self._is_source_mov_of(i, write)]
-
-                # A `Mov` of a reader's register (`Mov r0, r1` after `Mov r1, r2`)
-                # holds the same node and reads the register one step on.
-                chained = self._chained_reader_movs(readers, holders)
-
-                # The write's own register went out and came back (`Mov r4, r3` ... `Mov r3, r4`).
-                round_trip = any(
-                    self._mov_source_register(i) == write.dest_reg for i in feeders
-                )
-
-                round_trip = round_trip and if_region.else_body is not None and all(
-                    any(i.dest_reg == write.dest_reg for b in self._blocks_of(arm) for i in b.instructions)
-                    for arm in (if_region.then_body, if_region.else_body)
-                )
-
-                if len(holders) - len(readers) - len(feeders) - len(chained) > 1 or not (readers or round_trip):
-                    return
-
-                # Only the write's own source shares the node (`Mov r4, r3` ... `Mov r3, r4`): nobody reads the
-                # join value through a copy, the repair below applies as for any other write.
-                if readers:
-                    self._repoint_reader_movs(write, if_region, region_blocks, arm_blocks, chained)
-                    return
+        if id(write.value) not in self._made and self._shared_value_ends_the_repair(
+                if_region, write, region_blocks, arm_blocks
+        ):
+            return
 
         # Every path writes the same thing: no phi, the inlined copy is right.
         if (
@@ -356,6 +321,52 @@ class UnfoldedMergeRepairPass(RegionPass):
         logger.debug("unfolded merge: r%s written in one arm is read after the if", write.dest_reg)
 
         self._reprint_default(if_region, write)
+
+    def _shared_value_ends_the_repair(self, if_region, write, region_blocks, arm_blocks) -> bool:
+        """True when `write`'s value node is shared with other instructions and that settles the repair.
+
+        Either the sharing is ambiguous (nothing is repointed) or the readers are `Mov`s of the register and
+        are repointed here; False lets the ordinary repair go on."""
+        holders = [
+            i for b in self.cfg.blocks for i in b.instructions
+            if i.value is write.value and i.entry.opcode == write.entry.opcode
+        ]
+
+        if len(holders) > 1:
+            # The extra holders being `Mov`s that read this register are
+            # the readers of the join value; only THEY take the register
+            # (a global repoint would also hit every other register the
+            # value was copied into). Anything else is ambiguous.
+            readers = [i for i in holders if i is not write and self._is_reader_mov_of(i, write)]
+            # The `Mov` that handed the write its value (`Mov r13, r10` ...
+            # `Mov r14, r13`) holds the same node because the write COPIED
+            # it: it is the write's source, not an unrelated owner (96/4846).
+            feeders = [i for i in holders if i is not write and self._is_source_mov_of(i, write)]
+
+            # A `Mov` of a reader's register (`Mov r0, r1` after `Mov r1, r2`)
+            # holds the same node and reads the register one step on.
+            chained = self._chained_reader_movs(readers, holders)
+
+            # The write's own register went out and came back (`Mov r4, r3` ... `Mov r3, r4`).
+            round_trip = any(
+                self._mov_source_register(i) == write.dest_reg for i in feeders
+            )
+
+            round_trip = round_trip and if_region.else_body is not None and all(
+                any(i.dest_reg == write.dest_reg for b in self._blocks_of(arm) for i in b.instructions)
+                for arm in (if_region.then_body, if_region.else_body)
+            )
+
+            if len(holders) - len(readers) - len(feeders) - len(chained) > 1 or not (readers or round_trip):
+                return True
+
+            # Only the write's own source shares the node (`Mov r4, r3` ... `Mov r3, r4`): nobody reads the
+            # join value through a copy, the repair below applies as for any other write.
+            if readers:
+                self._repoint_reader_movs(write, if_region, region_blocks, arm_blocks, chained)
+                return True
+
+        return False
 
     def _copies_after_a_rewrite(self, write, value) -> dict:
         """Copies of a reader's register (`Mov r11, r7` ... `Mov r13, r11`) that run after
