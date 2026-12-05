@@ -254,12 +254,63 @@ class _DominanceIfBuilder(RegionStructurer):
         if then_entry is None:
             return False
 
+        goto_block = self._address_to_block.get(branch.target)
+
+        found = self._find_merge_block(region, block, branch, then_start, then_root, then_entry, goto_block)
+
+        if found is None:
+            return False
+
+        merge_block = found[0]
+
+        has_else = goto_block is not merge_block and goto_block is not None
+
+        resolved = self._resolve_else(region, block, then_root, then_entry, goto_block, merge_block, has_else)
+
+        if resolved is None:
+            return False
+
+        else_entry, merge_block, has_else = resolved
+
+        # -------------------------------------------------------------
+        # Classify region.children[then_start:] by dominance until the
+        # merge point (or end of region) is reached.
+        # -------------------------------------------------------------
+
+        then_items, else_items, boundary = self._classify_by_dominance(
+            region, then_start, then_entry, else_entry, has_else, merge_block
+        )
+
+        if has_else and not else_items:
+            # else_root dominates itself and must have been classified
+            # above; empty here means something upstream is
+            # inconsistent. Bail rather than build a broken else.
+            return False
+
+        # A trailing unconditional jump to merge_block is the
+        # compiled-away "goto past the if/else" and would otherwise
+        # print as a confusing literal `goto label_N;`. Only a jump to
+        # *this* merge_block, on the branch's last block, is stripped;
+        # jumps elsewhere (genuine tail-merged code) are left alone -
+        # that's labeled break/continue support, not handled here.
+        if merge_block is not None:
+            self._strip_trailing_jump_to(then_items, merge_block)
+            if has_else:
+                self._strip_trailing_jump_to(else_items, merge_block)
+
+        self._replace_branch_with_if(region, block, branch, then_start, boundary, then_items, else_items, has_else)
+
+        return True
+
+    def _find_merge_block(
+            self, region, block: BasicBlock, branch, then_start, then_root, then_entry,
+            goto_block: BasicBlock | None,
+    ):
+        """`(merge_block,)` of the branch (the block may be None), or None when the branch must stay as it is."""
         merge_block: BasicBlock | None = None
 
         if self.cfg.post_dominator_tree is not None:
             merge_block = self.cfg.post_dominator_tree.immediate_post_dominator(block)
-
-        goto_block = self._address_to_block.get(branch.target)
 
         if goto_block is not None and merge_block is goto_block and self._leaves_its_loop(block, goto_block):
             # `if (x < 0) goto RET; ...rest` in a loop body, RET behind the loop: as
@@ -267,7 +318,7 @@ class _DominanceIfBuilder(RegionStructurer):
             # `LoopBreakStructurer` takes such an exit when it owns the target; a shared
             # `return` it does not own (96/4123: `if (n < 0 || n > 255) return null`)
             # stays a branch, and the attempt with private return copies has it.
-            return False
+            return None
 
         if merge_block is None and goto_block is not None and not isinstance(then_root, BasicBlock):
             # Post-dominance can legitimately come back empty when the
@@ -331,9 +382,10 @@ class _DominanceIfBuilder(RegionStructurer):
         if merge_block is None and goto_block is not None:
             merge_block = self._join_of_both_arms(block, then_entry, goto_block)
 
-        has_else = goto_block is not merge_block and goto_block is not None
+        return (merge_block,)
 
-        # else_root = None
+    def _resolve_else(self, region, block, then_root, then_entry, goto_block, merge_block, has_else):
+        """`(else_entry, merge_block, has_else)` once the branch target is placed, None when it cannot be."""
         else_entry = None
 
         if has_else and goto_block is not None:
@@ -357,36 +409,14 @@ class _DominanceIfBuilder(RegionStructurer):
             elif else_root is None or else_root is then_root:
                 # goto target isn't a distinct sibling in this region -
                 # bail rather than guess.
-                return False
+                return None
             else:
                 else_entry = representative_block(else_root)
 
-        # -------------------------------------------------------------
-        # Classify region.children[then_start:] by dominance until the
-        # merge point (or end of region) is reached.
-        # -------------------------------------------------------------
+        return else_entry, merge_block, has_else
 
-        then_items, else_items, boundary = self._classify_by_dominance(
-            region, then_start, then_entry, else_entry, has_else, merge_block
-        )
-
-        if has_else and not else_items:
-            # else_root dominates itself and must have been classified
-            # above; empty here means something upstream is
-            # inconsistent. Bail rather than build a broken else.
-            return False
-
-        # A trailing unconditional jump to merge_block is the
-        # compiled-away "goto past the if/else" and would otherwise
-        # print as a confusing literal `goto label_N;`. Only a jump to
-        # *this* merge_block, on the branch's last block, is stripped;
-        # jumps elsewhere (genuine tail-merged code) are left alone -
-        # that's labeled break/continue support, not handled here.
-        if merge_block is not None:
-            self._strip_trailing_jump_to(then_items, merge_block)
-            if has_else:
-                self._strip_trailing_jump_to(else_items, merge_block)
-
+    def _replace_branch_with_if(self, region, block, branch, then_start, boundary, then_items, else_items, has_else) -> None:
+        """Moves the classified items into an `IfRegion` that takes the place of `block`'s branch."""
         # Prefer RegionGraph mutation APIs so covered_blocks stays in sync.
         self.graph.splice_out(region, then_start, boundary)
 
@@ -423,8 +453,6 @@ class _DominanceIfBuilder(RegionStructurer):
 
         insert_at = region.children.index(block) + 1
         self.graph.insert_at(region, insert_at, if_region)
-
-        return True
 
     # -------------------------------------------------------------
     # Reachability fallback (see `_convert`'s own comment)
