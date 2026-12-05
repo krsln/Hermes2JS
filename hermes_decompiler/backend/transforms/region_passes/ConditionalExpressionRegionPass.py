@@ -120,18 +120,8 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
             considered.add(last.dest_reg)
             # Decided BEFORE the arm is absorbed (absorbing deletes its
             # definitions, which an abandoned fold could not give back).
-            peeked = self._peek_arm_result(if_region.then_body, last.dest_reg)
-
-            if peeked is not None and not has_side_effects(last.value):
-                peek_test = negate_condition(condition)
-
-                if _mentions_register(peek_test, last.dest_reg):
-                    peek_test = substitute_register(peek_test, f"r{last.dest_reg}", last.value)
-
-                if self._has_stale_reader(
-                        peeked.value, peek_test, block.instructions[-1], peeked, last, block,
-                ):
-                    continue
+            if self._arm_would_read_stale(block, if_region, condition, last):
+                continue
 
             then_arm = self._single_result(if_region.then_body, last.dest_reg)
             if then_arm is None:
@@ -206,35 +196,10 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
                 continue
 
             stale_readers: list = []
-
-            def reader_value(reader, _last=last, _test=test, _branch=branch, _new=new_expr, _log=stale_readers,
-                             _block=block, _arm=arm_result, _repeat=named_later and len(list(new_expr.walk())) > self._COPY_LIMIT):
-                # A PRINTED redefinition makes the copy test the wrong value.
-                if self._redefined_between(_test, _branch, reader, _last):
-                    _log.append(reader)
-                    return Identifier(name=f"r{_last.dest_reg}")
-
-                # A write folded into its readers prints nowhere, so the copy
-                # still reads right; the register is the tidier read wherever
-                # it provably holds the merge (98/9485: `console.log(200, r6, r5)`).
-                if (
-                        self._redefined_between(_test, _branch, reader, _last, folded=True)
-                        and self._register_holds_merge(_last, _arm, _branch, reader, _block)
-                ):
-                    _log.append(reader)
-                    return Identifier(name=f"r{_last.dest_reg}")
-
-                # The statement prints anyway (a later bare read names the register) and holds the merge at
-                # the reader: a second copy of the ternary would repeat it (96/12626 `removeParams`: the
-                # call argument printed the whole `!("params" in p) || ... ? undefined : p.params` again).
-                if (
-                        _repeat
-                        and self._register_holds_merge(_last, _arm, _branch, reader, _block)
-                ):
-                    _log.append(reader)
-                    return Identifier(name=f"r{_last.dest_reg}")
-
-                return _new
+            reader_value = self._reader_value_for(
+                last, test, branch, new_expr, stale_readers, block, arm_result,
+                repeat=named_later and len(list(new_expr.walk())) > self._COPY_LIMIT,
+            )
 
             repoint_references(
                 self.cfg, self.graph.root, arm_expr, new_expr,
@@ -247,6 +212,53 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
             return True
 
         return False
+
+    def _arm_would_read_stale(self, block, if_region, condition, last) -> bool:
+        """True when folding `last` with the arm of `if_region` would leave a stale reader in the arm's value."""
+        peeked = self._peek_arm_result(if_region.then_body, last.dest_reg)
+
+        if peeked is None or has_side_effects(last.value):
+            return False
+
+        peek_test = negate_condition(condition)
+
+        if _mentions_register(peek_test, last.dest_reg):
+            peek_test = substitute_register(peek_test, f"r{last.dest_reg}", last.value)
+
+        return self._has_stale_reader(peeked.value, peek_test, block.instructions[-1], peeked, last, block)
+
+    def _reader_value_for(self, last, test, branch, new_expr, stale_readers, block, arm_result, repeat: bool):
+        """The `reader_value` callback of `repoint_references`: the ternary or, where it is safe, the register.
+
+        A reader that is handed the register is appended to `stale_readers` (the ternary's statement then keeps
+        printing)."""
+
+        def reader_value(reader):
+            # A PRINTED redefinition makes the copy test the wrong value.
+            if self._redefined_between(test, branch, reader, last):
+                stale_readers.append(reader)
+                return Identifier(name=f"r{last.dest_reg}")
+
+            # A write folded into its readers prints nowhere, so the copy
+            # still reads right; the register is the tidier read wherever
+            # it provably holds the merge (98/9485: `console.log(200, r6, r5)`).
+            if (
+                    self._redefined_between(test, branch, reader, last, folded=True)
+                    and self._register_holds_merge(last, arm_result, branch, reader, block)
+            ):
+                stale_readers.append(reader)
+                return Identifier(name=f"r{last.dest_reg}")
+
+            # The statement prints anyway (a later bare read names the register) and holds the merge at
+            # the reader: a second copy of the ternary would repeat it (96/12626 `removeParams`: the
+            # call argument printed the whole `!("params" in p) || ... ? undefined : p.params` again).
+            if repeat and self._register_holds_merge(last, arm_result, branch, reader, block):
+                stale_readers.append(reader)
+                return Identifier(name=f"r{last.dest_reg}")
+
+            return new_expr
+
+        return reader_value
 
     @staticmethod
     def _peek_arm_result(body: SequenceRegion, dest_reg: int):
