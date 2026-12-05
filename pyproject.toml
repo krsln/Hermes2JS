@@ -60,5 +60,6 @@ select = ["F"]
 # Type check: `mypy` reports no issues (F-381, 2026-12-05); `make types` and the CI workflow keep it so.
 [tool.mypy]
 python_version = "3.11"
+check_untyped_defs = true
 ignore_missing_imports = true
 files = ["hermes_decompiler", "hermes_disassembler"]

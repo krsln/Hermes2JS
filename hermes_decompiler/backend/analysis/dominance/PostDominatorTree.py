@@ -32,7 +32,7 @@ class PostDominatorTree(_IterativeSetAnalysis):
 
     # ---------------------------------------------------------
 
-    def compute(self):
+    def compute(self) -> None:
         super().compute()
 
         self.immediate_post_dominators = self.compute_immediate()

@@ -86,7 +86,7 @@ class OpcodeDispatcher:
             strict: bool = False,
             function_id: int | None = None,
             batch_tables=None,
-    ):
+    ) -> None:
         # Static, one-time backward-jump scan - see `compute_loop_ranges`.
         # Shared by both passes below.
         loop_ranges = OpcodeDispatcher.compute_loop_ranges(entries)

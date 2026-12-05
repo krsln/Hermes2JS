@@ -87,7 +87,7 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
 
     # ------------------------------------------------------------------
 
-    def _fold_sequence(self, region: SequenceRegion):
+    def _fold_sequence(self, region: SequenceRegion) -> None:
 
         # Empty BasicBlocks (no instructions - merge/passthrough points
         # left behind by IfStructurer) render nothing and would

@@ -47,7 +47,7 @@ class SequenceRegion(Region):
         self.children: list[BasicBlock | Region] = []
         self.items = []
 
-    def append(self, node):
+    def append(self, node) -> None:
         if isinstance(node, Region):
             node.parent = self
 

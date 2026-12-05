@@ -14,7 +14,7 @@ class _IterativeSetAnalysis(ABC):
 
         self.result: dict[BasicBlock, set[BasicBlock]] = {}
 
-    def compute(self):
+    def compute(self) -> None:
 
         blocks = self.cfg.blocks
         roots = self.roots()

@@ -37,7 +37,7 @@ class DominatorTree(_IterativeSetAnalysis):
 
     # ---------------------------------------------------------
 
-    def compute(self):
+    def compute(self) -> None:
         super().compute()
 
         #

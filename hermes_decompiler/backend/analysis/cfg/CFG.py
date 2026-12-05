@@ -7,7 +7,8 @@ from hermes_decompiler.backend.analysis.cfg.CFGVerifier import CFGVerifier
 from hermes_decompiler.frontend.opcode import OpcodeResult
 
 if TYPE_CHECKING:
-    from hermes_decompiler.backend.analysis.dominance import DominatorTree, PostDominatorTree
+    from hermes_decompiler.backend.analysis.dominance.DominatorTree import DominatorTree
+    from hermes_decompiler.backend.analysis.dominance.PostDominatorTree import PostDominatorTree
     from hermes_decompiler.backend.analysis.loops.LoopAnalysis import LoopAnalysis
 
 
@@ -20,6 +21,7 @@ class CFG:
     sibling_loop_exits: bool
     fold_arm_guards: bool
     loop_stubs: bool
+    finally_copy_addresses: set
 
     def __init__(self):
         self.loop_analysis: "LoopAnalysis | None" = None
@@ -62,7 +64,7 @@ class CFG:
 
         return CFGBuilder().build(results, exception_handlers or [])
 
-    def verify(self):
+    def verify(self) -> None:
         CFGVerifier(self).verify()
 
     def compute_dominators(self) -> None:

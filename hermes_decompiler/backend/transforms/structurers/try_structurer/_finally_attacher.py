@@ -157,7 +157,7 @@ class _FinallyAttacher:
                                 owner, finally_items, loose=True, removed=copied):
                             # a block only partly stripped is still there: it is where control resumes
                             copied -= {child.address for child in owner.children if isinstance(child, BasicBlock)}
-                            stripped = getattr(cfg, "finally_copy_addresses", set())
+                            stripped: set = getattr(cfg, "finally_copy_addresses", set())
                             stripped.update(copied)
                             cfg.finally_copy_addresses = stripped
                     else:

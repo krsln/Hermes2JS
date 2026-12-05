@@ -368,7 +368,7 @@ class CFGBuilder:
                         (result.address, current_block, result)
                     )
 
-    def _connect_edges(self):
+    def _connect_edges(self) -> None:
 
         for index, block in enumerate(self.cfg.blocks):
 

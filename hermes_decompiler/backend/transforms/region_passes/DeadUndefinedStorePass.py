@@ -131,13 +131,16 @@ class DeadUndefinedStorePass(RegionPass):
         ]
         live_in: dict[int, set[int]] = {bid: set() for bid, _, _ in blocks}
 
+        snapshot = self.snapshot
+        assert snapshot is not None
+
         def block_out(bid, succ):
             out = set()
 
             for s in succ:
                 out |= live_in.get(s, set())
 
-            for h in self.snapshot.handlers.get(bid, ()):
+            for h in snapshot.handlers.get(bid, ()):
                 out |= live_in.get(h, set())
 
             return out
@@ -150,7 +153,7 @@ class DeadUndefinedStorePass(RegionPass):
             for bid, succ, instrs in reversed(blocks):
                 handler = set()
 
-                for h in self.snapshot.handlers.get(bid, ()):
+                for h in snapshot.handlers.get(bid, ()):
                     handler |= live_in.get(h, set())
 
                 state = self._scan(instrs, block_out(bid, succ) | self._if_conditions.get(bid, set()), handler)[0]
@@ -165,7 +168,7 @@ class DeadUndefinedStorePass(RegionPass):
         for bid, succ, instrs in blocks:
             handler = set()
 
-            for h in self.snapshot.handlers.get(bid, ()):
+            for h in snapshot.handlers.get(bid, ()):
                 handler |= live_in.get(h, set())
 
             _, live_after = self._scan(
@@ -370,6 +373,8 @@ class DeadUndefinedStorePass(RegionPass):
 
         read = self._registers_read(region.condition)
         written = set()
+
+        assert self.snapshot is not None
 
         for block_id, _, instrs in self.snapshot.blocks:
             if block_id == bid:
