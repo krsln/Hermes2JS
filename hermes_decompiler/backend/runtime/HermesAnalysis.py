@@ -684,39 +684,13 @@ class HermesAnalysis:
     def _has_goto(lines: list[str]) -> bool:
         return any("goto label_" in line for line in lines)
 
-    def _generate_js(
-            self,
-            verbose: bool,
-            raw: bool,
-            creator_facts: CreatorFacts | None,
-            duplicate_returns: int,
-            labeled_exits: bool = False,
-    ) -> tuple[list[str], tuple[str, bool] | None]:
-        # Clone every result before handing it to the CFG/structuring
-        # passes below: those passes routinely reassign an OpcodeResult's
-        # `.value`/`.statement`/`.terminator`/`.definition_used` in place
-        # (see `OpcodeResult.clone`'s docstring for why that's otherwise
-        # unsafe). Building the CFG from clones means those reassignments
-        # land on throwaway wrappers instead of `self.results`, so this
-        # method stays safe to call more than once against the same
-        # `HermesAnalysis` - e.g. `Decompiler.render()` called for both
-        # `raw=True` and `raw=False` output from one `build_context()`.
-        rung = self._rung(duplicate_returns)
+    @staticmethod
+    def _resolve_generator_dispatch(cfg: CFG, creator_facts: CreatorFacts | None) -> tuple[str, bool] | None:
+        """Rewrites a generator/async body's suspend/resume dispatch in `cfg`; returns why it may still be left raw.
 
-        results = [result.clone() for result in self.results]
-
-        cfg = CFG.from_results(results, self.metadata.get("exception_handlers", []))
-
-        # Why this function's own suspend/resume dispatch might still be
-        # left in its raw, unstructured `goto`/`if (...) goto` form by the
-        # time `JSEmitter` runs below - tracked here (reason, confirmed)
-        # so the invalid-JS check after `JSEmitter.emit` can explain
-        # *why*, not just *that*. `confirmed=False` means this is only a
-        # plausible explanation (batch_tables being absent also means we
-        # don't even know whether this body is a generator/async at
-        # all), not a definite diagnosis - the warning below has to word
-        # those two cases differently rather than asserting a cause this
-        # function was never actually able to verify.
+        The reason is `(text, confirmed)`: `confirmed=False` is only a plausible explanation (no batch tables
+        also means nobody knows whether this body is a generator at all), so the warning words the two cases
+        differently."""
         unresolved_dispatch_reason: tuple[str, bool] | None = None
 
         if creator_facts is None:
@@ -773,14 +747,11 @@ class HermesAnalysis:
                     True,
                 )
 
-        # `[a, b] = src` as one statement instead of the iterator-protocol
-        # diamonds. Needs to see the final block order, after the generator
-        # rewrite above, and before any analysis is computed.
-        # A suspend-resume machine nothing recognised stays in its raw form: layout passes that only
-        # relax for ordinary functions leave it alone.
-        cfg.unresolved_dispatch = bool(unresolved_dispatch_reason and unresolved_dispatch_reason[1])
-        ArrayDestructuringCfgPass(cfg).run()
-        EnvArrayDestructuringCfgPass(cfg).run()
+        return unresolved_dispatch_reason
+
+    @staticmethod
+    def _run_layout_passes(cfg: CFG, rung: _Rung) -> None:
+        """The CFG passes of one retry rung: the copies of shared returns/tails, then the layout fix-ups."""
         if rung.copies:
             SharedReturnDuplicationCfgPass(
                 cfg, widen=rung.widen, statements=rung.statements, own_values=rung.own_values
@@ -806,6 +777,51 @@ class HermesAnalysis:
         if rung.relocate_terminal_tails or rung.loop_stubs:
             FallThroughLayoutCfgPass(cfg).relocate_terminal_tails(loop_stubs=rung.loop_stubs)
         FallThroughLayoutCfgPass(cfg).bridge_remaining(everywhere=rung.bridge_everywhere)
+
+    def _generate_js(
+            self,
+            verbose: bool,
+            raw: bool,
+            creator_facts: CreatorFacts | None,
+            duplicate_returns: int,
+            labeled_exits: bool = False,
+    ) -> tuple[list[str], tuple[str, bool] | None]:
+        # Clone every result before handing it to the CFG/structuring
+        # passes below: those passes routinely reassign an OpcodeResult's
+        # `.value`/`.statement`/`.terminator`/`.definition_used` in place
+        # (see `OpcodeResult.clone`'s docstring for why that's otherwise
+        # unsafe). Building the CFG from clones means those reassignments
+        # land on throwaway wrappers instead of `self.results`, so this
+        # method stays safe to call more than once against the same
+        # `HermesAnalysis` - e.g. `Decompiler.render()` called for both
+        # `raw=True` and `raw=False` output from one `build_context()`.
+        rung = self._rung(duplicate_returns)
+
+        results = [result.clone() for result in self.results]
+
+        cfg = CFG.from_results(results, self.metadata.get("exception_handlers", []))
+
+        # Why this function's own suspend/resume dispatch might still be
+        # left in its raw, unstructured `goto`/`if (...) goto` form by the
+        # time `JSEmitter` runs below - tracked here (reason, confirmed)
+        # so the invalid-JS check after `JSEmitter.emit` can explain
+        # *why*, not just *that*. `confirmed=False` means this is only a
+        # plausible explanation (batch_tables being absent also means we
+        # don't even know whether this body is a generator/async at
+        # all), not a definite diagnosis - the warning below has to word
+        # those two cases differently rather than asserting a cause this
+        # function was never actually able to verify.
+        unresolved_dispatch_reason = self._resolve_generator_dispatch(cfg, creator_facts)
+
+        # `[a, b] = src` as one statement instead of the iterator-protocol
+        # diamonds. Needs to see the final block order, after the generator
+        # rewrite above, and before any analysis is computed.
+        # A suspend-resume machine nothing recognised stays in its raw form: layout passes that only
+        # relax for ordinary functions leave it alone.
+        cfg.unresolved_dispatch = bool(unresolved_dispatch_reason and unresolved_dispatch_reason[1])
+        ArrayDestructuringCfgPass(cfg).run()
+        EnvArrayDestructuringCfgPass(cfg).run()
+        self._run_layout_passes(cfg, rung)
         # The last rung also lets one loop exit be a `break` while others leave for the same block (LoopBreakStructurer).
         cfg.sibling_loop_exits = rung.sibling_loop_exits
         cfg.fold_arm_guards = rung.fold_guards
@@ -835,12 +851,7 @@ class HermesAnalysis:
 
         lines = JSEmitter(verbose).emit(root, labeled_exits=labeled_exits)
 
-        if raw:
-            # The raw renderer's whole point is the unstructured form -
-            # `goto`/`if (...) goto` here is expected output, not a defect
-            # to flag.
-            return lines, unresolved_dispatch_reason
-
+        # Raw output is the unstructured form on purpose: `goto`/`if (...) goto` there is expected, not a defect.
         return lines, unresolved_dispatch_reason
 
     @staticmethod
