@@ -1,6 +1,6 @@
 from .BatchTables import BatchTables
 from .ClassEnvironmentTable import ClassEnvironmentTable
-from .CreatorTable import *
+from .CreatorTable import CreatorFacts, CreatorTable
 from .EnvironmentOriginTable import EnvironmentOriginTable
 from .PrivateNameTable import PrivateNameTable
 

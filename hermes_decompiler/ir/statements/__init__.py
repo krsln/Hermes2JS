@@ -1,12 +1,12 @@
-from ._base import *
+from ._base import Statement
 
-from .Block import *
-from .Expressions import *
-from .Declarations import *
-from .ControlFlow import *
-from .Loops import *
-from .Jumps import *
-from .ExceptionHandling import *
+from .Block import BlockStatement, EmptyStatement
+from .Expressions import ExpressionStatement
+from .Declarations import ClassDeclaration, FunctionDeclaration, VariableDeclaration, VariableDeclarator
+from .ControlFlow import DebuggerStatement, IfStatement, ReturnStatement
+from .Loops import DoWhileStatement, ForInStatement, ForOfStatement, ForStatement, WhileStatement
+from .Jumps import BreakStatement, ContinueStatement, LabeledStatement
+from .ExceptionHandling import CatchClause, FinallyClause, ThrowStatement, TryStatement
 
 __all__ = [
     "Statement",

@@ -122,7 +122,7 @@ class PrivateNameTable:
 
             match = _STORE_TO_ENV_RE.search(line)
             if match:
-                _env_reg, slot, value_reg = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+                _, slot, value_reg = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
                 name = pending_names.get(value_reg)
 
                 if name is not None:
