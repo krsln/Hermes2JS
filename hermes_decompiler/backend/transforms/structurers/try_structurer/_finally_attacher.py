@@ -605,6 +605,57 @@ class _FinallyAttacher:
 
         block.instructions[:] = [i for i in block.instructions if id(i) not in doomed]
 
+    @staticmethod
+    def _lone_rethrow_block(try_region: TryRegion):
+        """The one block of a catch that is `... ; throw <its own exception>` with something before the throw.
+
+        None for any other catch: those are faithful `try/catch` and stay as built."""
+        catch_region = try_region.catch
+
+        if catch_region is None:
+            return None
+
+        body = catch_region.body
+
+        if len(body.children) != 1:
+            return None
+
+        block = body.children[0]
+
+        if not isinstance(block, BasicBlock):
+            return None
+
+        if not isinstance(block.terminator, TerminatorThrow):
+            return None
+
+        if not isinstance(block.terminator.value, Identifier):
+            return None
+
+        # `Throw`'s own value is deliberately kept as a bare `r{N}`
+        # reference now (never inlined - see Throw.py's own
+        # docstring), so it can no longer be expected to already read
+        # as the catch parameter's friendly display name
+        # (`catch_region.exception`). Compare by raw register number
+        # instead, when available; only fall back to the friendly-name
+        # comparison for a `handler_block` whose leading instruction
+        # didn't yield one (see `_extract_catch_param`'s own `None`
+        # case), keeping this working for that narrower shape too.
+        thrown_name = block.terminator.value.name
+
+        if catch_region.exception_reg is not None:
+            if thrown_name != f"r{catch_region.exception_reg}":
+                return None
+        elif thrown_name != catch_region.exception:
+            return None
+
+        if len(block.instructions) < 2:
+            return None
+
+        # Evidence gate - see the docstring. Must run before the first
+        # mutation below (popping the rethrow, clearing the terminator).
+
+        return block
+
     def maybe_reinterpret_as_finally(self, try_region: TryRegion, cfg: CFG | None = None) -> None:
         """Reinterpret a lone catch as finally when it's really one.
 
@@ -659,49 +710,15 @@ class _FinallyAttacher:
         treatment `attach` performs for the two-handler case.
         """
 
-        catch_region = try_region.catch
+        block = self._lone_rethrow_block(try_region)
 
-        if catch_region is None:
+        if block is None:
             return
 
+        catch_region = try_region.catch
+        assert catch_region is not None
         body = catch_region.body
 
-        if len(body.children) != 1:
-            return
-
-        block = body.children[0]
-
-        if not isinstance(block, BasicBlock):
-            return
-
-        if not isinstance(block.terminator, TerminatorThrow):
-            return
-
-        if not isinstance(block.terminator.value, Identifier):
-            return
-
-        # `Throw`'s own value is deliberately kept as a bare `r{N}`
-        # reference now (never inlined - see Throw.py's own
-        # docstring), so it can no longer be expected to already read
-        # as the catch parameter's friendly display name
-        # (`catch_region.exception`). Compare by raw register number
-        # instead, when available; only fall back to the friendly-name
-        # comparison for a `handler_block` whose leading instruction
-        # didn't yield one (see `_extract_catch_param`'s own `None`
-        # case), keeping this working for that narrower shape too.
-        thrown_name = block.terminator.value.name
-
-        if catch_region.exception_reg is not None:
-            if thrown_name != f"r{catch_region.exception_reg}":
-                return
-        elif thrown_name != catch_region.exception:
-            return
-
-        if len(block.instructions) < 2:
-            return
-
-        # Evidence gate - see the docstring. Must run before the first
-        # mutation below (popping the rethrow, clearing the terminator).
         handler_item_triples = [
             (instr.value, instr, block)
             for instr in block.instructions
