@@ -46,6 +46,10 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
     of this shape would silently skip SwitchRegion bodies.
     """
 
+    # A copy of the ternary a reader may keep when the register is read by name anyway: a short one (a defaulted
+    # parameter, `p.x != null ? p.x : ""`) reads better than the register; a long one is repeated verbatim.
+    _COPY_LIMIT = 12
+
     def run(self) -> None:
         self.visit(self.graph.root)
 
@@ -204,7 +208,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
             stale_readers: list = []
 
             def reader_value(reader, _last=last, _test=test, _branch=branch, _new=new_expr, _log=stale_readers,
-                             _block=block, _arm=arm_result):
+                             _block=block, _arm=arm_result, _repeat=named_later and len(list(new_expr.walk())) > self._COPY_LIMIT):
                 # A PRINTED redefinition makes the copy test the wrong value.
                 if self._redefined_between(_test, _branch, reader, _last):
                     _log.append(reader)
@@ -215,6 +219,16 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
                 # it provably holds the merge (98/9485: `console.log(200, r6, r5)`).
                 if (
                         self._redefined_between(_test, _branch, reader, _last, folded=True)
+                        and self._register_holds_merge(_last, _arm, _branch, reader, _block)
+                ):
+                    _log.append(reader)
+                    return Identifier(name=f"r{_last.dest_reg}")
+
+                # The statement prints anyway (a later bare read names the register) and holds the merge at
+                # the reader: a second copy of the ternary would repeat it (96/12626 `removeParams`: the
+                # call argument printed the whole `!("params" in p) || ... ? undefined : p.params` again).
+                if (
+                        _repeat
                         and self._register_holds_merge(_last, _arm, _branch, reader, _block)
                 ):
                     _log.append(reader)
