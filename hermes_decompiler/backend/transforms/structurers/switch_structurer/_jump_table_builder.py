@@ -89,6 +89,149 @@ class _JumpTableSwitchBuilder:
             default_block in block.successors for block in body.covered_blocks if block is not last
         )
 
+    def _resolve_targets(self, region, header, switch_term, address_to_block):
+        """Each case group (values sharing a target) with the region item that covers its target block.
+
+        Returns `(resolved, target_of)`, or None when a target has no block or no item of its own."""
+        groups: dict[int, list[int | str]] = {}
+
+        for value, target in switch_term.case_map.items():
+
+            if target == switch_term.default_target:
+                continue
+
+            groups.setdefault(target, []).append(value)
+
+        resolved: list[tuple[list[int | str], object]] = []
+        target_of: dict[int, BasicBlock] = {}
+
+        for target, values in groups.items():
+
+            target_block = address_to_block.get(target)
+
+            if target_block is None:
+                return None
+
+            item = self.graph.find_covering_item(region, target_block)
+
+            if item is None or item is header:
+                return None
+
+            resolved.append((sorted(values), item))
+            target_of[id(item)] = target_block
+
+        return resolved, target_of
+
+    def _resolve_default(self, region, switch_term, address_to_block):
+        """The item and block of the `default:` target, `(None, None)` when there is none."""
+        default_item = None
+        default_block = None
+
+        # `is not None`, not truthiness: a default target at address 0
+        # is a legitimate address, not "no default".
+        if switch_term.default_target is not None:
+
+            default_block = address_to_block.get(switch_term.default_target)
+
+            if default_block is not None:
+                default_item = self.graph.find_covering_item(region, default_block)
+
+                if default_item is None:
+                    # an `if` already built from the default's code: its test block is only its `source_block`
+                    default_item = next(
+                        (i for i in region.children if getattr(i, "source_block", None) is default_block), None)
+
+        return default_item, default_block
+
+    def _resolve_merge(self, region, header, resolved, default_item, target_of, default_block):
+        """The item behind the switch and the child index where the arms end (the end of the region without one)."""
+        end_boundary = len(region.children)
+        merge_item = None
+
+        if self.cfg.post_dominator_tree is not None:
+
+            merge_block = self.cfg.post_dominator_tree.immediate_post_dominator(header)
+
+            if merge_block is not None:
+
+                merge_item = self.graph.find_covering_item(region, merge_block)
+
+                if merge_item is None:
+                    # an `if` already built from the code behind the switch is covered by its two arms,
+                    # its own test block (the merge) is only its `source_block` (98/2140)
+                    merge_item = next((i for i in region.children if getattr(i, "source_block", None) is merge_block),
+                                      None)
+
+                if merge_item is not None:
+                    end_boundary = region.children.index(merge_item)
+
+        if merge_item is None:
+            merge_item = self._shared_tail_item(region, header, resolved, default_item, target_of, default_block)
+
+            if merge_item is not None:
+                end_boundary = region.children.index(merge_item)
+
+        return merge_item, end_boundary
+
+    @staticmethod
+    def _flows_into(body, entry) -> bool:
+        return any(entry in block.successors for block in body.covered_blocks)
+
+    @staticmethod
+    def _make_case(values, item, falls, bodies, target_of):
+        tests = [StringLiteral(value=v) if isinstance(v, str) else NumericLiteral(value=v) for v in values]
+        return SwitchCase(tests, bodies[id(item)], falls_through=falls, entry_address=target_of[id(item)].address)
+
+    def _arrange_cases(self, resolved, ordered_items, item_index, bodies, target_of, default_item, default_block):
+        """The cases in print order as `(values, item, falls_through)`."""
+        # A body whose code flows into the NEXT case's entry (`case 5: if (!a) f(); case 6: g()`) must
+        # not print a `break`; only when that next case is printed right after it (the default goes last).
+        next_item = {id(i): ordered_items[n + 1] for n, i in enumerate(ordered_items[:-1])}
+        case_ids = {id(i) for _, i in resolved}
+
+        cases = []
+        falls_into_next = set()
+
+        for values, item in sorted(resolved, key=lambda r: item_index[id(r[1])]):
+            following = next_item.get(id(item))
+            falls = (
+                    following is not None
+                    and id(following) in case_ids
+                    and self._flows_into(bodies[id(item)], target_of[id(following)])
+            ) or (
+                    following is not None
+                    and following is default_item
+                    and default_block is not None
+                    and self._flows_into(bodies[id(item)], default_block)
+            )
+            if falls:
+                falls_into_next.add(id(item))
+            cases.append((values, item, falls))
+
+        # A case whose code runs on into `default:` from the middle of the layout (99/2738: `case 7: detach(); //
+        # falls into default: traverse()`) is printed right before `default:`, which is printed last. Only when
+        # nothing else flows into that case or into `default:` by the layout, and one case does it.
+        into_default = []
+
+        if default_item is not None and default_block is not None:
+            into_default = [
+                n for n, (_, item, falls) in enumerate(cases)
+                if not falls and self._flows_into(bodies[id(item)], default_block)
+            ]
+
+        if len(into_default) == 1:
+            n = into_default[0]
+            values, item, _ = cases[n]
+            previous_falls = n > 0 and cases[n - 1][2]
+            default_reached_by_layout = len(ordered_items) > 1 and id(ordered_items[-2]) in falls_into_next
+
+            if not previous_falls and not default_reached_by_layout and self._jumps_out_cleanly(
+                    bodies[id(item)], default_block):
+                cases.append((values, item, True))
+                del cases[n]
+
+        return cases
+
     def try_build(self, region: SequenceRegion, header: BasicBlock) -> bool:
         """Try to fold `header`'s jump table into a SwitchRegion in place.
 
@@ -118,75 +261,15 @@ class _JumpTableSwitchBuilder:
 
         address_to_block = {b.address: b for b in self.cfg.blocks}
 
-        groups: dict[int, list[int | str]] = {}
+        targets = self._resolve_targets(region, header, switch_term, address_to_block)
 
-        for value, target in switch_term.case_map.items():
+        if targets is None:
+            return False
 
-            if target == switch_term.default_target:
-                continue
-
-            groups.setdefault(target, []).append(value)
-
-        resolved: list[tuple[list[int | str], object]] = []
-        target_of: dict[int, BasicBlock] = {}
-
-        for target, values in groups.items():
-
-            target_block = address_to_block.get(target)
-
-            if target_block is None:
-                return False
-
-            item = self.graph.find_covering_item(region, target_block)
-
-            if item is None or item is header:
-                return False
-
-            resolved.append((sorted(values), item))
-            target_of[id(item)] = target_block
-
-        default_item = None
-        default_block = None
-
-        # `is not None`, not truthiness: a default target at address 0
-        # is a legitimate address, not "no default".
-        if switch_term.default_target is not None:
-
-            default_block = address_to_block.get(switch_term.default_target)
-
-            if default_block is not None:
-                default_item = self.graph.find_covering_item(region, default_block)
-
-                if default_item is None:
-                    # an `if` already built from the default's code: its test block is only its `source_block`
-                    default_item = next(
-                        (i for i in region.children if getattr(i, "source_block", None) is default_block), None)
-
-        end_boundary = len(region.children)
-        merge_item = None
-
-        if self.cfg.post_dominator_tree is not None:
-
-            merge_block = self.cfg.post_dominator_tree.immediate_post_dominator(header)
-
-            if merge_block is not None:
-
-                merge_item = self.graph.find_covering_item(region, merge_block)
-
-                if merge_item is None:
-                    # an `if` already built from the code behind the switch is covered by its two arms,
-                    # its own test block (the merge) is only its `source_block` (98/2140)
-                    merge_item = next((i for i in region.children if getattr(i, "source_block", None) is merge_block),
-                                      None)
-
-                if merge_item is not None:
-                    end_boundary = region.children.index(merge_item)
-
-        if merge_item is None:
-            merge_item = self._shared_tail_item(region, header, resolved, default_item, target_of, default_block)
-
-            if merge_item is not None:
-                end_boundary = region.children.index(merge_item)
+        resolved, target_of = targets
+        default_item, default_block = self._resolve_default(region, switch_term, address_to_block)
+        merge_item, end_boundary = self._resolve_merge(
+            region, header, resolved, default_item, target_of, default_block)
 
         if default_item is not None and default_item is merge_item:
             # no `default:` arm: the default jumps straight to the code behind the switch
@@ -237,60 +320,10 @@ class _JumpTableSwitchBuilder:
 
         switch_region = SwitchRegion(switch_term.selector)
 
-        # A body whose code flows into the NEXT case's entry (`case 5: if (!a) f(); case 6: g()`) must
-        # not print a `break`; only when that next case is printed right after it (the default goes last).
-        next_item = {id(i): ordered_items[n + 1] for n, i in enumerate(ordered_items[:-1])}
-        case_ids = {id(i) for _, i in resolved}
-
-        def flows_into(item, entry) -> bool:
-            return any(entry in block.successors for block in bodies[id(item)].covered_blocks)
-
-        def make_case(values, item, falls):
-            tests = [StringLiteral(value=v) if isinstance(v, str) else NumericLiteral(value=v) for v in values]
-            return SwitchCase(tests, bodies[id(item)], falls_through=falls, entry_address=target_of[id(item)].address)
-
-        cases = []
-        falls_into_next = set()
-
-        for values, item in sorted(resolved, key=lambda r: item_index[id(r[1])]):
-            following = next_item.get(id(item))
-            falls = (
-                    following is not None
-                    and id(following) in case_ids
-                    and flows_into(item, target_of[id(following)])
-            ) or (
-                    following is not None
-                    and following is default_item
-                    and default_block is not None
-                    and flows_into(item, default_block)
-            )
-            if falls:
-                falls_into_next.add(id(item))
-            cases.append((values, item, falls))
-
-        # A case whose code runs on into `default:` from the middle of the layout (99/2738: `case 7: detach(); //
-        # falls into default: traverse()`) is printed right before `default:`, which is printed last. Only when
-        # nothing else flows into that case or into `default:` by the layout, and one case does it.
-        into_default = []
-
-        if default_item is not None and default_block is not None:
-            into_default = [
-                n for n, (_, item, falls) in enumerate(cases) if not falls and flows_into(item, default_block)
-            ]
-
-        if len(into_default) == 1:
-            n = into_default[0]
-            values, item, _ = cases[n]
-            previous_falls = n > 0 and cases[n - 1][2]
-            default_reached_by_layout = len(ordered_items) > 1 and id(ordered_items[-2]) in falls_into_next
-
-            if not previous_falls and not default_reached_by_layout and self._jumps_out_cleanly(
-                    bodies[id(item)], default_block):
-                cases.append((values, item, True))
-                del cases[n]
+        cases = self._arrange_cases(resolved, ordered_items, item_index, bodies, target_of, default_item, default_block)
 
         for values, item, falls in cases:
-            switch_region.add_case(make_case(values, item, falls))
+            switch_region.add_case(self._make_case(values, item, falls, bodies, target_of))
 
         for values in empty_cases:
             switch_region.add_case(SwitchCase(
