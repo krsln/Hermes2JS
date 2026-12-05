@@ -58,7 +58,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
             self.visit(child)
         self._fold_sequence(node)
 
-    def _fold_sequence(self, region: SequenceRegion):
+    def _fold_sequence(self, region: SequenceRegion) -> None:
         region.children = [
             c for c in region.children
             if not (isinstance(c, BasicBlock) and not c.instructions)

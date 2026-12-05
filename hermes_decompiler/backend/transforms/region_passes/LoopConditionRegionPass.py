@@ -315,6 +315,8 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         loop.loop_kind = LoopKind.ENDLESS
         loop.continue_target = header
 
+        assert continue_condition is not None
+
         if (
                 isinstance(continue_condition, UnaryExpression)
                 and continue_condition.operator == UnaryOperator.LOGICAL_NOT

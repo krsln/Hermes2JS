@@ -66,5 +66,5 @@ class BasicBlock:
     def last_instruction(self) -> OpcodeResult | None:
         return self.instructions[-1] if self.instructions else None
 
-    def add_instruction(self, result: OpcodeResult):
+    def add_instruction(self, result: OpcodeResult) -> None:
         self.instructions.append(result)

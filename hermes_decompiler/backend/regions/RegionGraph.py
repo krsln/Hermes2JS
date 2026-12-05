@@ -23,7 +23,7 @@ class RegionGraph:
     # Indexing (block -> direct SequenceRegion owner)
     # ---------------------------------------------------------
 
-    def _index(self, region):
+    def _index(self, region) -> None:
 
         if isinstance(region, SequenceRegion):
             for child in region.children:
@@ -154,7 +154,7 @@ class RegionGraph:
     # desync covered_blocks from reality.
     # ---------------------------------------------------------
 
-    def detach(self, block: BasicBlock):
+    def detach(self, block: BasicBlock) -> None:
         owner = self.block_owner.get(block)
         if owner is None:
             return
@@ -162,16 +162,16 @@ class RegionGraph:
         owner.invalidate_coverage()
         del self.block_owner[block]
 
-    def append(self, sequence: SequenceRegion, block: BasicBlock):
+    def append(self, sequence: SequenceRegion, block: BasicBlock) -> None:
         sequence.children.append(block)
         self.block_owner[block] = sequence
         sequence.invalidate_coverage()
 
-    def move(self, block: BasicBlock, sequence: SequenceRegion):
+    def move(self, block: BasicBlock, sequence: SequenceRegion) -> None:
         self.detach(block)
         self.append(sequence, block)
 
-    def insert_before(self, target: BasicBlock, region: Region):
+    def insert_before(self, target: BasicBlock, region: Region) -> None:
         owner = self.block_owner[target]
         index = owner.children.index(target)
         owner.children.insert(index, region)
@@ -179,7 +179,7 @@ class RegionGraph:
         owner.invalidate_coverage()
 
     @staticmethod
-    def replace(old, new):
+    def replace(old, new) -> None:
         owner = old.parent
         idx = owner.children.index(old)
         owner.children[idx] = new
@@ -196,13 +196,13 @@ class RegionGraph:
         owner.invalidate_coverage()
         del self.block_owner[old]
 
-    def remove_block_reference(self, block: BasicBlock):
+    def remove_block_reference(self, block: BasicBlock) -> None:
         owner = self.block_owner.get(block)
         if owner and block in owner.children:
             owner.children.remove(block)
             owner.invalidate_coverage()
 
-    def extract_block(self, block):
+    def extract_block(self, block) -> None:
         owner = self.owner(block)
         if owner:
             owner.children.remove(block)

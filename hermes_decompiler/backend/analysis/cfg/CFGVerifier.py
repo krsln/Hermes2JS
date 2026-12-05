@@ -9,7 +9,7 @@ class CFGVerifier:
 
     # ---------------------------------------------------------
 
-    def verify(self):
+    def verify(self) -> None:
 
         self._verify_entry()
 
@@ -19,14 +19,14 @@ class CFGVerifier:
 
     # ---------------------------------------------------------
 
-    def _verify_entry(self):
+    def _verify_entry(self) -> None:
 
         if self.cfg.entry is None:
             raise ValueError("CFG has no entry block.")
 
     # ---------------------------------------------------------
 
-    def _verify_blocks(self):
+    def _verify_blocks(self) -> None:
 
         for block in self.cfg.blocks:
 
@@ -38,7 +38,7 @@ class CFGVerifier:
 
     # ---------------------------------------------------------
 
-    def _verify_edges(self):
+    def _verify_edges(self) -> None:
 
         for block in self.cfg.blocks:
 

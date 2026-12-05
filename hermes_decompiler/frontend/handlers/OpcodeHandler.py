@@ -48,7 +48,7 @@ class OpcodeHandler(ABC):
     # meant for genuine non-opcode helper/mixin classes.
     _abstract: bool = False
 
-    def __init_subclass__(cls, **kwargs):
+    def __init_subclass__(cls, **kwargs) -> None:
         super().__init_subclass__(**kwargs)
 
         if cls.__name__ == "OpcodeHandler":

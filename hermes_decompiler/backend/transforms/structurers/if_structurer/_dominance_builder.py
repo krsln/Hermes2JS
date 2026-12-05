@@ -107,7 +107,7 @@ class _DominanceIfBuilder(RegionStructurer):
     # Tree traversal
     # -------------------------------------------------------------
 
-    def _visit(self, region, exclude: frozenset):
+    def _visit(self, region, exclude: frozenset) -> None:
         """Recursively structure conditional blocks throughout region."""
 
         if isinstance(region, SequenceRegion):
@@ -155,7 +155,7 @@ class _DominanceIfBuilder(RegionStructurer):
     # Sequence conversion
     # -------------------------------------------------------------
 
-    def _structure_sequence(self, region: SequenceRegion, exclude: frozenset):
+    def _structure_sequence(self, region: SequenceRegion, exclude: frozenset) -> None:
         """Convert eligible conditional blocks in region.children.
 
         Repeatedly converts the leftmost eligible block, restarting

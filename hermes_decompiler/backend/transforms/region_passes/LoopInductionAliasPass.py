@@ -299,6 +299,7 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
         pick loop.update in the first place.
         """
 
+        assert loop.update is not None
         left = loop.update.left
 
         if not isinstance(left, Identifier) or not left.name.startswith("r"):
@@ -329,6 +330,7 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
         this pass shouldn't guess about).
         """
 
+        assert loop.update is not None
         right = loop.update.right
 
         operands: list[Expression]

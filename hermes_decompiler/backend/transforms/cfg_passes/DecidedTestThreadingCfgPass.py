@@ -131,7 +131,7 @@ class DecidedTestThreadingCfgPass:
             if i.value is not None
         )
 
-    def _known_truth(self, block, register: int, negated: bool):
+    def _known_truth(self, block, register: int, negated: bool) -> bool | None:
         """Is `rN` (as `block` tests it) known to be true / false on the unique way in?"""
         current = block
 

@@ -205,7 +205,7 @@ class OpcodeEntry:
         self.args = args
         self._parse_comment()
 
-    def _parse_comment(self):
+    def _parse_comment(self) -> None:
 
         if not self.comment:
             return
