@@ -1,0 +1,73 @@
+"""F-384: the order of the passes in `StructuralAnalyzer.build` is pinned by `PASS_ORDER`, the data next to it."""
+
+from __future__ import annotations
+
+import ast
+import inspect
+import textwrap
+
+from hermes_decompiler.backend.transforms import StructuralAnalyzer as _package_export
+from hermes_decompiler.backend.transforms.StructuralAnalyzer import LAST_PASS, PASS_ORDER
+
+# The package re-exports the class under the module's name.
+_ANALYZER = _package_export
+
+
+def _run_sequence() -> list[str]:
+    """The passes `build` runs, in the order it writes them: every `Name(...).run()` statement."""
+    tree = ast.parse(textwrap.dedent(inspect.getsource(_ANALYZER.build)))
+    names: list[tuple[int, str]] = []
+
+    for node in ast.walk(tree):
+        call = node.value if isinstance(node, (ast.Expr, ast.Assign)) else None
+
+        if (
+                isinstance(call, ast.Call)
+                and isinstance(call.func, ast.Attribute)
+                and call.func.attr == "run"
+                and isinstance(call.func.value, ast.Call)
+                and isinstance(call.func.value.func, ast.Name)
+        ):
+            names.append((node.lineno, call.func.value.func.id))
+
+    return [name for _, name in sorted(names)]
+
+
+def test_the_run_sequence_is_read_from_build():
+    sequence = _run_sequence()
+
+    assert len(sequence) >= 35
+    assert sequence[0] == "ValueConditionFoldCfgPass"
+    assert len(set(sequence)) == len(sequence), "a pass runs twice"
+
+
+def test_every_pair_of_pass_order_names_passes_build_runs():
+    sequence = set(_run_sequence())
+    unknown = {name for earlier, later, _ in PASS_ORDER for name in (earlier, later) if name not in sequence}
+
+    assert not unknown, f"PASS_ORDER names passes `build` does not run (renamed or removed?): {sorted(unknown)}"
+
+
+def test_build_runs_the_passes_in_the_order_pass_order_requires():
+    position = {name: index for index, name in enumerate(_run_sequence())}
+    broken = [
+        f"{earlier} must run before {later}: {why}"
+        for earlier, later, why in PASS_ORDER
+        if position[earlier] >= position[later]
+    ]
+
+    assert not broken, "\n".join(broken)
+
+
+def test_the_naming_pass_runs_last():
+    assert _run_sequence()[-1] == LAST_PASS
+
+
+def test_a_pair_that_is_reversed_is_reported():
+    """The check itself: with two passes swapped in the sequence, the pairs that name them fail."""
+    sequence = _run_sequence()
+    a, b = sequence.index("EmptyIfArmRegionPass"), sequence.index("NestedIfMergeRegionPass")
+    sequence[a], sequence[b] = sequence[b], sequence[a]
+    position = {name: index for index, name in enumerate(sequence)}
+
+    assert any(position[earlier] >= position[later] for earlier, later, _ in PASS_ORDER)
