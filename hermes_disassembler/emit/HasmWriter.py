@@ -343,6 +343,7 @@ def _format_function_reference(target: FunctionHeaderEntry, table: StringTable) 
     only the cosmetic name may not match hermes-dec byte-for-byte for
     an anonymous function.
     """
+    assert target.function_name is not None
     name = table.resolve(target.function_name)
     return (
         f"Function: [#{target.index} {name} of {target.bytecode_size_in_bytes} bytes]: "
@@ -377,6 +378,7 @@ def format_function(
     `format_instruction` for `function_id`/`bigint_id` resolution
     respectively.
     """
+    assert header.function_name is not None and header.offset is not None
     name = table.resolve(header.function_name)
     #: hermes-dec's own header-line label per FunctionKind - see FunctionHeader.py.
     function_kind_label = {
@@ -388,8 +390,8 @@ def format_function(
     header_line = (
         f'=> [{function_kind_label} #{header.index} "{name}" of {header.bytecode_size_in_bytes} bytes]: '
         f"{header.param_count} params, frame size={header.frame_size}, "
-        f"strict={int(header.strict_mode)}, exc handler={int(header.has_exception_handler)}, "
-        f"debug info={int(header.has_debug_info)}  @ offset 0x{header.offset:08x}"
+        f"strict={int(bool(header.strict_mode))}, exc handler={int(bool(header.has_exception_handler))}, "
+        f"debug info={int(bool(header.has_debug_info))}  @ offset 0x{header.offset:08x}"
     )
 
     lines = [header_line]
@@ -483,6 +485,7 @@ def format_bundle(data: bytes, bc_header: BytecodeFileHeader, table: StringTable
 
     blocks = []
     for entry in resolved:
+        assert entry.offset is not None and entry.bytecode_size_in_bytes is not None
         instructions = decode_function(data, entry.offset, entry.bytecode_size_in_bytes, version)
         blocks.append(format_function(data, entry, instructions, table, version, resolved, bc_header))
 

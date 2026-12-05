@@ -185,7 +185,7 @@ def _returns_undefined_register(block, cfg) -> bool:
     found = False
     for other in cfg.blocks:
         for i in other.instructions:
-            if i.dest_reg is None or f"r{i.dest_reg}" != value.name:
+            if i.dest_reg is None or f"r{i.dest_reg}" != getattr(value, "name", None):
                 continue
             if type(i.value).__name__ != "UndefinedLiteral":
                 return False

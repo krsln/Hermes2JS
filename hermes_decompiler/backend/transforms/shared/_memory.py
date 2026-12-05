@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, Literal, cast
+
 from hermes_decompiler.ir.expressions import (
     ArrayExpression, AssignmentExpression, CallExpression, Identifier, MemberExpression, NumericLiteral,
     ObjectExpression,
@@ -23,7 +25,7 @@ def property_key(member: MemberExpression) -> str | None:
     return None
 
 
-def stored_member(value) -> MemberExpression | None | bool:
+def stored_member(value) -> MemberExpression | Literal[False] | None:
     """The member a memory-store instruction assigns, `None` when it stores
     somewhere unknown, `False` when it only builds a literal (no earlier
     load can be affected)."""
@@ -39,7 +41,8 @@ def stored_member(value) -> MemberExpression | None | bool:
             and len(value.arguments) >= 2
     ):
         # A define is a store to `obj[key]`.
-        return MemberExpression(obj=value.arguments[0], prop=value.arguments[1], computed=True)
+        obj, prop = cast(Any, value.arguments[0]), cast(Any, value.arguments[1])
+        return MemberExpression(obj=obj, prop=prop, computed=True)
     return None
 
 

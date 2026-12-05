@@ -1,3 +1,4 @@
+from hermes_decompiler.ir import Expression
 from hermes_decompiler.frontend.handlers import OpcodeHandler, OpcodeContext, ArgsPattern, sequence, REG, UINT8
 from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import CallExpression, Identifier, MemberExpression, UndefinedLiteral
@@ -111,7 +112,7 @@ class Call1(OpcodeHandler):
         this_is_reference = isinstance(callee, MemberExpression) and isinstance(callee.obj, Identifier)
 
         if this_is_reference:
-            this_value = self.get_register_reference(ctx.analysis, this_reg, materialize=False)
+            this_value: Expression = self.get_register_reference(ctx.analysis, this_reg, materialize=False)
         else:
             this_value = self.get_register_expression(ctx.analysis, this_reg)
 

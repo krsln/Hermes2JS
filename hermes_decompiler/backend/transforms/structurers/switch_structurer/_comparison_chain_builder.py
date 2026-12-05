@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.regions import (
     IfRegion,
     SequenceRegion,
@@ -61,8 +63,8 @@ class _ComparisonChainSwitchBuilder:
         self.graph = graph
 
     def try_build(self, region: SequenceRegion, root: IfRegion, min_cases: int) -> bool:
-        self._pending_peels = []
-        self._tail = []
+        self._pending_peels: list[Any] = []
+        self._tail: list[Any] = []
         self._tail_may_follow = bool(region.children) and region.children[-1] is root
         chain = self._match_chain(root)
 

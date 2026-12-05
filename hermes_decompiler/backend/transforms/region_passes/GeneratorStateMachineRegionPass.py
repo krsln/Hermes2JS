@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import re
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
@@ -446,6 +448,7 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
                 # The value feeding the yield becomes part of the yield
                 # statement itself now - it must not also print as its
                 # own separate `rX = ...;` line.
+                assert value_instruction is not None
                 value_instruction.definition_used = True
 
             if isinstance(value, AwaitExpression) and not isinstance(value.argument, YieldExpression):
@@ -456,7 +459,7 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
                 # as-is instead of wrapping it in another
                 # YieldExpression, which would print "yield await X"
                 # for something that was only ever written as "await X".
-                folded_value = value
+                folded_value: Any = value
             else:
                 folded_value = YieldExpression(argument=value)
 

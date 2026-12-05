@@ -49,7 +49,7 @@ def _json_to_expression(value: object) -> Expression:
 class NewObjectWithBuffer(OpcodeHandler):
     """Create an object from a static map of values using buffer."""
 
-    ARGUMENTS = (
+    ARGUMENTS: tuple[ArgsPattern, ...] = (
         ArgsPattern(sequence(REG, UINT16, UINT16, UINT16, UINT16), "Reg8, UInt16, UInt16, UInt16, UInt16"),
         ArgsPattern(sequence(REG, UINT16, UINT16), "Reg8, UInt16, UInt16"),  # DEFINE_OPCODE_3
     )

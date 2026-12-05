@@ -50,12 +50,11 @@ class RegionVisitor:
     """
 
     def visit(self, node: Any) -> None:
-        method = getattr(
+        method: Any = getattr(
             self,
             f"visit_{type(node).__name__}",
             self.generic_visit,
         )
-        method: Any
         method(node)
 
     def generic_visit(self, node: Any) -> None:

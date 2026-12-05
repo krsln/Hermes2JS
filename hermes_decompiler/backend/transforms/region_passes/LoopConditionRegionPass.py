@@ -340,6 +340,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         if_region.else_body = None
 
         owner = self.graph.owner(header)
+        assert owner is not None
         self.graph.insert_at(owner, owner.children.index(header) + 1, if_region)
 
         return True
@@ -485,6 +486,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
 
                     if (
                             loop.initializer is None
+                            and induction_reg is not None
                             and self._find_pre_loop_definition(loop, induction_reg) is None
                     ):
                         safe = False
@@ -1235,7 +1237,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
     def _infer_induction_register(
             self,
             condition: Expression | None,
-            update_block: BasicBlock,
+            update_block: BasicBlock | None,
             condition_block: BasicBlock | None = None,
     ) -> int | None:
         """Identify the induction register via reaching definitions.

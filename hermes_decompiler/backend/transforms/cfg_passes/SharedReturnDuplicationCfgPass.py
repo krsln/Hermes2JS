@@ -24,6 +24,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 import re
+from typing import Any, cast
 from collections import deque
 
 from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
@@ -335,7 +336,7 @@ class SharedReturnDuplicationCfgPass:
             terminator = instruction.terminator
             if terminator is not None and getattr(terminator, "value", None) is not None:
                 instruction.terminator = dataclasses.replace(
-                    terminator, value=substitute_register(terminator.value, name, copy.deepcopy(constant))
+                    cast(Any, terminator), value=substitute_register(cast(Any, terminator).value, name, copy.deepcopy(constant))
                 )
         block.terminator = block.instructions[-1].terminator
 
@@ -372,7 +373,7 @@ class SharedReturnDuplicationCfgPass:
 
             return
 
-        retargeted = dataclasses.replace(pred.terminator, target=new_address)
+        retargeted = dataclasses.replace(cast(Any, pred.terminator), target=new_address)
         for instruction in pred.instructions:
             if instruction.terminator is pred.terminator:
                 instruction.terminator = retargeted

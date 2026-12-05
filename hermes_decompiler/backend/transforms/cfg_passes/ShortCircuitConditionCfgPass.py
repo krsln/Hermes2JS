@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 import copy
 import dataclasses
 import re
@@ -367,7 +369,7 @@ class ShortCircuitConditionCfgPass:
             # A pure value the second test reads through its register
             # (`r0 = arguments[1]; if (r0 !== undefined)`): the test takes the
             # value itself when nothing reads the register afterwards.
-            self._kept_effects = []
+            self._kept_effects: list[Any] = []
             second = self._fold_pure_setup(
                 successor, second, [arm, end_block], skip=[*sunk, *already], rematerialized=constants, end_reads=True,
             )
@@ -383,6 +385,7 @@ class ShortCircuitConditionCfgPass:
         edge = None
 
         if sunk:
+            assert end_block is not None
             edge = self._sink_copies(sunk, end_block, successor)
 
             if edge is None:
@@ -745,6 +748,7 @@ class ShortCircuitConditionCfgPass:
             # not known here.
             read_here = self._source_registers(instruction)
 
+            assert instruction.value is not None
             for node in instruction.value.walk():
                 if (
                         isinstance(node, Identifier)
@@ -1378,7 +1382,7 @@ class ShortCircuitConditionCfgPass:
                 break
 
             # A test that falls into the body (`15 !== t` jumping to END) is the end of this `||`, not another body.
-            if following.terminator.target != target and not self._falls_into(following, target):
+            if cast(Any, following.terminator).target != target and not self._falls_into(following, target):
                 return True
 
             current = following

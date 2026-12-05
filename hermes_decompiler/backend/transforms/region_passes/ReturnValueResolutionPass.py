@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 import re
 from collections import deque
@@ -300,7 +302,8 @@ class ReturnValueResolutionPass(RegionPass):
         `Ret` that tail-merging made out of several arms' copies is resolved
         along every one of them, and all must agree."""
         table = getattr(self.cfg, "tail_origins", {})
-        origins, pending = [], [before_instr]
+        origins: list[Any] = []
+        pending = [before_instr]
 
         # Tail merges nest (`if / else if / else`): follow the copies' own copies.
         while pending:

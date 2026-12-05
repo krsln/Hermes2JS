@@ -201,7 +201,7 @@ def _items_structurally_equal(a, b, loose: bool = False) -> bool:
         if (a_else is None) != (b_else is None):
             return False
 
-        if a_else is not None and not _sequence_structurally_equal(a_else, b_else, loose):
+        if a_else is not None and b_else is not None and not _sequence_structurally_equal(a_else, b_else, loose):
             return False
 
         return True

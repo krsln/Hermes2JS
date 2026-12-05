@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
@@ -217,7 +219,7 @@ class DeadMovEliminationPass(RegionPass):
         if reg in self._protected_registers.get(block, ()):
             return False
 
-        visited = set()
+        visited: set[Any] = set()
 
         start_index = block.instructions.index(after_instr) + 1
 

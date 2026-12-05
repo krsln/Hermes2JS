@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import cast
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor, IfRegion, SequenceRegion
 from hermes_decompiler.backend.transforms.shared import (
@@ -238,10 +240,10 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
         found without touching the arm."""
         children = [c for c in body.children if not (isinstance(c, BasicBlock) and not c.instructions)]
 
-        if not children or not all(isinstance(c, BasicBlock) for c in children) or not children[-1].instructions:
+        if not children or not all(isinstance(c, BasicBlock) for c in children) or not cast(BasicBlock, children[-1]).instructions:
             return None
 
-        result = children[-1].instructions[-1]
+        result = cast(BasicBlock, children[-1]).instructions[-1]
 
         if result.dest_reg != dest_reg or not isinstance(result.value, Expression) or not result.definition_used:
             return None
@@ -419,7 +421,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
         if not children or not all(isinstance(c, BasicBlock) for c in children):
             return None  # only handle flat all-BasicBlock arms for now
 
-        last_block = children[-1]
+        last_block = cast(BasicBlock, children[-1])
         if not last_block.instructions:
             return None
 
@@ -441,7 +443,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
         # BooleanChainRegionPass._is_pure, so a call sitting earlier
         # in the arm can't be silently absorbed into the folded
         # ConditionalExpression's operand tree.
-        for blk in children:
+        for blk in cast(list[BasicBlock], children):
             for instr in blk.instructions:
                 if instr is result:
                     continue
@@ -460,7 +462,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
         # whatever read its register by name would be left dangling: fold it
         # into the arm's value (`(r7 - 0.1379) / 7.787`) or refuse.
         absorbed = absorb_arm_definitions(
-            self.cfg, [i for blk in children for i in blk.instructions], result,
+            self.cfg, [i for blk in cast(list[BasicBlock], children) for i in blk.instructions], result,
         )
 
         if absorbed is None:

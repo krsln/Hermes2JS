@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import (
     IfRegion,
@@ -798,7 +800,7 @@ class _DominanceIfBuilder(RegionStructurer):
         """The test's taken edge enters code only it reaches, which ends in `return`s / `throw`s and never gets to
         `goto_block` (98/10919: `if (result !== null) { <the rest of the function> }` after the arm that falls
         into `goto_block`): the region is the body of the test and the arm runs on into `goto_block` after it."""
-        target = next((b for b in self.cfg.blocks if b.address == pred.terminator.target), None)
+        target = next((b for b in self.cfg.blocks if b.address == cast(Any, pred.terminator).target), None)
 
         if target is None or list(target.predecessors) != [pred]:
             return False
@@ -827,7 +829,7 @@ class _DominanceIfBuilder(RegionStructurer):
         that copy the returns: the arm then took in the code after `goto_block` and the tail merge moved the
         `return` of its first exit away, so the code ran on."""
         dominators = self.cfg.dominator_tree
-        target = next((b for b in self.cfg.blocks if b.address == pred.terminator.target), None)
+        target = next((b for b in self.cfg.blocks if b.address == cast(Any, pred.terminator).target), None)
 
         if target is None or list(target.predecessors) != [pred]:
             return False

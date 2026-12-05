@@ -1,3 +1,4 @@
+from typing import Any
 import re
 
 from hermes_decompiler.core.logging import get_logger
@@ -107,7 +108,7 @@ class FunctionMetadataParser:
             ]
         """
 
-        handlers = []
+        handlers: list[dict] = []
 
         if not line:
             return handlers

@@ -251,6 +251,7 @@ class RedundantJumpRegionPass(RegionPass, RegionVisitor):
                     isinstance(block, BasicBlock) and isinstance(next_sibling, BasicBlock)
                     and self._is_redundant_jump(block, next_sibling)
             ):
+                assert isinstance(block.terminator, TerminatorJump)
                 self._clear_trailing_jump(block, block.terminator)
 
                 if block.instructions:

@@ -27,6 +27,8 @@ jump onto its first block.
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import dataclasses
 
 from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
@@ -438,11 +440,12 @@ class SharedTailDuplicationCfgPass:
         if exits:
             clone.terminator = clone.instructions[-1].terminator
         else:
+            assert end is not None
             clone.terminator = TerminatorJump(target=end.address)
             clone.successors = [end]
             end.predecessors.append(clone)
 
-        retargeted = dataclasses.replace(second.terminator, target=clone.address)
+        retargeted = dataclasses.replace(cast(Any, second.terminator), target=clone.address)
         for instruction in second.instructions:
             if instruction.terminator is second.terminator:
                 instruction.terminator = retargeted
@@ -515,7 +518,7 @@ class SharedTailDuplicationCfgPass:
             if pred is faller:
                 pred.successors = [clone if s is tail else s for s in pred.successors]
             else:
-                retargeted = dataclasses.replace(pred.terminator, target=clone.address)
+                retargeted = dataclasses.replace(cast(Any, pred.terminator), target=clone.address)
                 for instruction in pred.instructions:
                     if instruction.terminator is pred.terminator:
                         instruction.terminator = retargeted

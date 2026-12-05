@@ -78,6 +78,7 @@ class GuardIntoConditionRegionPass(RegionPass, RegionVisitor):
         guard.instructions.pop()
         guard.terminator = None
 
+        assert region.condition is not None
         region.condition = BinaryExpression(
             left=region.condition, operator=LogicalOperator.AND, right=negate_condition(branch.condition)
         )

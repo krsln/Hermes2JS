@@ -130,6 +130,7 @@ class LoopExitBreakRegionPass(RegionPass, RegionVisitor):
         then_body = SequenceRegion()
         self.graph.transfer([marker], then_body)
 
+        assert isinstance(terminator, TerminatorConditionalBranch)
         if_region = IfRegion()
         if_region.condition = terminator.condition
         if_region.then_body = then_body

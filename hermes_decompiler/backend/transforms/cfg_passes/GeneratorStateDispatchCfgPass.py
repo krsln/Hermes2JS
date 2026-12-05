@@ -129,7 +129,7 @@ class GeneratorStateDispatchCfgPass:
         by_address = {block.address: block for block in self.cfg.blocks}
 
         entry_address = self.dispatch.dispatch_targets.get(0)
-        entry_block = by_address.get(entry_address)
+        entry_block = by_address.get(entry_address) if entry_address is not None else None
 
         if entry_block is None:
             logger.debug(
@@ -226,6 +226,7 @@ class GeneratorStateDispatchCfgPass:
             for instruction in reversed(outer_defs):
                 if (
                         not any(instruction in b.instructions for b in self.cfg.blocks)
+                        and instruction.dest_reg is not None
                         and self._is_read(instruction.dest_reg)
                 ):
                     entry_block.instructions.insert(0, instruction)
@@ -595,7 +596,7 @@ class GeneratorStateDispatchCfgPass:
         env_reg = prelude[1]
         head = min(dispatch_blocks, key=lambda b: b.address)
         inside = {b.id for b in dispatch_blocks}
-        constants: dict[int, list[int]] = {}
+        constants: dict[int, list[int | None]] = {}
 
         for block in self.cfg.blocks:
             for instruction in block.instructions:
@@ -728,7 +729,7 @@ class GeneratorStateDispatchCfgPass:
     # Per-site folding
     # ------------------------------------------------------------------
 
-    def _fold_site(self, site: SuspendSite, continuation: BasicBlock) -> OpcodeResult | None:
+    def _fold_site(self, site: SuspendSite, continuation: BasicBlock) -> tuple[int, OpcodeResult] | None:
         """
         Parse (without mutating) what `site.block` would become.
 
@@ -864,7 +865,7 @@ class GeneratorStateDispatchCfgPass:
                 # and stays in front of the suspend: the cut moves behind the last element store.
                 for later in range(end, result_index):
                     if block.instructions[later].handler in _FILL_HANDLERS and (
-                            (_operands(block.instructions[later]) or [None])[0] == value_reg
+                            (_operands(block.instructions[later]) or [-1])[0] == value_reg
                     ):
                         end = later + 1
 

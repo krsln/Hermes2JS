@@ -919,7 +919,7 @@ class _HandlerBuilder:
 
     @staticmethod
     def _find_catch_boundary(region: SequenceRegion, start: int, stop_at: set,
-                             shared_stop_at: set = frozenset()) -> int:
+                             shared_stop_at: set | frozenset = frozenset()) -> int:
 
         index = start
 

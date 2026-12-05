@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor, IfRegion
@@ -62,7 +63,7 @@ def _always_writes(body, register: int, value) -> bool:
             if instr.dest_reg == register and instr.value is not None:
                 written = instr
 
-        return written is not None and written.value.structurally_equal(value)
+        return written is not None and written.value is not None and written.value.structurally_equal(value)
 
     for child in reversed(getattr(body, "children", ())):
         if isinstance(child, IfRegion):
@@ -152,10 +153,16 @@ class UnfoldedMergeRepairPass(RegionPass):
     keeps its inlined value.
     """
 
-    def __init__(self, graph, cfg, snapshot=None):
+    def __init__(self, graph, cfg, snapshot=None) -> None:
         super().__init__(graph, cfg)
         # The flow as it was before the structurers rewrote the edges (`FlowSnapshot`).
         self._snapshot = snapshot
+        self._index: dict[int, set] | None = None
+        self._read_index: RegisterReadIndex | None = None
+        self._tail_copies: tuple | None = None
+        self._after_the_if_cache: tuple | None = None
+        self._sibling_body: Any = None
+        self._pinned_feeders: list[tuple] = []
 
     def _drop_indexes(self) -> None:
         """Forget what was indexed about the tree: a repair rewrote nodes."""
@@ -752,7 +759,10 @@ class UnfoldedMergeRepairPass(RegionPass):
         if self._read_index is None:
             self._read_index = RegisterReadIndex(self.cfg, self.graph.root)
 
-        return self._read_index.reads(write.dest_reg, end, ignore_blocks=(*region_blocks, *cut_off))
+        read_index = self._read_index
+        assert read_index is not None
+
+        return read_index.reads(write.dest_reg, end, ignore_blocks=(*region_blocks, *cut_off))
 
     @classmethod
     def _mov_source_register(cls, instruction) -> int:

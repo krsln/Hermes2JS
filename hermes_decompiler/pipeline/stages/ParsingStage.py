@@ -1,3 +1,4 @@
+from typing import Any
 from hermes_decompiler.core.Exceptions import OpcodeConstructionError
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.frontend.opcode import OpcodeEntry
@@ -10,7 +11,7 @@ logger = get_logger(__name__)
 
 class ParsingStage(PipelineStage):
     def run(self, context: PipelineContext) -> PipelineContext:
-        entries = []
+        entries: list[Any] = []
 
         for i, raw_line in enumerate(context.bytecode_lines):
             line = raw_line.strip()

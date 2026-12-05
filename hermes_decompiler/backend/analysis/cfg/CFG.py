@@ -12,6 +12,14 @@ if TYPE_CHECKING:
 
 
 class CFG:
+    # Set by the passes and the retry ladder that use them; declared here for the type checker only (no value:
+    # an unset one is still absent, which `getattr(cfg, name, default)` readers rely on).
+    duplicated_returns: bool
+    folded_values: list
+    unresolved_dispatch: bool
+    sibling_loop_exits: bool
+    fold_arm_guards: bool
+    loop_stubs: bool
 
     def __init__(self):
         self.loop_analysis: "LoopAnalysis | None" = None
