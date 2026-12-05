@@ -362,6 +362,11 @@ def repoint_references(
         if block.terminator is not None:
             block.terminator = swap(block.terminator, block.instructions[-1] if block.instructions else None)
 
+    _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_conditions, condition_value, readers)
+
+
+def _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_conditions, condition_value, readers) -> None:
+    """The region half of `repoint_references`: the tests of `if`/loop regions and `case` tests."""
     collector = _RegionCollector()
     collector.visit(root)
 
