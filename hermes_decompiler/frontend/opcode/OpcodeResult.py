@@ -40,7 +40,7 @@ class OpcodeResult:
             statement: Statement | None = None,
             terminator: Terminator | None = None,
             dest_reg: int | None = None,
-            env_source: tuple[int, int] | None = None,
+            env_source: tuple[int, int | None] | None = None,
     ):
         """
         Args:

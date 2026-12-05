@@ -74,7 +74,7 @@ strings to effectively 100% - see `tests/test_hermes_disassembler_object_literal
 from __future__ import annotations
 
 import struct
-from typing import Union
+from typing import Any, Union
 
 from hermes_disassembler.core.Exceptions import TruncatedFileError
 from hermes_disassembler.format.StringTable import StringTable
@@ -120,7 +120,7 @@ def decode_literal_buffer(
     truncated or padded).
     """
     tag6_is_undefined = bytecode_version >= _TAG6_IS_UNDEFINED_FROM_VERSION
-    values: list[LiteralValue] = []
+    values: list[Any] = []
     pos = offset
 
     while len(values) < count:

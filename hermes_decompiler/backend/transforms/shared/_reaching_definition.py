@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import deque
+from typing import TypeGuard
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.ir import Expression
@@ -10,7 +11,7 @@ from ._structural_key import structural_key
 __all__ = ["resolve_identifier", "is_bare_register"]
 
 
-def is_bare_register(expr) -> bool:
+def is_bare_register(expr) -> TypeGuard[Identifier]:
     """True for an `Identifier` that's still a literal `rN` register
     reference rather than a real, named JS-visible identifier."""
 

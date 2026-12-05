@@ -42,6 +42,7 @@ class LoopAnalysis:
         """
 
         dominator_tree = self.cfg.dominator_tree
+        assert dominator_tree is not None
         self.loops.clear()
 
         for tail in self.cfg.blocks:

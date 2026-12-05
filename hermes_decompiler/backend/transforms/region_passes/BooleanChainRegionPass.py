@@ -240,7 +240,7 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
         # and read `r3` after the statement above has already replaced it
         # (`r0 = r5(param1, r3) && ...`, `isArrayish` 96/12935). The register
         # holds the merged value from here on, so the copy reads it by name.
-        replacement = last.value
+        replacement: Expression = last.value
 
         if not last.definition_used and self._copy_would_reevaluate(old_last_value, last.dest_reg):
             replacement = Identifier(name=f"r{last.dest_reg}")
@@ -349,12 +349,15 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
         return False
 
     @staticmethod
-    def _is_operand_of(target: Node, root: Node) -> bool:
+    def _is_operand_of(target: Node | None, root: Node | None) -> bool:
         """True if `target` occurs inside `root`'s expression tree: by
         identity, or - for a non-trivial `target` - by structural
         equality (see `shared._repoint.repoint_node` for why trivial nodes never match
         structurally).
         """
+        if target is None or root is None:
+            return root is target
+
         if root is target:
             return True
 

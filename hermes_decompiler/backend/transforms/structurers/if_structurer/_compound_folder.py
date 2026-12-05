@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import (
     IfRegion,
@@ -456,7 +458,7 @@ class _CompoundConditionFolder:
                 or outer.condition is None
                 or outer.then_body is None
                 or target_block not in outer.then_body.covered_blocks
-                or index + 1 >= len(region.children)
+                or index + 1 >= len(cast(Any, region).children)
         ):
             return False
 
@@ -470,7 +472,7 @@ class _CompoundConditionFolder:
                 not isinstance(item, BasicBlock)
                 or any(i.statement is not None or i.terminator is not None or prints_definition(i)
                        for i in item.instructions)
-                for item in region.children[:index]
+                for item in cast(Any, region).children[:index]
         ):
             return False
 
@@ -634,7 +636,7 @@ class _CompoundConditionFolder:
 
         A block the later code of the region reaches by its own jump (98/2693: the code after a `throw`) would
         be printed inside an arm its jumper does not run."""
-        inside = set()
+        inside: set[Any] = set()
 
         for item in region.children[index:stop]:
             inside.update({item} if isinstance(item, BasicBlock) else item.covered_blocks)

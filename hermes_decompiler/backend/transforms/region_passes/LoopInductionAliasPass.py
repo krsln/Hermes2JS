@@ -6,6 +6,7 @@ from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor, IfRegion, LoopRegion, SwitchRegion
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.ir import Node
+from hermes_decompiler.ir import Expression
 from hermes_decompiler.ir.expressions import BinaryExpression, Identifier
 from hermes_decompiler.ir.terminators import TerminatorConditionalBranch
 from ._base import RegionPass
@@ -329,6 +330,8 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
         """
 
         right = loop.update.right
+
+        operands: list[Expression]
 
         if isinstance(right, Identifier):
             operands = [right]

@@ -66,6 +66,7 @@ _MEMBER_OR_PARAMETER_LOADS = frozenset({"LoadParam", "LoadParamLong", "GetById",
 class HermesAnalysis:
     metadata_list: list[dict[str, Any]]
     metadata: dict[str, Any]
+    is_generator_body: bool  # set by `OpcodeDispatcher.dispatch_all` before it reads it
 
     def __init__(self, metadata: dict[str, Any] | None = None) -> None:
         """
@@ -93,7 +94,7 @@ class HermesAnalysis:
         # Address of the instruction currently being handled.
         self.current_address: int | None = None
         # Instruction currently being handled (see `current_instruction_overwrites`).
-        self.current_entry = None
+        self.current_entry: Any = None
         # Addresses where each register is written inside a loop.
         self.loop_carried_writes: dict[str, list[int]] = {}
         # Forward-jump spans `(jump address, target address)`: an instruction
@@ -568,7 +569,7 @@ class HermesAnalysis:
         first = self._attempt(verbose, raw, creator_facts, duplicate_returns=False)
         first_lost = self._lost_edges
         chosen = first
-        levels = {id(first): False}
+        levels: dict[int, Any] = {id(first): False}
 
         if not raw and (self._has_goto(first[0]) or first_lost):
             # A `return` block shared between early exits in different `if`

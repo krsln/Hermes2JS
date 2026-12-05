@@ -247,6 +247,9 @@ class StringTable:
             if header.array_buffer_size is not None
             else header.literal_value_buffer_size
         )
+        if literal_value_buffer_size is None:
+            raise ValueError("bytecode header has neither array_buffer_size nor literal_value_buffer_size")
+
         offset = _align_up(offset + literal_value_buffer_size)
         object_key_buffer_offset = offset
 
@@ -261,10 +264,13 @@ class StringTable:
         # numProps: uint32}, see ObjectLiteral.py's _SHAPE_TABLE_ENTRY_SIZE,
         # duplicated here as a literal rather than imported to avoid a
         # circular import - ObjectLiteral.py already imports StringTable).
+        if header.obj_value_buffer_size is None and header.obj_shape_table_count is None:
+            raise ValueError("bytecode header has neither obj_value_buffer_size nor obj_shape_table_count")
+
         object_section_size = (
             header.obj_value_buffer_size
             if header.obj_value_buffer_size is not None
-            else header.obj_shape_table_count * 8
+            else (header.obj_shape_table_count or 0) * 8
         )
         offset = _align_up(offset + object_section_size)
         bigint_table_offset = offset

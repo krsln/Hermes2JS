@@ -37,7 +37,7 @@ class NodeVisitor:
 
         return self.generic_visit(node)
 
-    def generic_visit(self, node: Node) -> None:
+    def generic_visit(self, node: Node) -> Any:
         for child in node.children:
             self.visit(child)
 

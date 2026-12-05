@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor, LoopRegion
 from hermes_decompiler.backend.regions.LoopKind import LoopKind
@@ -118,7 +120,7 @@ class LoopContinueRegionPass(RegionPass, RegionVisitor):
     def _is_tail_of_body(self, block: BasicBlock, loop: LoopRegion, latch: BasicBlock) -> bool:
         """Is `block` the last thing run in its arm, and every `if` holding it the last item of the body (bar the
         latch, which the body ends with)?"""
-        node = block
+        node: Any = block
         region = self.graph.owner(block)
 
         while region is not None:
@@ -139,7 +141,7 @@ class LoopContinueRegionPass(RegionPass, RegionVisitor):
             if region is loop.body:
                 return True
 
-            node, region = region, getattr(region, "parent", None)
+            node, region = region, getattr(region, "parent", None)  # noqa
 
         return False
 

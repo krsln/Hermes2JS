@@ -540,7 +540,9 @@ class LoopBreakStructurer(RegionStructurer):
                 entry = OpcodeEntry(bytecode="<synthetic>: BreakStatement", hex_address="")
                 leaf.instructions.append(OpcodeResult(entry, statement=BreakStatement(label=None)))
 
-        owner_children = self.graph.owner(exit_block).children
+        exit_owner = self.graph.owner(exit_block)
+        assert exit_owner is not None
+        owner_children = exit_owner.children
         ordered = sorted(region, key=lambda b: owner_children.index(b))
 
         for member in ordered:

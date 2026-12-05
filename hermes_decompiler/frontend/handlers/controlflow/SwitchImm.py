@@ -25,7 +25,7 @@ class SwitchImm(OpcodeHandler):
         selector_reg = int(match.group(1))
         selector = self.get_register_expression(ctx.analysis, selector_reg)
 
-        case_map = {}
+        case_map: dict[int | str, int] = {}
 
         if ctx.entry.jump_table:
             first_case = int(match.group(4))
@@ -101,7 +101,7 @@ class StringSwitchImm(OpcodeHandler):
             ctx.analysis.goto_list.append(target)
             targets.append(target)
 
-        case_map = dict(ctx.entry.string_switch_table or ())
+        case_map: dict[int | str, int] = dict(ctx.entry.string_switch_table or ())
 
         default_target = ctx.entry.target_address
         terminator = TerminatorSwitch(selector=selector, case_map=case_map, default_target=default_target)

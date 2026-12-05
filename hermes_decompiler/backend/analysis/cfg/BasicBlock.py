@@ -32,6 +32,11 @@ class BasicBlock:
     same input, run after run.
     """
 
+    # Set on copies made by the duplication passes (see `SharedTailDuplicationCfgPass`, `FallThroughLayoutCfgPass`);
+    # declared for the type checker only, an ordinary block has neither.
+    tail_copy: bool
+    follows: "BasicBlock"
+
     def __init__(self, block_id: int, address: int):
         self.id = block_id
         self.address = address

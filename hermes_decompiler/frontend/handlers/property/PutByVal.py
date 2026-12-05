@@ -1,3 +1,4 @@
+from hermes_decompiler.ir import Expression
 from hermes_decompiler.frontend.handlers import OpcodeHandler, OpcodeContext, ArgsPattern, sequence, REG, UINT8
 from hermes_decompiler.frontend.handlers.shared import define_non_enumerable, fold_object_property
 from hermes_decompiler.frontend.opcode import OpcodeResult
@@ -133,7 +134,7 @@ class PutOwnByVal(OpcodeHandler):
         obj = self.get_register_reference(ctx.analysis, obj_reg)
 
         if enumerable != 1:
-            expression = define_non_enumerable(obj, key, right)
+            expression: Expression = define_non_enumerable(obj, key, right)
         else:
             left = MemberExpression(obj=obj, prop=key, computed=True)
             expression = AssignmentExpression(left=left, operator=AssignmentOperator.ASSIGN, right=right)

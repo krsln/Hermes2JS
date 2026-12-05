@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
-from typing import Callable
+from typing import Any, Callable
 
 from hermes_decompiler.frontend.handlers import OpcodeContext
 from hermes_decompiler.frontend.opcode import OpcodeResult
@@ -31,6 +31,7 @@ from hermes_decompiler.ir.expressions import (
     NumericLiteral,
     ObjectExpression,
     ObjectProperty,
+    SpreadElement,
     StringLiteral,
     UndefinedLiteral,
 )
@@ -40,7 +41,7 @@ def fold_into_literal(
         ctx: OpcodeContext,
         reg: int,
         literal_type: type,
-        extend: Callable[[Expression], Expression | None],
+        extend: Callable[[Any], Expression | None],
 ) -> OpcodeResult | None:
     """Replaces `reg`'s in-progress literal with `extend(literal)`.
 
@@ -151,9 +152,9 @@ def object_property(key: Expression, value: Expression) -> ObjectProperty:
     return ObjectProperty(key=key, value=value, computed=True)
 
 
-def static_key(prop: ObjectProperty) -> str | None:
+def static_key(prop: ObjectProperty | SpreadElement) -> str | None:
     """A property's key as a string, when it is known statically."""
-    if prop.computed:
+    if not isinstance(prop, ObjectProperty) or prop.computed:
         return None
 
     if isinstance(prop.key, StringLiteral):
@@ -228,14 +229,16 @@ def fold_slot_value(ctx: OpcodeContext, reg: int, slot: int, value: Expression) 
     def extend(obj: ObjectExpression) -> ObjectExpression | None:
         props = obj.properties
 
-        if slot >= len(props) or not isinstance(props[slot].value, (NullLiteral, UndefinedLiteral)):
+        target = props[slot] if slot < len(props) else None
+
+        if not isinstance(target, ObjectProperty) or not isinstance(target.value, (NullLiteral, UndefinedLiteral)):
             return None
 
         if slot_key(ctx, reg, slot) is None:
             return None
 
         return ObjectExpression(
-            properties=props[:slot] + (dataclasses.replace(props[slot], value=value),) + props[slot + 1:],
+            properties=props[:slot] + (dataclasses.replace(target, value=value),) + props[slot + 1:],
         )
 
     return fold_into_literal(ctx, reg, ObjectExpression, extend)

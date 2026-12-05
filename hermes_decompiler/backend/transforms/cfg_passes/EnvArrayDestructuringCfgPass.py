@@ -37,7 +37,7 @@ from hermes_decompiler.backend.transforms.cfg_passes.ArrayDestructuringCfgPass i
     ArrayDestructuringCfgPass, _Ctx, _handlers, _only_successor, _taken_fall,
 )
 from hermes_decompiler.backend.transforms.shared._repoint import _reads_register_by_name
-from hermes_decompiler.ir.expressions import ArrayExpression, AssignmentExpression
+from hermes_decompiler.ir.expressions import ArrayExpression, AssignmentExpression, CallExpression, SpreadElement
 from hermes_decompiler.ir.Operators import AssignmentOperator
 from hermes_decompiler.ir.terminators import TerminatorJump
 
@@ -348,7 +348,9 @@ class EnvArrayDestructuringCfgPass:
         targets, drop, join, drop_before, removed_handlers = match
 
         begin = head.instructions[bi]
+        assert isinstance(begin.value, CallExpression)
         source = begin.value.arguments[0]
+        assert not isinstance(source, SpreadElement)
 
         pattern = AssignmentExpression(
             left=ArrayExpression(elements=tuple(targets)),

@@ -34,7 +34,7 @@ def _resolve_private_field_name(ctx: OpcodeContext, private_name_reg: int) -> st
 
     if env_source is not None and ctx.function_id is not None and ctx.batch_tables is not None:
         depth, slot = env_source
-        name = ctx.batch_tables.private_name_table.name_for(ctx.function_id, depth, slot)
+        name = ctx.batch_tables.private_name_table.name_for(ctx.function_id, depth, slot) if slot is not None else None
 
         if name is not None:
             # PrivateNameTable's own names already carry the leading

@@ -83,6 +83,7 @@ class TestConstantSinkCfgPass:
 
         for load in reversed(loads):
             register = load.dest_reg
+            assert register is not None
             later = block.instructions[block.instructions.index(load) + 1:]
 
             if any(i.dest_reg == register for i in later if i.terminator is None):

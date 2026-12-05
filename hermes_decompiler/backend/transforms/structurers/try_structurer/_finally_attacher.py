@@ -744,6 +744,7 @@ class _FinallyAttacher:
         # `strip_duplicate_run`) - calling `strip_duplicate_run`
         # separately first would consume the match before
         # `_extract_tail` ever got to look for it.
+        assert cfg is not None
         tail = self._extract_tail(try_region.try_body, finally_item_triples, cfg)
 
         if trailing_copy is not None:

@@ -58,7 +58,7 @@ def _handlers(block: BasicBlock) -> list[str]:
     return [instruction.handler for instruction in block.instructions]
 
 
-def _taken_fall(block: BasicBlock):
+def _taken_fall(block: BasicBlock) -> tuple[BasicBlock, BasicBlock] | None:
     """(taken, fallthrough) of a conditional block, or None."""
     if len(block.successors) != 2:
         return None
@@ -433,7 +433,7 @@ class ArrayDestructuringCfgPass:
 
         it, src = begin_ops
         ctx.iterators.add(it)
-        tail = head.instructions[begin_index + 1:]
+        tail: list[Any] = head.instructions[begin_index + 1:]
 
         # [Mov t <- src], IteratorNext, Mov x <- it, StrictEq, LoadConstUndefined, JmpTrue
         shapes = [i.handler for i in tail]
@@ -562,7 +562,7 @@ class ArrayDestructuringCfgPass:
             cur_block, cur_insts = head, [jmp] if shared_undefined else [undef_e, jmp]
 
         # Element 1's copy `Mov e1 <- v1` may be folded away, the store then reads v1 itself.
-        first_value = v1
+        first_value: int | None = v1
         seen: set[int] = set()
 
         while True:
@@ -637,6 +637,7 @@ class ArrayDestructuringCfgPass:
                     and ((peeled is None and items[-1].default is None)
                          or (peeled is not None and ctx.peeled_form is not False)):
                 props = []
+                assert prev_tmp is not None
                 source_reg = _operands(peeled)[0] if peeled is not None else prev_tmp
 
                 while insts:
@@ -645,7 +646,9 @@ class ArrayDestructuringCfgPass:
                     if read is None:
                         break
 
+                    assert insts[0].dest_reg is not None
                     leaf = _Elem("reg", insts[0].dest_reg, insts[0])
+                    leaf_reg: int = insts[0].dest_reg
                     self_read = insts[0].dest_reg == prev_tmp
                     insts = insts[1:]
 
@@ -666,36 +669,36 @@ class ArrayDestructuringCfgPass:
                     copies = 0
 
                     while copies < len(insts) and insts[copies].handler == "Mov" \
-                            and _operands(insts[copies])[1] == leaf.reg \
-                            and _operands(insts[copies])[0] not in (leaf.reg, source_reg):
+                            and _operands(insts[copies])[1] == leaf_reg \
+                            and _operands(insts[copies])[0] not in (leaf_reg, source_reg):
                         copies += 1
 
-                    after = insts[copies:]
+                    rest_insts = insts[copies:]
 
                     # The environment the slot belongs to is created right before its first store: it moves in
                     # front of the pattern (an allocation; 99/13197).
-                    creates = []
+                    leaf_creates: list[Any] = []
 
-                    if leaf.default is not None and after and after[0].handler in _ENV_CREATES \
-                            and not ctx.hoist and _is_env_creation(after[0]) and len(after) > 1:
-                        creates = [after[0]]
-                        after = after[1:]
+                    if leaf.default is not None and rest_insts and rest_insts[0].handler in _ENV_CREATES \
+                            and not ctx.hoist and _is_env_creation(rest_insts[0]) and len(rest_insts) > 1:
+                        leaf_creates = [rest_insts[0]]
+                        rest_insts = rest_insts[1:]
 
                     store = None
 
-                    if after:
-                        store = (_plain_store(after[0], leaf.reg) or _plain_store_of_read(after[0], source_reg, read,
-                                                                                          leaf.reg)
-                                 or _environment_store_of(after[0], leaf.reg))
+                    if rest_insts:
+                        store = (_plain_store(rest_insts[0], leaf_reg) or _plain_store_of_read(rest_insts[0], source_reg, read,
+                                                                                          leaf_reg)
+                                 or _environment_store_of(rest_insts[0], leaf_reg))
 
                     # `{ a: slot }`: the value goes straight into an environment slot (nothing runs on the way).
                     if store is not None and _is_env_slot(store, self._env_names) \
-                            and not any(_reads_name(after[0], f"r{c.dest_reg}") for c in creates):
+                            and not any(_reads_name(rest_insts[0], f"r{c.dest_reg}") for c in leaf_creates):
                         leaf.slot = store
-                        ctx.hoist.extend(creates)
-                        ctx.slot_copies.append((leaf.reg, store))
+                        ctx.hoist.extend(leaf_creates)
+                        ctx.slot_copies.append((leaf_reg, store))
                         ctx.slot_copies.extend((_operands(c)[0], store) for c in insts[:copies])
-                        insts = after[1:]
+                        insts = rest_insts[1:]
 
                     props.append((read, leaf))
 
@@ -713,7 +716,7 @@ class ArrayDestructuringCfgPass:
                         ctx.peeled_form = True
 
                     prev_tmp = None
-                    matched_rest = self._match_object_rest(insts, items[-1].temp, ctx)
+                    matched_rest = self._match_object_rest(insts, source_reg, ctx)
 
                     if matched_rest is not None:
                         items[-1].rest, insts = matched_rest
@@ -741,7 +744,11 @@ class ArrayDestructuringCfgPass:
                         # `[..., slot] = src`: the element is stored into a slot that needs no evaluation.
                         items[-1] = _Elem("target", items=None, default=store, temp=prev_tmp)
 
-                        if insts[lead].value.right.name == f"r{first_value}":
+                        stored = insts[lead].value
+                        assert isinstance(stored, AssignmentExpression)
+
+                        if isinstance(stored.right, Identifier) and stored.right.name == f"r{first_value}" \
+                                and first_value is not None:
                             ctx.fetched.append((first_value, store))
 
                         insts = insts[lead + 1:]
@@ -989,6 +996,7 @@ class ArrayDestructuringCfgPass:
         if len(default_block.predecessors) != 1 or {p.id for p in join.predecessors} != {block.id, default_block.id}:
             return None
 
+        assert leaf.reg is not None
         default = self._default_value(default_block, leaf.reg, join, set(flags))
 
         if default is None:
@@ -1167,8 +1175,10 @@ class ArrayDestructuringCfgPass:
         items, drop, join, kept_undefined, removed_handlers, cleanup, restores, hoist = match
 
         begin = head.instructions[begin_index]
+        assert isinstance(begin.value, CallExpression)
         source = begin.value.arguments[0]
 
+        assert not isinstance(source, SpreadElement)
         pattern = AssignmentExpression(
             left=_pattern_expression(items),
             operator=AssignmentOperator.ASSIGN,
@@ -1488,7 +1498,7 @@ def _pattern_expression(items) -> ArrayExpression:
         elif item.kind == "target":
             elements.append(item.default)
         elif item.kind == "object":
-            properties = [
+            properties: list[Any] = [
                 ObjectProperty(key=Identifier(name=name), value=_with_default(
                     leaf.slot or Identifier(name=f"r{leaf.reg}"), leaf.default))
                 for name, leaf in item.props

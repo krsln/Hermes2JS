@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import re
 from types import SimpleNamespace
 
@@ -392,7 +394,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         if not isinstance(element, int) or not isinstance(loop.body, SequenceRegion):
             return
 
-        found = []
+        found: list[Any] = []
 
         for child in loop.body.children:
             if not isinstance(child, BasicBlock):
@@ -445,6 +447,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
 
         for item in pattern.elements:
             if isinstance(item, SpreadElement):
+                assert isinstance(item.argument, Identifier)
                 names.append(f"...{item.argument.name}")
             elif isinstance(item, Identifier):
                 names.append(item.name)

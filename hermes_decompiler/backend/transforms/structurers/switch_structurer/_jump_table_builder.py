@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import SequenceRegion, SwitchCase, SwitchRegion
 from hermes_decompiler.core.Exceptions import StructurerInvariantError
@@ -197,7 +199,7 @@ class _JumpTableSwitchBuilder:
         if empty_cases:
             resolved = [r for r in resolved if r[1] is not merge_item]
 
-        all_items = [item for _, item in resolved]
+        all_items: list[Any] = [item for _, item in resolved]
 
         if default_item is not None:
             all_items.append(default_item)

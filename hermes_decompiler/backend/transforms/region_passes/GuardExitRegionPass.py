@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import IfRegion, RegionVisitor, SequenceRegion
 from hermes_decompiler.core.logging import get_logger
@@ -145,7 +147,7 @@ class GuardExitRegionPass(RegionPass, RegionVisitor):
             return
 
         tail = exit_owner.children[exit_owner.children.index(exit_block):]
-        covered = set()
+        covered: set[Any] = set()
 
         # The function's own last `return` (another path enters it: the natural exit of a loop) is not part of
         # the tail the branch takes (98/5429 `findInitialRoute`).
@@ -196,6 +198,7 @@ class GuardExitRegionPass(RegionPass, RegionVisitor):
         self.graph.transfer(list(tail), then_body)
 
         if_region = IfRegion()
+        assert isinstance(branch, TerminatorConditionalBranch)
         if_region.condition = branch.condition
         if_region.then_body = then_body
         if_region.else_body = None
@@ -359,7 +362,7 @@ class GuardExitRegionPass(RegionPass, RegionVisitor):
     def _falls_on_to(self, owner: SequenceRegion, block: BasicBlock, follower: BasicBlock) -> bool:
         """True if the next thing to run after `block` finishes is `follower`."""
         sequence: SequenceRegion = owner
-        item = block
+        item: Any = block
 
         while True:
             index = sequence.children.index(item)

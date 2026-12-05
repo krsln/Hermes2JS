@@ -590,7 +590,7 @@ class RegisterReadIndex:
     """
 
     def __init__(self, cfg, root) -> None:
-        events = []
+        events: list[tuple] = []
 
         for block in cfg.blocks:
             for instr in block.instructions:

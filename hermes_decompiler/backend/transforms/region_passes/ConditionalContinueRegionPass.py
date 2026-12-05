@@ -120,6 +120,7 @@ class ConditionalContinueRegionPass(RegionPass, RegionVisitor):
         if_region.then_body = then_body
         if_region.else_body = None
 
+        assert owner is not None
         self.graph.insert_at(owner, owner.children.index(block) + 1, if_region)
         self._rejoin_else_arm(owner, block)
 
@@ -169,6 +170,7 @@ class ConditionalContinueRegionPass(RegionPass, RegionVisitor):
             return
 
         then_body = parent.then_body
+        assert parent.condition is not None
         parent.condition = negate_condition(parent.condition)
         parent.then_body = owner
         parent.else_body = None

@@ -1,3 +1,4 @@
+from hermes_decompiler.ir import Expression
 from hermes_decompiler.frontend.handlers import OpcodeHandler, OpcodeContext, ArgsPattern, sequence, REG, UINT8, UINT16
 from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import Identifier, MemberExpression, NumericLiteral
@@ -52,7 +53,7 @@ class LoadFromEnvironment(OpcodeHandler):
             class_name = ctx.batch_tables.class_environment_table.name_for(ctx.function_id, depth, slot)
 
         if class_name is not None:
-            expression = Identifier(name=class_name)
+            expression: Expression = Identifier(name=class_name)
             env_source = None
         else:
             expression = MemberExpression(obj=env, prop=NumericLiteral(slot), computed=True)

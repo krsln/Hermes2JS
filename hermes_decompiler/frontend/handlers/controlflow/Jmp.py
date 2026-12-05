@@ -91,7 +91,7 @@ class JmpTrue(OpcodeHandler):
             # arm's write stays unprinted for now (a fold may still absorb it;
             # `UnfoldedMergeRepairPass` prints it when none does).
             state.mark_read()
-            value = Identifier(name=f"r{reg}")
+            value: Expression = Identifier(name=f"r{reg}")
         else:
             value = self.get_register_expression(ctx.analysis, reg)
 
