@@ -53,6 +53,55 @@ from hermes_decompiler.ir.terminators import TerminatorConditionalBranch, Termin
 
 logger = get_logger(__name__)
 
+# The order dependencies of `StructuralAnalyzer.build`, as data: (earlier, later, why). The reasons are the ones the
+# comments in `build` give; `tests/test_pass_order.py` checks that every name is a pass `build` runs and that each
+# pair is in this order, so moving or renaming a pass fails a test instead of changing output silently (F-384).
+# Passes without a pair here have no dependency their comments name.
+PASS_ORDER: tuple[tuple[str, str, str], ...] = (
+    ("ValueConditionFoldCfgPass", "SequenceStructurer", "CFG passes run first, before any region exists"),
+    ("ShortCircuitConditionCfgPass", "SequenceStructurer", "CFG passes run first, before any region exists"),
+    ("LoopStructurer", "LoopBreakStructurer", "the break structurer reads the loops the first one built"),
+    ("LoopBreakStructurer", "IfStructurer", "an `if` would otherwise claim the loop exit"),
+    ("LoopLabeledExitStructurer", "IfStructurer", "an `if` would otherwise claim the labeled exit"),
+    ("IfStructurer", "TryStructurer", "if nesting is established before try/catch"),
+    ("IfStructurer", "SwitchStructurer", "comparison chains arrive as IfRegions"),
+    ("IfTailMergeRegionPass", "BooleanChainRegionPass", "hoist the duplicated tail before shapes are matched"),
+    ("IfTailMergeRegionPass", "ConditionalExpressionRegionPass", "hoist the duplicated tail before shapes are matched"),
+    ("IfTailMergeRegionPass", "NullishAssignmentRegionPass", "hoist the duplicated tail before shapes are matched"),
+    ("IfTailMergeRegionPass", "LoopConditionRegionPass", "see the ordering comment of LoopConditionRegionPass"),
+    ("BooleanChainRegionPass", "ConditionalExpressionRegionPass", "arms must already hold folded `&&`/`||` conditions"),
+    ("BooleanChainRegionPass", "UnfoldedMergeRepairPass", "repairs only what every fold pass left as an `if`"),
+    ("ConditionalExpressionRegionPass", "UnfoldedMergeRepairPass", "repairs only what every fold pass left as an `if`"),
+    ("NullishAssignmentRegionPass", "UnfoldedMergeRepairPass", "repairs only what every fold pass left as an `if`"),
+    ("IfStructurer", "LoopConditionRegionPass", "inner conditions are clean IfRegion conditions only after it"),
+    ("SwitchStructurer", "LoopConditionRegionPass", "inner conditions are clean SwitchRegion conditions only after it"),
+    ("LoopConditionRegionPass", "LoopGuardInitializerPass", "needs loop.update/initializer populated"),
+    ("LoopConditionRegionPass", "LoopInductionAliasPass", "needs loop.update/initializer populated"),
+    ("LoopInductionAliasPass", "ForEachRegionPass", "unaliased registers keep its register walk on the right candidate"),
+    ("LoopGuardInitializerPass", "ForEachRegionPass", "unaliased registers keep its register walk on the right candidate"),
+    ("LoopStructurer", "ForEachRegionPass", "reclassifies a loop an earlier pass built"),
+    ("TryStructurer", "ForEachRegionPass", "reclassifies a loop an earlier pass built"),
+    ("LoopConditionRegionPass", "ForEachRegionPass", "the header terminator must already be `loop.condition`"),
+    ("LoopConditionRegionPass", "GeneratorStateMachineRegionPass", "a folded yield disturbs block adjacency"),
+    ("LoopInductionAliasPass", "GeneratorStateMachineRegionPass", "a folded yield disturbs block adjacency"),
+    ("ForEachRegionPass", "GeneratorStateMachineRegionPass", "folding first corrupted for-of recognition (15185)"),
+    ("DeadMovEliminationPass", "FreshValueCopyFoldPass", "the copy fold relies on the dead copies being gone"),
+    ("DeadMovEliminationPass", "DeadUndefinedStorePass", "needs liveness after every pass that rewrites reads"),
+    ("FreshValueCopyFoldPass", "DeadUndefinedStorePass", "can expose more dead stores"),
+    ("ReturnValueResolutionPass", "TrailingReturnRegionPass", "turns `return r0;` into `return undefined;` first"),
+    ("DeadMovEliminationPass", "TrailingReturnRegionPass", "that pass still sees the return as a read"),
+    ("ReturnValueResolutionPass", "EmptyIfArmRegionPass", "must see the final result of the passes above"),
+    ("DeadMovEliminationPass", "EmptyIfArmRegionPass", "must see the final result of the passes above"),
+    ("FreshValueCopyFoldPass", "EmptyIfArmRegionPass", "must see the final result of the passes above"),
+    ("DeadUndefinedStorePass", "EmptyIfArmRegionPass", "must see the final result of the passes above"),
+    ("TrailingReturnRegionPass", "EmptyIfArmRegionPass", "must see the final result of the passes above"),
+    ("EmptyIfArmRegionPass", "ConstantConditionRegionPass", "drop the empty arms before folding constants"),
+    ("EmptyIfArmRegionPass", "NestedIfMergeRegionPass", "needs the empty arms gone first"),
+)
+
+# Runs after everything else: it names variables from what the passes before it left.
+LAST_PASS = "InductionVariableNamingPass"
+
 # Terminators that should always be consumed by a structurer.
 # If one remains after build(), the CFG shape was not recognized and
 # will be emitted as a raw goto/switch instead of structured JS.
