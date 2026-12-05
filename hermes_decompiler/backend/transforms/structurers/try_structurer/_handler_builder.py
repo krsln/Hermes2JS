@@ -162,43 +162,53 @@ class _HandlerBuilder:
             loop_home = self._find_guard_home(start_repr, start_block, handler)
 
         if loop_home is not None:
-            body, body_start_idx, body_end_idx = loop_home
+            return self._build_in_nested_body(lca_seq, handler_idx, handler_block, handler, loop_home)
 
-            stop_at = self._catch_stop_blocks(handler_block, handler)
+        return self._build_in_sequence(lca_seq, start_idx, handler_idx, handler_block, handler)
 
-            catch_end = self._find_catch_boundary(
-                lca_seq,
-                handler_idx,
-                stop_at,
-            )
+    # -------------------------------------------------------------
 
-            # Same ordering requirement as the ordinary path below:
-            # the catch content sits in a DIFFERENT sequence (`lca_seq`)
-            # than the try content (`body`), so the two splices can't
-            # invalidate each other's indices either way - but keeping
-            # catch first mirrors the ordinary path for consistency.
-            catch_items = self.graph.splice_out(
-                lca_seq,
-                handler_idx,
-                catch_end,
-            )
+    def _build_in_nested_body(self, lca_seq, handler_idx: int, handler_block, handler: dict, loop_home) -> TryRegion:
+        """The `TryRegion` whose protected code sits in a loop's (or guard's) body, the catch in `lca_seq`."""
+        body, body_start_idx, body_end_idx = loop_home
 
-            try_items = self.graph.splice_out(
-                body,
-                body_start_idx,
-                body_end_idx + 1,
-            )
+        stop_at = self._catch_stop_blocks(handler_block, handler)
 
-            try_region = self._assemble(try_items, catch_items, handler_block)
+        catch_end = self._find_catch_boundary(
+            lca_seq,
+            handler_idx,
+            stop_at,
+        )
 
-            self.graph.insert_at(
-                body,
-                body_start_idx,
-                try_region,
-            )
+        # Same ordering requirement as the ordinary path below:
+        # the catch content sits in a DIFFERENT sequence (`lca_seq`)
+        # than the try content (`body`), so the two splices can't
+        # invalidate each other's indices either way - but keeping
+        # catch first mirrors the ordinary path for consistency.
+        catch_items = self.graph.splice_out(
+            lca_seq,
+            handler_idx,
+            catch_end,
+        )
 
-            return try_region
+        try_items = self.graph.splice_out(
+            body,
+            body_start_idx,
+            body_end_idx + 1,
+        )
 
+        try_region = self._assemble(try_items, catch_items, handler_block)
+
+        self.graph.insert_at(
+            body,
+            body_start_idx,
+            try_region,
+        )
+
+        return try_region
+
+    def _build_in_sequence(self, lca_seq, start_idx: int, handler_idx: int, handler_block, handler: dict) -> TryRegion | None:
+        """The ordinary `TryRegion`: protected code and catch are items of `lca_seq`; None for an extent that is not clear."""
         # Determine how far the protected content actually extends by
         # scanning FORWARD from `start_idx` over the CURRENT tree,
         # rather than locating `try_blocks[-1]` (a reference fixed once,
@@ -296,8 +306,6 @@ class _HandlerBuilder:
         )
 
         return try_region
-
-    # -------------------------------------------------------------
 
     def _catch_stop_blocks(self, handler_block: BasicBlock, handler: dict | None = None) -> set:
         """Where the catch body ends: the block its paths merge into.
