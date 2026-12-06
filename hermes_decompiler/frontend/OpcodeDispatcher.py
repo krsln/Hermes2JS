@@ -1,16 +1,13 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
 
 from hermes_decompiler.core.Exceptions import AnalysisContextError, NoHandlerError, OpcodeDispatchError
 from hermes_decompiler.core.logging import get_logger
+from hermes_decompiler.frontend.analysis import AnalysisState
 from hermes_decompiler.frontend.handlers import HandlerLoader, OpcodeHandler, OpcodeContext
 from hermes_decompiler.frontend.opcode import OpcodeEntry, OpcodeResult
 from hermes_decompiler.ir.expressions import AwaitExpression, Expression, Identifier, RawExpression
-
-if TYPE_CHECKING:
-    from hermes_decompiler.backend.runtime import HermesAnalysis
 
 logger = get_logger(__name__)
 
@@ -31,7 +28,7 @@ class OpcodeDispatcher:
         OpcodeHandler implementations.
     """
 
-    def __init__(self, analysis: HermesAnalysis, *, function_id: int | None = None, batch_tables=None):
+    def __init__(self, analysis: AnalysisState, *, function_id: int | None = None, batch_tables=None):
         # Loading handlers here - on first actual use - rather than as a
         # module-level call is deliberate: `HandlerLoader.load()` defaults
         # to `strict=True`, so a single broken handler module raises
@@ -86,7 +83,7 @@ class OpcodeDispatcher:
     @staticmethod
     def dispatch_all(
             entries: list[OpcodeEntry],
-            analysis: HermesAnalysis,
+            analysis: AnalysisState,
             *,
             strict: bool = False,
             function_id: int | None = None,
@@ -102,7 +99,7 @@ class OpcodeDispatcher:
 
         # --- Pass 1 (scratch, discarded) ---------------------------------
         # Runs the exact same dispatch as the real pass, on a throwaway
-        # HermesAnalysis, purely to harvest which register gets WRITTEN
+        # AnalysisState, purely to harvest which register gets WRITTEN
         # at which address. `dest_reg`/`entry.address` are recorded on
         # every OpcodeResult unconditionally (regardless of any inlining
         # decision), so this pass doesn't need loop-range awareness
@@ -110,7 +107,7 @@ class OpcodeDispatcher:
         # normal walk. Errors are always swallowed here (never `strict`):
         # a bad opcode shouldn't stop harvesting, and any real error is
         # still reported/raised by pass 2 below.
-        scratch = type(analysis)(metadata=analysis.metadata)
+        scratch = AnalysisState(metadata=analysis.metadata)
         scratch.loop_ranges = loop_ranges
         scratch.skip_ranges = skip_ranges
         scratch.default_null_writes = default_null_writes
@@ -147,7 +144,7 @@ class OpcodeDispatcher:
         # --- Pass 2 (real) ------------------------------------------------
         # Same walk again, on the caller's actual `analysis`, now armed
         # with both the loop ranges and the loop-carried write addresses
-        # harvested above - see `HermesAnalysis.defined_and_used_in_same_loop`.
+        # harvested above - see `AnalysisState.defined_and_used_in_same_loop`.
         analysis.loop_ranges = loop_ranges
         analysis.skip_ranges = skip_ranges
         analysis.default_null_writes = default_null_writes
@@ -161,7 +158,7 @@ class OpcodeDispatcher:
     @staticmethod
     def _run_pass(
             entries: list[OpcodeEntry],
-            analysis: HermesAnalysis,
+            analysis: AnalysisState,
             *,
             strict: bool,
             function_id: int | None = None,
@@ -228,7 +225,7 @@ class OpcodeDispatcher:
         return {target: jumps[0] for target, jumps in found.items() if len(jumps) == 1}
 
     @staticmethod
-    def _tests_the_resume_flag(entry: OpcodeEntry, analysis: HermesAnalysis) -> bool:
+    def _tests_the_resume_flag(entry: OpcodeEntry, analysis: AnalysisState) -> bool:
         """`JmpTrue <Addr>, rN` where `rN` holds the flag `ResumeGenerator` set (a generator's return test)."""
         if entry.opcode not in ("JmpTrue", "JmpTrueLong", "JmpFalse", "JmpFalseLong"):
             return False
@@ -239,7 +236,7 @@ class OpcodeDispatcher:
         return state is not None and isinstance(state.value, Identifier) and state.value.name == "__resumeIsReturn"
 
     @staticmethod
-    def _forget_the_dead_end_arm(analysis: HermesAnalysis, jump: int, target: int) -> None:
+    def _forget_the_dead_end_arm(analysis: AnalysisState, jump: int, target: int) -> None:
         """The code between a forward jump and its target ends in a `Ret`/`Throw`/`Jmp`, so nothing it wrote
         reaches the target: there the registers hold what they held at the jump (96/8059, `Mov r2, r1` in the
         fall-through arm, `r2` read in the arm the jump goes to)."""
@@ -255,7 +252,7 @@ class OpcodeDispatcher:
                 pass
 
     @staticmethod
-    def _handle_generator_await(analysis: HermesAnalysis) -> None:
+    def _handle_generator_await(analysis: AnalysisState) -> None:
         """
         Rewrites
 
@@ -316,7 +313,7 @@ class OpcodeDispatcher:
         """
         Addresses of `LoadConstNull R` that directly follow a forward conditional jump over it which tests `R`
         (`if (R === undefined) R = null` / `if (R == null) R = null`): a default, whose value is `null` on one path
-        and what `R` held on the other (`HermesAnalysis.is_join_passed` is the reader). A `LoadConstNull` right behind a `Catch` is kept as the
+        and what `R` held on the other (`AnalysisState.is_join_passed` is the reader). A `LoadConstNull` right behind a `Catch` is kept as the
         negated address.
         """
         writes: set[int] = set()
@@ -349,7 +346,7 @@ class OpcodeDispatcher:
         Spans `(jump address, target address)` of every FORWARD jump: whatever
         lies strictly inside is skipped when the jump is taken, so a write
         there happens on only one path. Static and CFG-free, like
-        `compute_loop_ranges`; `HermesAnalysis._is_phi_write` is the reader.
+        `compute_loop_ranges`; `AnalysisState._is_phi_write` is the reader.
         """
         return [
             (entry.address, entry.target_address)
@@ -374,7 +371,7 @@ class OpcodeDispatcher:
 
         This is intentionally a static, single-pass, list-of-ranges result
         - not a general CFG. It only needs to answer one question later
-        (`HermesAnalysis.defined_and_used_in_same_loop`): "are these two
+        (`AnalysisState.defined_and_used_in_same_loop`): "are these two
         addresses inside the same loop body?".
         """
         ranges: list[tuple[int, int]] = []
