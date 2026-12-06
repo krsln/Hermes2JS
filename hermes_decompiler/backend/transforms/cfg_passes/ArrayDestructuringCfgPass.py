@@ -961,43 +961,60 @@ class ArrayDestructuringCfgPass:
                 return None
 
             aliases.add(assign_ops[0])
-            default = None
-            extra: list[BasicBlock] = []
-            after = taken
+            joined = self._element_default(assign, taken, done_target, ek, undef_reg, aliases)
 
-            if done_target is taken:
-                # No default: every path meets at the next boundary.
-                if _only_successor(assign) is not taken:
-                    return None
-            else:
-                # With a default the done path goes straight to it, the others
-                # compare the value first:  Cmp: Mov tmp <- ek; JStrictNotEqual tmp, undefined -> A
-                compare = taken
+            if joined is None:
+                return None
 
-                if _only_successor(assign) is not compare:
-                    return None
-
-                after_default = self._compare_block(compare, ek, undef_reg, aliases)
-
-                if after_default is None:
-                    return None
-
-                after, default_block = after_default
-
-                if default_block is not done_target:
-                    return None
-
-                default = self._default_value(default_block, ek, after, aliases)
-
-                if default is None:
-                    return None
-
-                extra = [compare, default_block]
+            default, extra, after = joined
 
             items.append(_Elem("reg", ek, assign.instructions[0], default=default))
             ctx.drop.extend([*own, fall, assign, *extra])
             prev_tmp = ek
             cur_block, cur_insts = after, list(after.instructions)
+
+    def _element_default(
+            self, assign: BasicBlock, taken: BasicBlock, done_target: BasicBlock, ek: int, undef_reg: int,
+            aliases: set[int],
+    ) -> tuple[Any, list[BasicBlock], BasicBlock] | None:
+        """`(default, extra_blocks, after)` of one element: where the done path and the value path meet.
+
+        Without a default every path meets at the next boundary (`taken`); with one the done path goes straight to
+        the default block and the others compare the value first. None when the blocks do not have that shape."""
+        default = None
+        extra: list[BasicBlock] = []
+        after = taken
+
+        if done_target is taken:
+            # No default: every path meets at the next boundary.
+            if _only_successor(assign) is not taken:
+                return None
+        else:
+            # With a default the done path goes straight to it, the others
+            # compare the value first:  Cmp: Mov tmp <- ek; JStrictNotEqual tmp, undefined -> A
+            compare = taken
+
+            if _only_successor(assign) is not compare:
+                return None
+
+            after_default = self._compare_block(compare, ek, undef_reg, aliases)
+
+            if after_default is None:
+                return None
+
+            after, default_block = after_default
+
+            if default_block is not done_target:
+                return None
+
+            default = self._default_value(default_block, ek, after, aliases)
+
+            if default is None:
+                return None
+
+            extra = [compare, default_block]
+
+        return default, extra, after
 
     def _property_default(self, block: BasicBlock, leaf: "_Elem", undef_reg: int, flags: set[int], ctx: "_Ctx"):
         """`{ a = default }`: `block` ends in `JStrictNotEqual leaf, undefined -> J` and falls into the block that
