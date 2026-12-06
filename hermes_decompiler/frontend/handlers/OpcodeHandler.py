@@ -3,8 +3,8 @@ from __future__ import annotations
 import dataclasses
 import re
 from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING
 
-from hermes_decompiler.backend.runtime import HermesAnalysis
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import (
@@ -13,6 +13,9 @@ from hermes_decompiler.ir.expressions import (
     UndefinedLiteral, NullLiteral, StringLiteral, BooleanLiteral, NumericLiteral,
 )
 from .OpcodeTypes import OpcodeContext, ArgsPattern, OperandMode
+
+if TYPE_CHECKING:
+    from hermes_decompiler.backend.runtime import HermesAnalysis
 
 logger = get_logger(__name__)
 

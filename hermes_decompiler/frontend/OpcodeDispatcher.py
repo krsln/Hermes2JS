@@ -1,11 +1,16 @@
-import re
+from __future__ import annotations
 
-from hermes_decompiler.backend.runtime import HermesAnalysis
+import re
+from typing import TYPE_CHECKING
+
 from hermes_decompiler.core.Exceptions import AnalysisContextError, NoHandlerError, OpcodeDispatchError
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.frontend.handlers import HandlerLoader, OpcodeHandler, OpcodeContext
 from hermes_decompiler.frontend.opcode import OpcodeEntry, OpcodeResult
 from hermes_decompiler.ir.expressions import AwaitExpression, Expression, Identifier, RawExpression
+
+if TYPE_CHECKING:
+    from hermes_decompiler.backend.runtime import HermesAnalysis
 
 logger = get_logger(__name__)
 
@@ -105,7 +110,7 @@ class OpcodeDispatcher:
         # normal walk. Errors are always swallowed here (never `strict`):
         # a bad opcode shouldn't stop harvesting, and any real error is
         # still reported/raised by pass 2 below.
-        scratch = HermesAnalysis(metadata=analysis.metadata)
+        scratch = type(analysis)(metadata=analysis.metadata)
         scratch.loop_ranges = loop_ranges
         scratch.skip_ranges = skip_ranges
         scratch.default_null_writes = default_null_writes
