@@ -27,12 +27,12 @@ class DominatorTree(_IterativeSetAnalysis):
 
     # ---------------------------------------------------------
 
-    def roots(self):
+    def roots(self) -> list[BasicBlock]:
         return [self.cfg.entry]
 
     # ---------------------------------------------------------
 
-    def neighbors(self, block):
+    def neighbors(self, block: BasicBlock) -> list[BasicBlock]:
         return block.predecessors
 
     # ---------------------------------------------------------

@@ -62,7 +62,7 @@ class RegionGraph:
     # ---------------------------------------------------------
 
     @staticmethod
-    def find_covering_item(sequence: SequenceRegion, block: BasicBlock):
+    def find_covering_item(sequence: SequenceRegion, block: BasicBlock) -> BasicBlock | Region | None:
         """
         Returns the direct child of `sequence` (a raw `BasicBlock`, or
         whatever `Region` now contains it - a `LoopRegion`, `IfRegion`,
@@ -86,7 +86,7 @@ class RegionGraph:
         return None
 
     @staticmethod
-    def _test_block_owner(block, region):
+    def _test_block_owner(block: BasicBlock, region: Region) -> SequenceRegion | None:
         """The sequence holding the `IfRegion` whose consumed test block is `block` (that block is no child
         of any sequence any more)."""
         stack = [region]
@@ -240,7 +240,7 @@ class RegionGraph:
             self.block_owner[item] = sequence
         sequence.invalidate_coverage()
 
-    def blocks(self):
+    def blocks(self) -> list[BasicBlock]:
         return list(self.block_owner.keys())
 
     def contains(self, block: BasicBlock) -> bool:

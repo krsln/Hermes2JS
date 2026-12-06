@@ -192,7 +192,7 @@ class DeadUndefinedStorePass(RegionPass):
     # -----------------------------------------------------------------
 
     def _candidates(self) -> dict[int, tuple[BasicBlock, object]]:
-        found = {}
+        found: dict[int, tuple[BasicBlock, object]] = {}
 
         for block in self.graph.blocks():
             for instruction in block.instructions:
