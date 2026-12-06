@@ -28,3 +28,16 @@ def test_frontend_never_imports_backend_at_runtime():
             if module.startswith("hermes_decompiler.backend"):
                 offenders.append(f"{path.relative_to(_FRONTEND)}: {module}")
     assert not offenders, offenders
+
+
+def test_retry_ladder_is_its_own_module():
+    """The ladder (`generate_js`, rungs) lives in `RetryLadder`; the register state class only inherits it."""
+    from hermes_decompiler.backend.runtime import HermesAnalysis
+    from hermes_decompiler.backend.runtime.RetryLadder import RetryLadder
+
+    assert issubclass(HermesAnalysis, RetryLadder)
+    assert "generate_js" not in vars(HermesAnalysis) and "generate_js" in vars(RetryLadder)
+    path = Path(HermesAnalysis.__module__.replace(".", "/") + ".py")
+    ladder = Path(__file__).resolve().parent.parent / "hermes_decompiler/backend/runtime/RetryLadder.py"
+    assert not any(m.endswith("HermesAnalysis") for m in _runtime_imports(ast.parse(ladder.read_text())))
+    assert path.name == "HermesAnalysis.py"
