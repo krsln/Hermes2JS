@@ -107,6 +107,7 @@ row; a row is only added when all of its columns were measured on the same tree.
 | 2026-12-06 | after F-383 step 20 (`ArrayDestructuringCfgPass._parse`: `_normalize_opening`, `_parse_hole`, `_parse_element`, `_parse_rest`, `_parse_close`; 96, 98 and 99 byte-identical to the previous run, 0 failures) | 1 | 0 | 0 | 1635 passed, 2 skipped, 1 xfailed |
 | 2026-12-06 | after F-402 step 2 (16 more return annotations, annotations only; render hash unchanged, bundles not re-run) | 1 | 0 | 0 | 1635 passed, 2 skipped, 1 xfailed |
 | 2026-12-06 | after F-382 step 3 (`AnalysisState` in `frontend/analysis`, `ir/memory.py`, `ir/structural_key.py`; code moved unchanged, render hash unchanged, bundles not re-run) | 1 | 0 | 0 | 1636 passed, 2 skipped, 1 xfailed |
+| 2026-12-06 | after F-382 step 3, measured (the committed tree after F-383 step 20, F-402 step 2 and F-382 steps 2-3; 96, 98 and 99 byte-identical to the F-383 step 20 run, 0 failures) | 1 | 0 | 0 | 1636 passed, 2 skipped, 1 xfailed |
 
 - Rows from 2026-10-17 to 2026-11-09 and the notes that explain them (the 98/2619 comparability, F-31/F-32 and the first two `pathdefs` rows) are in the archive appendix "measurement rows".
 - `goto`: number of functions whose output still contains `goto label_N`.
