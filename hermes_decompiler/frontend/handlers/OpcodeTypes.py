@@ -3,18 +3,15 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import TYPE_CHECKING
 
 from hermes_decompiler.frontend.batch_pipeline.tables import BatchTables
+from hermes_decompiler.frontend.analysis import AnalysisState
 from hermes_decompiler.frontend.opcode import OpcodeEntry
-
-if TYPE_CHECKING:
-    from hermes_decompiler.backend.runtime import HermesAnalysis
 
 
 @dataclass(slots=True)
 class OpcodeContext:
-    analysis: HermesAnalysis
+    analysis: AnalysisState
     entry: OpcodeEntry
     entries: list[OpcodeEntry]
     index: int

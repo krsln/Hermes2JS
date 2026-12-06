@@ -3,9 +3,9 @@ from __future__ import annotations
 import dataclasses
 import re
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
 
 from hermes_decompiler.core.logging import get_logger
+from hermes_decompiler.frontend.analysis import AnalysisState
 from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import (
     Expression, Identifier, RawExpression, ObjectExpression,
@@ -13,9 +13,6 @@ from hermes_decompiler.ir.expressions import (
     UndefinedLiteral, NullLiteral, StringLiteral, BooleanLiteral, NumericLiteral,
 )
 from .OpcodeTypes import OpcodeContext, ArgsPattern, OperandMode
-
-if TYPE_CHECKING:
-    from hermes_decompiler.backend.runtime import HermesAnalysis
 
 logger = get_logger(__name__)
 
@@ -123,7 +120,7 @@ class OpcodeHandler(ABC):
         return result
 
     @classmethod
-    def resolve_operand(cls, analysis: HermesAnalysis, reg: int, mode: "OperandMode") -> Expression:
+    def resolve_operand(cls, analysis: AnalysisState, reg: int, mode: "OperandMode") -> Expression:
         """
         Resolve a register operand according to `mode`. Single dispatch
         point shared by `BaseUnaryOperator` and `BaseBinaryOperator` (and
@@ -137,7 +134,7 @@ class OpcodeHandler(ABC):
         return cls.get_register_expression(analysis, reg)
 
     @staticmethod
-    def _restore_folded_constants(analysis: HermesAnalysis, state) -> None:
+    def _restore_folded_constants(analysis: AnalysisState, state) -> None:
         """A join read names the register, so every write that can reach it must print. A
         constant an earlier test consumed (`r4 = undefined` folded into `undefined === r8`) is
         in no fold's way any more and nothing else prints it (98/9611 `dt`: `r3.size = r4` on
@@ -148,7 +145,7 @@ class OpcodeHandler(ABC):
                 earlier.materialize()
 
     @classmethod
-    def get_register_reference(cls, analysis: HermesAnalysis, reg: int, materialize: bool = True) -> Identifier:
+    def get_register_reference(cls, analysis: AnalysisState, reg: int, materialize: bool = True) -> Identifier:
         """Always symbolic - never inlines the defining expression.
 
         Exception: a register whose only definition so far is a
@@ -205,7 +202,7 @@ class OpcodeHandler(ABC):
         return earlier.handler == "Mov" and earlier.value != value
 
     @staticmethod
-    def _null_is_a_merge(analysis: HermesAnalysis, state) -> bool:
+    def _null_is_a_merge(analysis: AnalysisState, state) -> bool:
         """The `null` a read sees is only one path's value: a join of paths that carry other values (F-349, F-350,
         F-351); the read names the register. Branch tests too (98/2671 `null !== null`)."""
         return (
@@ -214,7 +211,7 @@ class OpcodeHandler(ABC):
         )
 
     @classmethod
-    def get_member_base_expression(cls, analysis: HermesAnalysis, reg: int) -> Expression:
+    def get_member_base_expression(cls, analysis: AnalysisState, reg: int) -> Expression:
         """The object of a member read or store. A member of a bare `null`/`undefined` always throws, so a
         literal written on only some paths into a join cannot be what the read holds (`switch (typeof x) {
         case "undefined": r14 = null; ... } r14.status = "pending"`, 98/2044): the base is the register."""
@@ -276,7 +273,7 @@ class OpcodeHandler(ABC):
 
     @classmethod
     def get_register_expression(
-            cls, analysis: HermesAnalysis, reg: int, *, keep_placeholder: bool = False
+            cls, analysis: AnalysisState, reg: int, *, keep_placeholder: bool = False
     ) -> Expression:
         """
         Return the current expression assigned to a register.
@@ -550,7 +547,7 @@ class OpcodeHandler(ABC):
         return Identifier(name=f"r{reg}")
 
     @classmethod
-    def resolve_call_argument(cls, analysis: HermesAnalysis, reg: int) -> Expression:
+    def resolve_call_argument(cls, analysis: AnalysisState, reg: int) -> Expression:
         state = analysis.get_register_state(reg)
 
         if state is None:
@@ -618,7 +615,7 @@ class OpcodeHandler(ABC):
         return Identifier(name=f"r{reg}")
 
     @classmethod
-    def resolve_condition_argument(cls, analysis: HermesAnalysis, reg: int) -> Expression:
+    def resolve_condition_argument(cls, analysis: AnalysisState, reg: int) -> Expression:
         state = analysis.get_register_state(reg)
 
         if state is None:
