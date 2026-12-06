@@ -30,6 +30,7 @@ def _find(name: str):
 
 
 CASES = [
+    ("EnvArrayDestructuringCfgPass", "env_array_destructuring_98_13745.hasm", 13745),
     ("TestConstantSinkCfgPass", "test_constant_sink_98_2304.hasm", 2304),
     ("ConstantConditionRegionPass", "HeaderBackButton_98_6275.hasm", 6275),
     ("ConstantConditionRegionPass", "createURL_96_12449.hasm", 12449),
@@ -71,9 +72,8 @@ def test_sequence_structurer_builds_every_root(monkeypatch):
 
 
 def test_unexercised_passes_are_wired_in_pipeline():
-    # No function in tests/data changes when these two are switched off; they stay
-    # in the pipeline and this guards against dropping them by accident.
+    # No function in tests/data changes when this one is switched off; it stays
+    # in the pipeline and this guards against dropping it by accident.
     from hermes_decompiler.backend.transforms.StructuralAnalyzer import PASS_ORDER
     names = {n for pair in PASS_ORDER for n in pair[:2]}
     assert "GuardIntoConditionRegionPass" in names or hasattr(region_passes, "GuardIntoConditionRegionPass")
-    assert hasattr(cfg_passes, "EnvArrayDestructuringCfgPass")
