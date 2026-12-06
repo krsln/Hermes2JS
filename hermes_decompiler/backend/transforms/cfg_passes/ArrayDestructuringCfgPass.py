@@ -408,6 +408,133 @@ class ArrayDestructuringCfgPass:
 
         return removed, list(chain.values())
 
+    def _parse_object_target(self, ctx, cur_block, insts, items, prev_tmp, peeled, undef_reg, aliases, seen, first_value):
+        """An element whose target is an object pattern or a plain store (`[{ a, b }, c] = src`, `[.., slot] = src`).
+
+        The element value is read by plain property loads before the next fetch, in the order the pattern runs
+        them; with `peeled` (binding form) they read from the element's own copy and the element may have a
+        default (99/13197). Replaces `items[-1]` and returns `(cur_block, insts, prev_tmp)` for the loop to go on
+        with, or None when the shape does not match."""
+        props = []
+        assert prev_tmp is not None
+        source_reg = _operands(peeled)[0] if peeled is not None else prev_tmp
+
+        while insts:
+            read = _property_read(insts[0], source_reg, allow_self=True)
+
+            if read is None:
+                break
+
+            assert insts[0].dest_reg is not None
+            leaf = _Elem("reg", insts[0].dest_reg, insts[0])
+            leaf_reg: int = insts[0].dest_reg
+            self_read = insts[0].dest_reg == prev_tmp
+            insts = insts[1:]
+
+            # A property with a default: `JStrictNotEqual leaf, undefined -> J` ends the block, the default
+            # block computes the leaf, both meet in `J` where the pattern goes on (`{ a = 1 }`).
+            if len(insts) == 1 and insts[0].handler == "JStrictNotEqual" and not self_read:
+                advanced = self._property_default(cur_block, leaf, undef_reg, aliases, ctx)
+
+                if advanced is None:
+                    return None
+
+                cur_block = advanced
+                insts = list(cur_block.instructions)
+                seen.add(id(cur_block))
+
+            # A closure variable is also kept in its own register: `rA = leaf` sits between the read and the
+            # store of the slot (98/6599). The copy is restored from the slot when something still reads it.
+            copies = 0
+
+            while copies < len(insts) and insts[copies].handler == "Mov" \
+                    and _operands(insts[copies])[1] == leaf_reg \
+                    and _operands(insts[copies])[0] not in (leaf_reg, source_reg):
+                copies += 1
+
+            rest_insts = insts[copies:]
+
+            # The environment the slot belongs to is created right before its first store: it moves in
+            # front of the pattern (an allocation; 99/13197).
+            leaf_creates: list[Any] = []
+
+            if leaf.default is not None and rest_insts and rest_insts[0].handler in _ENV_CREATES \
+                    and not ctx.hoist and _is_env_creation(rest_insts[0]) and len(rest_insts) > 1:
+                leaf_creates = [rest_insts[0]]
+                rest_insts = rest_insts[1:]
+
+            store = None
+
+            if rest_insts:
+                store = (_plain_store(rest_insts[0], leaf_reg) or _plain_store_of_read(rest_insts[0], source_reg, read,
+                                                                                  leaf_reg)
+                         or _environment_store_of(rest_insts[0], leaf_reg))
+
+            # `{ a: slot }`: the value goes straight into an environment slot (nothing runs on the way).
+            if store is not None and _is_env_slot(store, self._env_names) \
+                    and not any(_reads_name(rest_insts[0], f"r{c.dest_reg}") for c in leaf_creates):
+                leaf.slot = store
+                ctx.hoist.extend(leaf_creates)
+                ctx.slot_copies.append((leaf_reg, store))
+                ctx.slot_copies.extend((_operands(c)[0], store) for c in insts[:copies])
+                insts = rest_insts[1:]
+
+            props.append((read, leaf))
+
+            # The source register now holds the leaf: nothing can read a further property from it.
+            if self_read:
+                if leaf.slot is None:
+                    return None
+
+                break
+
+        if props:
+            items[-1] = _Elem("object", props=props, temp=source_reg, default=items[-1].default)
+
+            if peeled is not None:
+                ctx.peeled_form = True
+
+            prev_tmp = None
+            matched_rest = self._match_object_rest(insts, source_reg, ctx)
+
+            if matched_rest is not None:
+                items[-1].rest, insts = matched_rest
+        elif peeled is None:
+            # A constant key loaded just for the store is inlined into it, so its load is dead.
+            lead = 0
+
+            creates: list[Any] = []
+
+            while lead < len(insts) and (
+                    (insts[lead].handler in _KEY_LOADS and insts[lead].definition_used)
+                    or (insts[lead].handler in _ENV_CREATES and not ctx.hoist and not creates
+                        and _is_env_creation(insts[lead]))
+            ):
+                if insts[lead].handler in _ENV_CREATES:
+                    creates.append(insts[lead])
+
+                lead += 1
+
+            if lead < len(insts) and (store := _plain_store(insts[lead], prev_tmp, first_value)) is not None \
+                    and not any(_reads_name(insts[lead], f"r{c.dest_reg}") for c in creates):
+                # The environment the slot belongs to is created right before its first store; it moves
+                # in front of the pattern (an allocation: nothing observable runs in between).
+                ctx.hoist.extend(creates)
+                # `[..., slot] = src`: the element is stored into a slot that needs no evaluation.
+                items[-1] = _Elem("target", items=None, default=store, temp=prev_tmp)
+
+                stored = insts[lead].value
+                assert isinstance(stored, AssignmentExpression)
+
+                if isinstance(stored.right, Identifier) and stored.right.name == f"r{first_value}" \
+                        and first_value is not None:
+                    ctx.fetched.append((first_value, store))
+
+                insts = insts[lead + 1:]
+                prev_tmp = None
+
+        return cur_block, insts, prev_tmp
+
     def _parse(self, head: BasicBlock, begin_index: int, ctx: "_Ctx", top: bool):
         """
         Parses one pattern whose `IteratorBegin` sits at `head.instructions[begin_index]`.
@@ -636,123 +763,14 @@ class ArrayDestructuringCfgPass:
             if prev_tmp is not None and items and items[-1].kind == "reg" and items[-1].reg == prev_tmp \
                     and ((peeled is None and items[-1].default is None)
                          or (peeled is not None and ctx.peeled_form is not False)):
-                props = []
-                assert prev_tmp is not None
-                source_reg = _operands(peeled)[0] if peeled is not None else prev_tmp
+                outcome = self._parse_object_target(
+                    ctx, cur_block, insts, items, prev_tmp, peeled, undef_reg, aliases, seen, first_value
+                )
 
-                while insts:
-                    read = _property_read(insts[0], source_reg, allow_self=True)
+                if outcome is None:
+                    return None
 
-                    if read is None:
-                        break
-
-                    assert insts[0].dest_reg is not None
-                    leaf = _Elem("reg", insts[0].dest_reg, insts[0])
-                    leaf_reg: int = insts[0].dest_reg
-                    self_read = insts[0].dest_reg == prev_tmp
-                    insts = insts[1:]
-
-                    # A property with a default: `JStrictNotEqual leaf, undefined -> J` ends the block, the default
-                    # block computes the leaf, both meet in `J` where the pattern goes on (`{ a = 1 }`).
-                    if len(insts) == 1 and insts[0].handler == "JStrictNotEqual" and not self_read:
-                        advanced = self._property_default(cur_block, leaf, undef_reg, aliases, ctx)
-
-                        if advanced is None:
-                            return None
-
-                        cur_block = advanced
-                        insts = list(cur_block.instructions)
-                        seen.add(id(cur_block))
-
-                    # A closure variable is also kept in its own register: `rA = leaf` sits between the read and the
-                    # store of the slot (98/6599). The copy is restored from the slot when something still reads it.
-                    copies = 0
-
-                    while copies < len(insts) and insts[copies].handler == "Mov" \
-                            and _operands(insts[copies])[1] == leaf_reg \
-                            and _operands(insts[copies])[0] not in (leaf_reg, source_reg):
-                        copies += 1
-
-                    rest_insts = insts[copies:]
-
-                    # The environment the slot belongs to is created right before its first store: it moves in
-                    # front of the pattern (an allocation; 99/13197).
-                    leaf_creates: list[Any] = []
-
-                    if leaf.default is not None and rest_insts and rest_insts[0].handler in _ENV_CREATES \
-                            and not ctx.hoist and _is_env_creation(rest_insts[0]) and len(rest_insts) > 1:
-                        leaf_creates = [rest_insts[0]]
-                        rest_insts = rest_insts[1:]
-
-                    store = None
-
-                    if rest_insts:
-                        store = (_plain_store(rest_insts[0], leaf_reg) or _plain_store_of_read(rest_insts[0], source_reg, read,
-                                                                                          leaf_reg)
-                                 or _environment_store_of(rest_insts[0], leaf_reg))
-
-                    # `{ a: slot }`: the value goes straight into an environment slot (nothing runs on the way).
-                    if store is not None and _is_env_slot(store, self._env_names) \
-                            and not any(_reads_name(rest_insts[0], f"r{c.dest_reg}") for c in leaf_creates):
-                        leaf.slot = store
-                        ctx.hoist.extend(leaf_creates)
-                        ctx.slot_copies.append((leaf_reg, store))
-                        ctx.slot_copies.extend((_operands(c)[0], store) for c in insts[:copies])
-                        insts = rest_insts[1:]
-
-                    props.append((read, leaf))
-
-                    # The source register now holds the leaf: nothing can read a further property from it.
-                    if self_read:
-                        if leaf.slot is None:
-                            return None
-
-                        break
-
-                if props:
-                    items[-1] = _Elem("object", props=props, temp=source_reg, default=items[-1].default)
-
-                    if peeled is not None:
-                        ctx.peeled_form = True
-
-                    prev_tmp = None
-                    matched_rest = self._match_object_rest(insts, source_reg, ctx)
-
-                    if matched_rest is not None:
-                        items[-1].rest, insts = matched_rest
-                elif peeled is None:
-                    # A constant key loaded just for the store is inlined into it, so its load is dead.
-                    lead = 0
-
-                    creates: list[Any] = []
-
-                    while lead < len(insts) and (
-                            (insts[lead].handler in _KEY_LOADS and insts[lead].definition_used)
-                            or (insts[lead].handler in _ENV_CREATES and not ctx.hoist and not creates
-                                and _is_env_creation(insts[lead]))
-                    ):
-                        if insts[lead].handler in _ENV_CREATES:
-                            creates.append(insts[lead])
-
-                        lead += 1
-
-                    if lead < len(insts) and (store := _plain_store(insts[lead], prev_tmp, first_value)) is not None \
-                            and not any(_reads_name(insts[lead], f"r{c.dest_reg}") for c in creates):
-                        # The environment the slot belongs to is created right before its first store; it moves
-                        # in front of the pattern (an allocation: nothing observable runs in between).
-                        ctx.hoist.extend(creates)
-                        # `[..., slot] = src`: the element is stored into a slot that needs no evaluation.
-                        items[-1] = _Elem("target", items=None, default=store, temp=prev_tmp)
-
-                        stored = insts[lead].value
-                        assert isinstance(stored, AssignmentExpression)
-
-                        if isinstance(stored.right, Identifier) and stored.right.name == f"r{first_value}" \
-                                and first_value is not None:
-                            ctx.fetched.append((first_value, store))
-
-                        insts = insts[lead + 1:]
-                        prev_tmp = None
+                cur_block, insts, prev_tmp = outcome
 
             if prev_tmp is not None:
                 if ctx.peeled_form is None:
