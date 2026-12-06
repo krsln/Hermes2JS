@@ -70,6 +70,9 @@ def _only_successor(block: BasicBlock) -> BasicBlock | None:
     return block.successors[0] if len(block.successors) == 1 else None
 
 
+_NOT_A_CLOSE = object()  # `_parse_close`: this block does not end the pattern
+
+
 class ArrayDestructuringCfgPass:
     def __init__(self, cfg: CFG):
         self.cfg = cfg
@@ -535,35 +538,12 @@ class ArrayDestructuringCfgPass:
 
         return cur_block, insts, prev_tmp
 
-    def _parse(self, head: BasicBlock, begin_index: int, ctx: "_Ctx", top: bool):
-        """
-        Parses one pattern whose `IteratorBegin` sits at `head.instructions[begin_index]`.
+    @staticmethod
+    def _normalize_opening(tail: list[Any], shapes: list[str], top: bool):
+        """Puts the head block's tail of `_parse` in the one order `(Mov t, IteratorNext, Mov x, StrictEq,
+        LoadConstUndefined, JmpTrue)` whichever way the compiler laid it out (a missing source copy is `None`).
 
-        Returns (items, join, kept_undefined) or None. Every block that is
-        part of the pattern is appended to `ctx.drop` (the top head stays).
-
-        Element k >= 2 starts at a boundary block::
-
-            [Mov target <- previous]          # peeled binding of element k-1
-            [LoadConstUndefined ek]           # absent for a hole
-            [Mov copy <- done]*; JmpTrue done -> next boundary
-
-        and is followed by either the fetch-and-assign diamond, or (hole)
-        just the fetch. The running "done" flag changes register between
-        elements, so it is tracked as a set of aliases.
-        """
-        begin = head.instructions[begin_index]
-        begin_ops = _operands(begin)
-
-        if len(begin_ops) != 2:
-            return None
-
-        it, src = begin_ops
-        ctx.iterators.add(it)
-        tail: list[Any] = head.instructions[begin_index + 1:]
-
-        # [Mov t <- src], IteratorNext, Mov x <- it, StrictEq, LoadConstUndefined, JmpTrue
-        shapes = [i.handler for i in tail]
+        Returns `(tail, kept_undefined, shared_undefined, flag_copy)`, or None for a shape that is none of them."""
         expected = ["Mov", "IteratorNext", "Mov", "StrictEq", "LoadConstUndefined", "JmpTrue"]
 
         # The `undefined` StrictEq compares against is loaded right here
@@ -611,6 +591,45 @@ class ArrayDestructuringCfgPass:
             tail = [None, *tail]
         elif shapes != expected:
             return None
+
+        return tail, kept_undefined, shared_undefined, flag_copy
+
+    def _parse(self, head: BasicBlock, begin_index: int, ctx: "_Ctx", top: bool):
+        """
+        Parses one pattern whose `IteratorBegin` sits at `head.instructions[begin_index]`.
+
+        Returns (items, join, kept_undefined) or None. Every block that is
+        part of the pattern is appended to `ctx.drop` (the top head stays).
+
+        Element k >= 2 starts at a boundary block::
+
+            [Mov target <- previous]          # peeled binding of element k-1
+            [LoadConstUndefined ek]           # absent for a hole
+            [Mov copy <- done]*; JmpTrue done -> next boundary
+
+        and is followed by either the fetch-and-assign diamond, or (hole)
+        just the fetch. The running "done" flag changes register between
+        elements, so it is tracked as a set of aliases.
+        """
+        begin = head.instructions[begin_index]
+        begin_ops = _operands(begin)
+
+        if len(begin_ops) != 2:
+            return None
+
+        it, src = begin_ops
+        ctx.iterators.add(it)
+        tail: list[Any] = head.instructions[begin_index + 1:]
+
+        # [Mov t <- src], IteratorNext, Mov x <- it, StrictEq, LoadConstUndefined, JmpTrue
+        shapes = [i.handler for i in tail]
+
+        normalized = self._normalize_opening(tail, shapes, top)
+
+        if normalized is None:
+            return None
+
+        tail, kept_undefined, shared_undefined, flag_copy = normalized
 
         mov_t, nxt, mov_x, eq, undef_e, jmp = tail
         t = _operands(mov_t) if mov_t is not None else [src, src]
@@ -815,163 +834,219 @@ class ArrayDestructuringCfgPass:
             own = [] if cur_block is ctx.top else [cur_block]
 
             if others:
-                # `...rest`; the loop's `+ 1` may be hoisted into a register here.
-                shape = [i.handler for i in others]
+                return self._parse_rest(ctx, others, undef_inst, jmp_k, cur_block, it, jump_ops[1], undef_reg, items,
+                                        kept_undefined)
 
-                if shape == ["NewArray", "LoadConstUInt8", "LoadConstZero"] and _operands(others[1])[1:] == [1]:
-                    others = [others[0], others[2]]
-                elif shape != ["NewArray", "LoadConstZero"]:
-                    return None
+            closed = self._parse_close(ctx, it, undef_inst, own, fall, taken, items, kept_undefined)
 
-                if undef_inst is not None:
-                    return None
-
-                rest = self._match_rest(cur_block, [*others, jmp_k], it, jump_ops[1], undef_reg)
-
-                if rest is None:
-                    return None
-
-                join, rest_drop, rest_reg, rest_result = rest
-                ctx.drop.extend(rest_drop)
-                items.append(_Elem("rest", rest_reg, rest_result))
-                return items, join, kept_undefined
-
-            fall_handlers = _handlers(fall)
-
-            if ctx.late and undef_inst is None:
-                # The close block repeats the copies after the close: `IteratorClose it; Mov...; [Jmp]`.
-                body = fall.instructions
-
-                if (
-                        len(body) >= 1 + len(ctx.late) and body[0].handler == "IteratorClose"
-                        and _operands(body[0])[:1] == [it]
-                        and all(a.handler == "Mov" and _operands(a) == _operands(b)
-                                for a, b in zip(body[1:1 + len(ctx.late)], ctx.late))
-                        and all(i.handler.startswith("Jmp") for i in body[1 + len(ctx.late):])
-                        and _only_successor(fall) is taken
-                ):
-                    ctx.drop.extend([*own, fall])
-                    return items, taken, kept_undefined
-
-                return None
-
-            if undef_inst is None and fall_handlers in (["IteratorClose"], ["Mov", "IteratorClose"]):
-                # Close check: JmpTrue f -> J ; fall -> [Mov tmp <- it] IteratorClose -> J.
-                close = fall.instructions[-1]
-                close_ops = _operands(close)
-
-                if fall_handlers == ["Mov"] + ["IteratorClose"]:
-                    mov_ops = _operands(fall.instructions[0])
-
-                    if len(mov_ops) != 2 or mov_ops[1] != it or close_ops[:1] != [mov_ops[0]]:
-                        return None
-                elif close_ops[:1] != [it]:
-                    return None
-
-                if _only_successor(fall) is not taken:
-                    return None
-
-                ctx.drop.extend([*own, fall])
-                return items, taken, kept_undefined
+            if closed is not _NOT_A_CLOSE:
+                return closed
 
             if undef_inst is None:
                 # Hole: just the fetch, falling into the next boundary.
-                if fall_handlers not in (["IteratorNext", "Mov", "StrictEq"],
-                                         ["Mov", "IteratorNext", "Mov", "StrictEq"]):
+                step = self._parse_hole(ctx, it, undef_reg, aliases, items, cur_block, fall, taken)
+
+                if step is None:
                     return None
 
-                fetch = list(fall.instructions)
-
-                if fall_handlers[0] == "Mov":
-                    if len(_operands(fetch[0])) != 2:
-                        return None
-
-                    fetch = fetch[1:]
-
-                nh_ops, mh_ops, eh_ops = (_operands(i) for i in fetch)
-
-                if len(nh_ops) != 3 or len(mh_ops) != 2 or len(eh_ops) != 3:
-                    return None
-
-                if nh_ops[1] != it or mh_ops[1] != it or eh_ops[1] != mh_ops[0] or eh_ops[2] != undef_reg:
-                    return None
-
-                # The skipped path must leave the new flag register set.
-                if eh_ops[0] not in aliases or _only_successor(fall) is not taken:
-                    return None
-
-                items.append(_Elem("hole"))
-                ctx.drop.extend([*own, fall])
-                aliases.add(eh_ops[0])
                 prev_tmp = None
-                cur_block, cur_insts = taken, list(taken.instructions)
+                cur_block, cur_insts = step
                 continue
 
             # Element k >= 2.
-            ek = _operands(undef_inst)[0]
+            step = self._parse_element(ctx, it, src, undef_reg, aliases, items, undef_inst, cur_block, fall, taken)
+
+            if step is None:
+                return None
+
             first_value = None
+            prev_tmp, cur_block, cur_insts = step
 
-            # Fetch: [Mov t <- src] Next vk; Mov y <- it; StrictEq f2 <- y === undefined;
-            #        [LoadConstUndefined ek]; Mov f <- f2; JmpTrue f -> X
-            core = list(fall.instructions)
 
-            if core and core[0].handler == "Mov" and _operands(core[0])[1:] == [src]:
-                core = core[1:]
+    def _parse_close(
+            self, ctx: "_Ctx", it: int, undef_inst: Any, own: list, fall: BasicBlock, taken: BasicBlock,
+            items: list, kept_undefined: Any,
+    ):
+        """The end of the element list in `_parse`: the close block, or the copies the close block repeats.
 
-            if [i.handler for i in core] == ["IteratorNext", "Mov", "StrictEq", "LoadConstUndefined", "Mov", "JmpTrue"]:
-                if _operands(core[3]) != [ek]:
+        Returns `(items, join, kept_undefined)`, None when the close is malformed, and `_NOT_A_CLOSE` when `fall` is
+        no close and the walk goes on."""
+        fall_handlers = _handlers(fall)
+
+        if ctx.late and undef_inst is None:
+            # The close block repeats the copies after the close: `IteratorClose it; Mov...; [Jmp]`.
+            body = fall.instructions
+
+            if (
+                    len(body) >= 1 + len(ctx.late) and body[0].handler == "IteratorClose"
+                    and _operands(body[0])[:1] == [it]
+                    and all(a.handler == "Mov" and _operands(a) == _operands(b)
+                            for a, b in zip(body[1:1 + len(ctx.late)], ctx.late))
+                    and all(i.handler.startswith("Jmp") for i in body[1 + len(ctx.late):])
+                    and _only_successor(fall) is taken
+            ):
+                ctx.drop.extend([*own, fall])
+                return items, taken, kept_undefined
+
+            return None
+
+        if undef_inst is None and fall_handlers in (["IteratorClose"], ["Mov", "IteratorClose"]):
+            # Close check: JmpTrue f -> J ; fall -> [Mov tmp <- it] IteratorClose -> J.
+            close = fall.instructions[-1]
+            close_ops = _operands(close)
+
+            if fall_handlers == ["Mov"] + ["IteratorClose"]:
+                mov_ops = _operands(fall.instructions[0])
+
+                if len(mov_ops) != 2 or mov_ops[1] != it or close_ops[:1] != [mov_ops[0]]:
                     return None
-
-                core = core[:3] + core[4:]
-
-            if [i.handler for i in core] != ["IteratorNext", "Mov", "StrictEq", "Mov", "JmpTrue"]:
+            elif close_ops[:1] != [it]:
                 return None
 
-            nk, my, eqk, mov_f, jmp_n = core
-            nk_ops, my_ops, eqk_ops = _operands(nk), _operands(my), _operands(eqk)
-            f_ops, jn_ops = _operands(mov_f), _operands(jmp_n)
-
-            if len(nk_ops) != 3 or len(my_ops) != 2 or len(eqk_ops) != 3 or len(f_ops) != 2 or len(jn_ops) != 2:
+            if _only_successor(fall) is not taken:
                 return None
 
-            vk, nk_it, _ = nk_ops
-            y_reg, y_it = my_ops
-            flag2, eq_y, eq_u = eqk_ops
+            ctx.drop.extend([*own, fall])
+            return items, taken, kept_undefined
 
-            if nk_it != it or y_it != it or eq_y != y_reg or eq_u != undef_reg or f_ops[1] != flag2:
+        return _NOT_A_CLOSE
+
+    def _parse_rest(
+            self, ctx: "_Ctx", others: list, undef_inst: Any, jmp_k: Any, cur_block: BasicBlock, it: int,
+            flag: int, undef_reg: int, items: list, kept_undefined: Any,
+    ):
+        """The `...rest` element of `_parse`: `others` are the instructions that build the rest array. Appends it to
+        `items` and its blocks to `ctx.drop`; returns `(items, join, kept_undefined)` or None."""
+        # `...rest`; the loop's `+ 1` may be hoisted into a register here.
+        shape = [i.handler for i in others]
+
+        if shape == ["NewArray", "LoadConstUInt8", "LoadConstZero"] and _operands(others[1])[1:] == [1]:
+            others = [others[0], others[2]]
+        elif shape != ["NewArray", "LoadConstZero"]:
+            return None
+
+        if undef_inst is not None:
+            return None
+
+        rest = self._match_rest(cur_block, [*others, jmp_k], it, flag, undef_reg)
+
+        if rest is None:
+            return None
+
+        join, rest_drop, rest_reg, rest_result = rest
+        ctx.drop.extend(rest_drop)
+        items.append(_Elem("rest", rest_reg, rest_result))
+        return items, join, kept_undefined
+
+    def _parse_element(
+            self, ctx: "_Ctx", it: int, src: int, undef_reg: int, aliases: set[int], items: list, undef_inst: Any,
+            cur_block: BasicBlock, fall: BasicBlock, taken: BasicBlock,
+    ):
+        """Element k >= 2 of `_parse`: the fetch block `fall` and its diamond. Appends the element to `items` and
+        `ctx.drop`, grows `aliases`; returns `(prev_tmp, next block, its instructions)` or None."""
+        own = [] if cur_block is ctx.top else [cur_block]
+        ek = _operands(undef_inst)[0]
+
+        # Fetch: [Mov t <- src] Next vk; Mov y <- it; StrictEq f2 <- y === undefined;
+        #        [LoadConstUndefined ek]; Mov f <- f2; JmpTrue f -> X
+        core = list(fall.instructions)
+
+        if core and core[0].handler == "Mov" and _operands(core[0])[1:] == [src]:
+            core = core[1:]
+
+        if [i.handler for i in core] == ["IteratorNext", "Mov", "StrictEq", "LoadConstUndefined", "Mov", "JmpTrue"]:
+            if _operands(core[3]) != [ek]:
                 return None
 
-            aliases.update((flag2, f_ops[0]))
+            core = core[:3] + core[4:]
 
-            if jn_ops[1] not in aliases:
+        if [i.handler for i in core] != ["IteratorNext", "Mov", "StrictEq", "Mov", "JmpTrue"]:
+            return None
+
+        nk, my, eqk, mov_f, jmp_n = core
+        nk_ops, my_ops, eqk_ops = _operands(nk), _operands(my), _operands(eqk)
+        f_ops, jn_ops = _operands(mov_f), _operands(jmp_n)
+
+        if len(nk_ops) != 3 or len(my_ops) != 2 or len(eqk_ops) != 3 or len(f_ops) != 2 or len(jn_ops) != 2:
+            return None
+
+        vk, nk_it, _ = nk_ops
+        y_reg, y_it = my_ops
+        flag2, eq_y, eq_u = eqk_ops
+
+        if nk_it != it or y_it != it or eq_y != y_reg or eq_u != undef_reg or f_ops[1] != flag2:
+            return None
+
+        aliases.update((flag2, f_ops[0]))
+
+        if jn_ops[1] not in aliases:
+            return None
+
+        inner = _taken_fall(fall)
+        if inner is None:
+            return None
+
+        done_target, assign = inner
+
+        if _handlers(assign) != ["Mov", "Mov"]:
+            return None
+
+        assign_ops = _operands(assign.instructions[1])
+
+        if _operands(assign.instructions[0]) != [ek, vk] or len(assign_ops) != 2 or assign_ops[1] != flag2:
+            return None
+
+        aliases.add(assign_ops[0])
+        joined = self._element_default(assign, taken, done_target, ek, undef_reg, aliases)
+
+        if joined is None:
+            return None
+
+        default, extra, after = joined
+
+        items.append(_Elem("reg", ek, assign.instructions[0], default=default))
+        ctx.drop.extend([*own, fall, assign, *extra])
+
+        return ek, after, list(after.instructions)
+
+    def _parse_hole(
+            self, ctx: "_Ctx", it: int, undef_reg: int, aliases: set[int], items: list, cur_block: BasicBlock,
+            fall: BasicBlock, taken: BasicBlock,
+    ):
+        """A hole of `_parse`: just the fetch, falling into the next boundary. Appends the hole to `items` and
+        `ctx.drop`, grows `aliases`; returns `(next block, its instructions)` or None."""
+        own = [] if cur_block is ctx.top else [cur_block]
+        fall_handlers = _handlers(fall)
+
+        if fall_handlers not in (["IteratorNext", "Mov", "StrictEq"],
+                                 ["Mov", "IteratorNext", "Mov", "StrictEq"]):
+            return None
+
+        fetch = list(fall.instructions)
+
+        if fall_handlers[0] == "Mov":
+            if len(_operands(fetch[0])) != 2:
                 return None
 
-            inner = _taken_fall(fall)
-            if inner is None:
-                return None
+            fetch = fetch[1:]
 
-            done_target, assign = inner
+        nh_ops, mh_ops, eh_ops = (_operands(i) for i in fetch)
 
-            if _handlers(assign) != ["Mov", "Mov"]:
-                return None
+        if len(nh_ops) != 3 or len(mh_ops) != 2 or len(eh_ops) != 3:
+            return None
 
-            assign_ops = _operands(assign.instructions[1])
+        if nh_ops[1] != it or mh_ops[1] != it or eh_ops[1] != mh_ops[0] or eh_ops[2] != undef_reg:
+            return None
 
-            if _operands(assign.instructions[0]) != [ek, vk] or len(assign_ops) != 2 or assign_ops[1] != flag2:
-                return None
+        # The skipped path must leave the new flag register set.
+        if eh_ops[0] not in aliases or _only_successor(fall) is not taken:
+            return None
 
-            aliases.add(assign_ops[0])
-            joined = self._element_default(assign, taken, done_target, ek, undef_reg, aliases)
+        items.append(_Elem("hole"))
+        ctx.drop.extend([*own, fall])
+        aliases.add(eh_ops[0])
 
-            if joined is None:
-                return None
-
-            default, extra, after = joined
-
-            items.append(_Elem("reg", ek, assign.instructions[0], default=default))
-            ctx.drop.extend([*own, fall, assign, *extra])
-            prev_tmp = ek
-            cur_block, cur_insts = after, list(after.instructions)
+        return taken, list(taken.instructions)
 
     def _element_default(
             self, assign: BasicBlock, taken: BasicBlock, done_target: BasicBlock, ek: int, undef_reg: int,
