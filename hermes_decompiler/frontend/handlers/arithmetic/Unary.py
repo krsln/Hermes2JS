@@ -51,32 +51,32 @@ class BaseUnaryOperator(OpcodeHandler):
 
 
 class Not(BaseUnaryOperator):
-    def expression(self, value):
+    def expression(self, value) -> UnaryExpression:
         return UnaryExpression(UnaryOperator.LOGICAL_NOT, value)
 
 
 class TypeOf(BaseUnaryOperator):
-    def expression(self, value):
+    def expression(self, value) -> UnaryExpression:
         return UnaryExpression(UnaryOperator.TYPEOF, value)
 
 
 class ToInt32(BaseUnaryOperator):
-    def expression(self, value: Expression):
+    def expression(self, value: Expression) -> BinaryExpression:
         return BinaryExpression(left=value, operator=BinaryOperator.BITWISE_OR, right=NumericLiteral(0))
 
 
 class ToUint32(BaseUnaryOperator):
-    def expression(self, value: Expression):
+    def expression(self, value: Expression) -> BinaryExpression:
         return BinaryExpression(left=value, operator=BinaryOperator.UNSIGNED_RIGHT_SHIFT, right=NumericLiteral(0))
 
 
 class ToNumeric(BaseUnaryOperator):
-    def expression(self, value):
+    def expression(self, value) -> UnaryExpression:
         return UnaryExpression(operator=UnaryOperator.PLUS, operand=value)
 
 
 class ToNumber(BaseUnaryOperator):
-    def expression(self, value):
+    def expression(self, value) -> UnaryExpression:
         return UnaryExpression(UnaryOperator.PLUS, value)
 
 
@@ -90,7 +90,7 @@ class Inc(BaseUnaryOperator):
 
     SOURCE_MODE = OperandMode.REFERENCE
 
-    def expression(self, value: Expression):
+    def expression(self, value: Expression) -> BinaryExpression:
         return BinaryExpression(left=value, operator=BinaryOperator.ADD, right=NumericLiteral(1))  # x +1
         # return UpdateExpression(operator=UpdateOperator.INCREMENT, argument=value, prefix=False) # x++
 
@@ -100,18 +100,18 @@ class Dec(BaseUnaryOperator):
 
     SOURCE_MODE = OperandMode.REFERENCE
 
-    def expression(self, value: Expression):
+    def expression(self, value: Expression) -> BinaryExpression:
         return BinaryExpression(left=value, operator=BinaryOperator.SUBTRACT, right=NumericLiteral(1))  # x -1
         # return UpdateExpression(operator=UpdateOperator.DECREMENT, argument=value, prefix=True) # x--
 
 
 class Negate(BaseUnaryOperator):
-    def expression(self, value):
+    def expression(self, value) -> UnaryExpression:
         return UnaryExpression(UnaryOperator.MINUS, value)
 
 
 class AddEmptyString(BaseUnaryOperator):
-    def expression(self, value: Expression):
+    def expression(self, value: Expression) -> BinaryExpression:
         return BinaryExpression(left=StringLiteral(""), operator=BinaryOperator.ADD, right=value)
 
 
@@ -123,5 +123,5 @@ class BitNot(BaseUnaryOperator):
     Reg8 operand, not two.
     """
 
-    def expression(self, value):
+    def expression(self, value) -> UnaryExpression:
         return UnaryExpression(UnaryOperator.BITWISE_NOT, value)

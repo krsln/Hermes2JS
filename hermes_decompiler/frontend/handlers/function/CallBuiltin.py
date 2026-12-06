@@ -59,7 +59,7 @@ class CallBuiltin(OpcodeHandler):
         return result
 
     @classmethod
-    def _default_super_call(cls, ctx: OpcodeContext, callee: Identifier, window: list[int]):
+    def _default_super_call(cls, ctx: OpcodeContext, callee: Identifier, window: list[int]) -> CallExpression | None:
         """`applyArguments(parent, this, new.target)` -> `Reflect.construct(
         parent, arguments, new.target)`.
 

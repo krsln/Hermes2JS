@@ -178,7 +178,7 @@ class _JumpTableSwitchBuilder:
         return any(entry in block.successors for block in body.covered_blocks)
 
     @staticmethod
-    def _make_case(values, item, falls, bodies, target_of):
+    def _make_case(values, item, falls, bodies, target_of) -> SwitchCase:
         tests = [StringLiteral(value=v) if isinstance(v, str) else NumericLiteral(value=v) for v in values]
         return SwitchCase(tests, bodies[id(item)], falls_through=falls, entry_address=target_of[id(item)].address)
 

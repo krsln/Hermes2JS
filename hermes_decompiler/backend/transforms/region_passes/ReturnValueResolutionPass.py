@@ -405,7 +405,7 @@ class ReturnValueResolutionPass(RegionPass):
 
         return value, instr
 
-    def _catch_parameter(self, reg: int, block: BasicBlock):
+    def _catch_parameter(self, reg: int, block: BasicBlock) -> Identifier | None:
         """`catch (e) { ...; throw rN }`: nothing in the CFG defines `rN`
         because the handler's own `Catch` was consumed into the catch
         parameter. If the enclosing catch bound exactly this register and no
