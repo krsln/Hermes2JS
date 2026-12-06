@@ -459,7 +459,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
 
         loop.loop_binding = f"[{', '.join(names)}]"
 
-    def _printed_blocks(self):
+    def _printed_blocks(self) -> SimpleNamespace:
         """The blocks the region tree still prints, as a `cfg`-like view for `_reads_register_by_name`.
 
         A copy whose value was inlined into its uses prints nothing and is left out."""
