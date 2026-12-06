@@ -296,6 +296,19 @@ class EnvArrayDestructuringCfgPass:
             drop.extend([nb, ab])
             cur = taken
 
+        return self._close_the_match(
+            head, it, env, slot_q, slot_s, tail, drop, drop_before, written, targets, join
+        )
+
+    # ------------------------------------------------------------------
+
+    def _close_the_match(
+            self, head, it, env, slot_q, slot_s, tail, drop, drop_before, written, targets, join,
+    ):
+        """The checks after the element loop: no outside block jumps into the dropped ones, nothing else touches
+        the two slots, the temporaries are dead afterwards and the handler plan needs no cleanup.
+
+        Returns `(targets, drop, join, drop_before, removed_handlers)` or None."""
         dropped_ids = {b.id for b in drop}
 
         for block in drop:
@@ -341,8 +354,6 @@ class EnvArrayDestructuringCfgPass:
             return None
 
         return targets, drop, join, drop_before, removed_handlers
-
-    # ------------------------------------------------------------------
 
     def _apply(self, head: BasicBlock, bi: int, match) -> None:
         targets, drop, join, drop_before, removed_handlers = match
