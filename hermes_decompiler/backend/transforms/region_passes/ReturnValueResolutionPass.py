@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import dataclasses
 import re
@@ -100,7 +100,7 @@ class ReturnValueResolutionPass(RegionPass):
                 terminator = instr.terminator
 
                 if terminator is not None and hasattr(terminator, "value"):
-                    instr.terminator = dataclasses.replace(terminator, value=resolved)
+                    instr.terminator = dataclasses.replace(cast(Any, terminator), value=resolved)
 
                 # Only NOW - having actually committed to substituting
                 # `resolved` into the Return/Throw statement - mark the

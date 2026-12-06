@@ -12,7 +12,7 @@ class PostDominatorTree(_IterativeSetAnalysis):
         self.immediate_post_dominators: dict[BasicBlock, BasicBlock | None] = {}
         self.children: dict[BasicBlock, list[BasicBlock]] = {}
 
-    def roots(self):
+    def roots(self) -> list[BasicBlock]:
         #
         # all exits
         #
@@ -27,7 +27,7 @@ class PostDominatorTree(_IterativeSetAnalysis):
 
         ]
 
-    def neighbors(self, block):
+    def neighbors(self, block: BasicBlock) -> list[BasicBlock]:
         return block.successors
 
     # ---------------------------------------------------------

@@ -107,7 +107,7 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
             while index + 1 < len(block.instructions):
                 first, second = block.instructions[index], block.instructions[index + 1]
 
-                if self._can_fold(first, second) and (
+                if self._can_fold(first, second) and first.dest_reg is not None and (
                         self._is_dead_after(block, second, first.dest_reg) or self._dead_by_liveness(block, index + 1, first.dest_reg)
                 ):
                     second.value = first.value
