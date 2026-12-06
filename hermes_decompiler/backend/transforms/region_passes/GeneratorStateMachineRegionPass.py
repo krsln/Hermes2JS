@@ -214,6 +214,111 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
     # Main pattern
     # ------------------------------------------------------------------
 
+    def _rewrite_yield_block(
+            self, yield_block, resumed_reg, bind_reg, resumed_is_used, keep_guard, if_region, trailing_siblings,
+            value_copies, other_tail,
+    ) -> bool:
+        """Turns the block that ends in the state save into `rX = yield value;` (or the `await` it already is).
+
+        False, with the block untouched, when the save has no value of its own to yield."""
+        if not (
+
+            len(yield_block.instructions) >= 2
+            # The save alone: the value it yields was computed in the block before it
+            # (96/3625, `IteratorNext r4` then the save and `Ret r4`). Not when that value is an
+            # `await` of an async function (96/8157: the call was printed as `await`, the save is its
+            # own suspend, there is no `yield` to print).
+            or self._is_a_plain_yield_of(self._yielded_reg.get(id(yield_block.instructions[-1])))
+        ):
+            return False
+
+        save_instruction = yield_block.instructions[-1]
+        before_save = yield_block.instructions[:-1]
+
+        # The yielded value is what the `Ret` behind the save returns: the LAST
+        # write of that register in this block, not necessarily the instruction
+        # right before the save (96/718: `r1 = param1[r3]; Mov r2, r3; Save; Ret r1`,
+        # the `Mov` keeps the loop counter for the code after the resume).
+        yielded_reg = self._yielded_reg.get(id(save_instruction))
+        value_instruction = before_save[-1] if before_save else None
+
+        if yielded_reg is not None:
+            value_instruction = next(
+                (i for i in reversed(before_save) if i.dest_reg == yielded_reg), None
+            )
+
+        value = value_instruction.value if value_instruction is not None else Identifier(name=f"r{yielded_reg}")
+        is_real_await = isinstance(value, AwaitExpression) and not isinstance(value.argument, YieldExpression)
+
+        fold_value_instruction = value_instruction is not None
+
+        if value_instruction is not None and not is_real_await and yielded_reg is not None:
+            after = before_save[before_save.index(value_instruction) + 1:]
+
+            # The value moves to the yield, behind whatever the block runs between
+            # the two: only pure copies, none writing a register the value reads.
+            sinks = all(
+                i.handler == "Mov" and not self._expression_references(value, f"r{i.dest_reg}")
+                for i in after
+            )
+
+            # Its register read by the code behind the guard (96/720: `Mov r2, r3;
+            # Save; Ret r2`, then `r3 = r2 + 1`) must stay defined. The resume
+            # overwrites its own register, nothing reads the old value there.
+            read_behind = yielded_reg not in (resumed_reg, bind_reg) and (
+                    keep_guard or (
+                            if_region.else_body is not None
+                            and self._register_is_referenced(if_region.else_body, yielded_reg)
+                    )
+                    or self._children_reference(trailing_siblings, yielded_reg)
+                    or any(
+                self._expression_references(i.value, f"r{yielded_reg}")
+                for i in value_copies + other_tail
+            )
+            )
+
+            if not sinks or read_behind:
+                # Keep the instruction as the statement it was and yield its register.
+                fold_value_instruction = False
+                value = Identifier(name=f"r{yielded_reg}")
+
+        if fold_value_instruction:
+            # The value feeding the yield becomes part of the yield
+            # statement itself now - it must not also print as its
+            # own separate `rX = ...;` line.
+            assert value_instruction is not None
+            value_instruction.definition_used = True
+
+        if isinstance(value, AwaitExpression) and not isinstance(value.argument, YieldExpression):
+            # A real, Call-derived await (see the class docstring
+            # above and OpcodeDispatcher._handle_generator_await) -
+            # this suspend point is the await-desugaring's own
+            # internal suspend, not a source-level `yield`. Use it
+            # as-is instead of wrapping it in another
+            # YieldExpression, which would print "yield await X"
+            # for something that was only ever written as "await X".
+            folded_value: Any = value
+        else:
+            folded_value = YieldExpression(argument=value)
+
+        yield_block.instructions = [
+                                       i for i in before_save if
+                                       not (fold_value_instruction and i is value_instruction)
+                                   ] + [
+                                       OpcodeResult(
+                                           save_instruction.entry,
+                                           value=folded_value,
+                                           # Bind the resumed value to its own register only
+                                           # when something downstream actually reads it -
+                                           # otherwise a bare `yield value;` statement, same
+                                           # as before.
+                                           dest_reg=bind_reg if resumed_is_used else None,
+                                       )
+                                   ]
+        yield_block.terminator = None
+
+        return True
+
     def _try_fold_at(self, region: SequenceRegion, index: int) -> bool:
         yield_block = None
         offset = 0
@@ -386,99 +491,10 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
 
         new_children = list(region.children[:index])
 
-        if yield_block is not None and (
-                len(yield_block.instructions) >= 2
-                # The save alone: the value it yields was computed in the block before it
-                # (96/3625, `IteratorNext r4` then the save and `Ret r4`). Not when that value is an
-                # `await` of an async function (96/8157: the call was printed as `await`, the save is its
-                # own suspend, there is no `yield` to print).
-                or self._is_a_plain_yield_of(self._yielded_reg.get(id(yield_block.instructions[-1])))
+        if yield_block is not None and self._rewrite_yield_block(
+                yield_block, resumed_reg, bind_reg, resumed_is_used, keep_guard, if_region, trailing_siblings,
+                value_copies, other_tail,
         ):
-            save_instruction = yield_block.instructions[-1]
-            before_save = yield_block.instructions[:-1]
-
-            # The yielded value is what the `Ret` behind the save returns: the LAST
-            # write of that register in this block, not necessarily the instruction
-            # right before the save (96/718: `r1 = param1[r3]; Mov r2, r3; Save; Ret r1`,
-            # the `Mov` keeps the loop counter for the code after the resume).
-            yielded_reg = self._yielded_reg.get(id(save_instruction))
-            value_instruction = before_save[-1] if before_save else None
-
-            if yielded_reg is not None:
-                value_instruction = next(
-                    (i for i in reversed(before_save) if i.dest_reg == yielded_reg), None
-                )
-
-            value = value_instruction.value if value_instruction is not None else Identifier(name=f"r{yielded_reg}")
-            is_real_await = isinstance(value, AwaitExpression) and not isinstance(value.argument, YieldExpression)
-
-            fold_value_instruction = value_instruction is not None
-
-            if value_instruction is not None and not is_real_await and yielded_reg is not None:
-                after = before_save[before_save.index(value_instruction) + 1:]
-
-                # The value moves to the yield, behind whatever the block runs between
-                # the two: only pure copies, none writing a register the value reads.
-                sinks = all(
-                    i.handler == "Mov" and not self._expression_references(value, f"r{i.dest_reg}")
-                    for i in after
-                )
-
-                # Its register read by the code behind the guard (96/720: `Mov r2, r3;
-                # Save; Ret r2`, then `r3 = r2 + 1`) must stay defined. The resume
-                # overwrites its own register, nothing reads the old value there.
-                read_behind = yielded_reg not in (resumed_reg, bind_reg) and (
-                        keep_guard or (
-                                if_region.else_body is not None
-                                and self._register_is_referenced(if_region.else_body, yielded_reg)
-                        )
-                        or self._children_reference(trailing_siblings, yielded_reg)
-                        or any(
-                    self._expression_references(i.value, f"r{yielded_reg}")
-                    for i in value_copies + other_tail
-                )
-                )
-
-                if not sinks or read_behind:
-                    # Keep the instruction as the statement it was and yield its register.
-                    fold_value_instruction = False
-                    value = Identifier(name=f"r{yielded_reg}")
-
-            if fold_value_instruction:
-                # The value feeding the yield becomes part of the yield
-                # statement itself now - it must not also print as its
-                # own separate `rX = ...;` line.
-                assert value_instruction is not None
-                value_instruction.definition_used = True
-
-            if isinstance(value, AwaitExpression) and not isinstance(value.argument, YieldExpression):
-                # A real, Call-derived await (see the class docstring
-                # above and OpcodeDispatcher._handle_generator_await) -
-                # this suspend point is the await-desugaring's own
-                # internal suspend, not a source-level `yield`. Use it
-                # as-is instead of wrapping it in another
-                # YieldExpression, which would print "yield await X"
-                # for something that was only ever written as "await X".
-                folded_value: Any = value
-            else:
-                folded_value = YieldExpression(argument=value)
-
-            yield_block.instructions = [
-                                           i for i in before_save if
-                                           not (fold_value_instruction and i is value_instruction)
-                                       ] + [
-                                           OpcodeResult(
-                                               save_instruction.entry,
-                                               value=folded_value,
-                                               # Bind the resumed value to its own register only
-                                               # when something downstream actually reads it -
-                                               # otherwise a bare `yield value;` statement, same
-                                               # as before.
-                                               dest_reg=bind_reg if resumed_is_used else None,
-                                           )
-                                       ]
-            yield_block.terminator = None
-
             new_children.append(yield_block)
 
         # What stays of the resume block, then the copies of the resumed value
