@@ -47,7 +47,7 @@ from .ShortCircuitConditionCfgPass import ShortCircuitConditionCfgPass as _Liven
 class ValueConditionFoldCfgPass:
     _MAX_BLOCKS = 12
 
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
         self._loop_blocks = _Liveness._collect_loop_blocks(cfg)
 
@@ -271,7 +271,7 @@ class ValueConditionFoldCfgPass:
 
         return True
 
-    def _value(self, block: BasicBlock, m: BasicBlock, register: int, visited: list):
+    def _value(self, block: BasicBlock, m: BasicBlock, register: int, visited: list) -> Any:
         if block is m or block in visited:
             return None
 

@@ -51,7 +51,7 @@ class ReturnValueResolutionPass(RegionPass):
     codebase's region passes - always prefers the former.
     """
 
-    def __init__(self, graph, cfg, flow=None):
+    def __init__(self, graph, cfg, flow=None) -> None:
         super().__init__(graph, cfg)
         self.flow = flow
 

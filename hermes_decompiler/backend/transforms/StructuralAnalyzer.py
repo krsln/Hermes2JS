@@ -138,10 +138,10 @@ class StructuralAnalyzer:
     rather than at the end of its stage by default.
     """
 
-    def __init__(self, cfg):
+    def __init__(self, cfg) -> None:
         self.cfg = cfg
 
-    def build(self):
+    def build(self) -> Any:
         flow = self._run_cfg_passes()
         root, graph = self._run_structurers()
         self._run_region_passes(root, graph, flow)

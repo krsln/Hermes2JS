@@ -307,7 +307,7 @@ def repoint_references(
     # after `r5` was reassigned). The same `reader_value` that picks an instruction's copy decides.
     readers: list = []
 
-    def condition_value(reader):
+    def condition_value(reader) -> Any:
         if reader_value is None or reader is None:
             return for_conditions
 
@@ -315,7 +315,7 @@ def repoint_references(
 
         return for_conditions if picked is new_expr else picked
 
-    def swap(terminator, reader=None):
+    def swap(terminator, reader=None) -> Any:
         if terminator is None:
             return None
 

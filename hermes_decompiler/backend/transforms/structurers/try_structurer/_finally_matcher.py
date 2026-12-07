@@ -11,6 +11,8 @@ mutation that commits to treating a handler as `finally` lives in
 
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
 from hermes_decompiler.backend.regions import TryRegion
 from hermes_decompiler.ir.expressions import Identifier
@@ -18,7 +20,7 @@ from hermes_decompiler.ir.terminators import TerminatorThrow
 from ._predicates import find_run_match
 
 
-def find_finally_wrapper_target(handler: dict, processed: list, cfg: CFG):
+def find_finally_wrapper_target(handler: dict, processed: list, cfg: CFG) -> Any:
     """Return the (handler, try_region) pair handler wraps, or None.
 
     `handler` wraps `inner` when its range swallows `inner`'s own

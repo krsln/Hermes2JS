@@ -51,7 +51,7 @@ class PrivateNameTable:
     always have.
     """
 
-    def __init__(self, slot_names: dict[int, dict[int, str]], environment_origins: EnvironmentOriginTable):
+    def __init__(self, slot_names: dict[int, dict[int, str]], environment_origins: EnvironmentOriginTable) -> None:
         #: owning_function_id -> {slot: '#fieldName'}
         self._slot_names = slot_names
         self._environment_origins = environment_origins

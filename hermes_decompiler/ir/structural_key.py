@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 
 
-def structural_key(value):
+def structural_key(value) -> Any:
     """
     Value-based key for an expression node, independent of whether its
     class defines `__eq__` (many of the IR expression classes don't,

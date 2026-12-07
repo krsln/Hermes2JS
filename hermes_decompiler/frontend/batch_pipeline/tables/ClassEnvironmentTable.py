@@ -87,7 +87,7 @@ class ClassEnvironmentTable:
             slot_names: dict[int, dict[int, str]],
             environment_origins: EnvironmentOriginTable,
             function_slot_names: dict[int, dict[int, str]] | None = None,
-    ):
+    ) -> None:
         #: owning_function_id -> {slot: 'Animal'}
         self._slot_names = slot_names
         #: owning_function_id -> {slot: 'delay'} - plain named function

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 from collections import deque
 
@@ -681,7 +683,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         return True
 
     @staticmethod
-    def _find_pre_loop_definition(loop: LoopRegion, reg: int):
+    def _find_pre_loop_definition(loop: LoopRegion, reg: int) -> Any:
         """Backward BFS for `reg`'s reaching definition, confined
         entirely to blocks OUTSIDE the loop body.
 

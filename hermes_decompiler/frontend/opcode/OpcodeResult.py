@@ -41,7 +41,7 @@ class OpcodeResult:
             terminator: Terminator | None = None,
             dest_reg: int | None = None,
             env_source: tuple[int, int | None] | None = None,
-    ):
+    ) -> None:
         """
         Args:
             entry: The opcode this result was produced from. Also, the
@@ -104,7 +104,7 @@ class OpcodeResult:
         return self.entry.address
 
     @property
-    def handler(self):
+    def handler(self) -> Any:
         return self.entry.opcode
 
     @property

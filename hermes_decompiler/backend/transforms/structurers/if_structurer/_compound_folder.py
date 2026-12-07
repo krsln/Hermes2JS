@@ -60,7 +60,7 @@ class _CompoundConditionFolder:
     only reshapes IfRegions that already exist.
     """
 
-    def __init__(self, graph, cfg):
+    def __init__(self, graph, cfg) -> None:
         self.graph = graph
         self.cfg = cfg
         self._in_built_arm = False
@@ -562,7 +562,7 @@ class _CompoundConditionFolder:
         and folding the second test away drops `R` (`null` fell off the end).
         """
 
-        def entry(body):
+        def entry(body) -> Any:
             blocks = [b for b in getattr(body, "covered_blocks", ()) if b.address >= 0]
             return min(b.address for b in blocks) if blocks else None
 
@@ -683,7 +683,7 @@ class _CompoundConditionFolder:
                 index = parent.children.index(node)
 
                 if index + 1 < len(parent.children):
-                    def addresses(item):
+                    def addresses(item) -> Any:
                         blocks = {item} if isinstance(item, BasicBlock) else item.covered_blocks
                         return [b.address for b in blocks if b.address >= 0]
 

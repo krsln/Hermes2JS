@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions._base import Region, SequenceRegion
 from hermes_decompiler.backend.regions.SwitchRegion import SwitchRegion
@@ -13,7 +15,7 @@ _MAX_ANCESTOR_WALK = 20
 
 class RegionGraph:
 
-    def __init__(self, root: SequenceRegion):
+    def __init__(self, root: SequenceRegion) -> None:
 
         self.root = root
         self.block_owner: dict[BasicBlock, SequenceRegion] = {}
@@ -112,7 +114,7 @@ class RegionGraph:
 
         return None
 
-    def lowest_common_sequence(self, block_a, block_b):
+    def lowest_common_sequence(self, block_a, block_b) -> Any:
         owner_a = self.owner(block_a) or self._test_block_owner(block_a, self.root)
 
         seq = owner_a

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 class CFGVerifier:
 
-    def __init__(self, cfg):
+    def __init__(self, cfg) -> None:
 
         self.cfg = cfg
 

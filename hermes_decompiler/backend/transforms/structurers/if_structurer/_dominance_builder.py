@@ -66,7 +66,7 @@ class _DominanceIfBuilder(RegionStructurer):
     (see `IfStructurer.run`).
     """
 
-    def __init__(self, graph, cfg):
+    def __init__(self, graph, cfg) -> None:
         super().__init__(graph, cfg)
 
         self._address_to_block: dict[int, BasicBlock] = {}
@@ -305,7 +305,7 @@ class _DominanceIfBuilder(RegionStructurer):
     def _find_merge_block(
             self, region, block: BasicBlock, branch, then_start, then_root, then_entry,
             goto_block: BasicBlock | None,
-    ):
+    ) -> Any:
         """`(merge_block,)` of the branch (the block may be None), or None when the branch must stay as it is."""
         merge_block: BasicBlock | None = None
 
@@ -384,7 +384,7 @@ class _DominanceIfBuilder(RegionStructurer):
 
         return (merge_block,)
 
-    def _resolve_else(self, region, block, then_root, then_entry, goto_block, merge_block, has_else):
+    def _resolve_else(self, region, block, then_root, then_entry, goto_block, merge_block, has_else) -> Any:
         """`(else_entry, merge_block, has_else)` once the branch target is placed, None when it cannot be."""
         else_entry = None
 
@@ -458,7 +458,7 @@ class _DominanceIfBuilder(RegionStructurer):
     # Reachability fallback (see `_convert`'s own comment)
     # -------------------------------------------------------------
 
-    def _classify_by_dominance(self, region, then_start, then_entry, else_entry, has_else, merge_block):
+    def _classify_by_dominance(self, region, then_start, then_entry, else_entry, has_else, merge_block) -> Any:
         """Sort `region.children[then_start:]` into the fall-through arm and the branch-target arm by dominance,
         up to the merge point (or the end of the region): `(then_items, else_items, boundary)`."""
         dominators = self.cfg.dominator_tree
@@ -798,7 +798,7 @@ class _DominanceIfBuilder(RegionStructurer):
             then_entry, goto_block, block, exits_must_return=True,
         )
 
-    def _join_of_both_arms(self, block: BasicBlock, then_entry: BasicBlock, goto_block: BasicBlock):
+    def _join_of_both_arms(self, block: BasicBlock, then_entry: BasicBlock, goto_block: BasicBlock) -> Any:
         """The block both arms of the test run on into, when the post-dominator cannot name it because an arm
         also leaves through a `throw` / `return` of its own (98/8536: the `then` arm throws if `some(...)`, the
         `else` arm computes the same register: both go on to `if (r12)`).

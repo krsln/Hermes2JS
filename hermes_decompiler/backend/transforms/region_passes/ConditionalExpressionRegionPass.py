@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import cast
+from typing import Any, cast
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor, IfRegion, SequenceRegion
@@ -227,13 +227,13 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
 
         return self._has_stale_reader(peeked.value, peek_test, block.instructions[-1], peeked, last, block)
 
-    def _reader_value_for(self, last, test, branch, new_expr, stale_readers, block, arm_result, repeat: bool):
+    def _reader_value_for(self, last, test, branch, new_expr, stale_readers, block, arm_result, repeat: bool) -> Any:
         """The `reader_value` callback of `repoint_references`: the ternary or, where it is safe, the register.
 
         A reader that is handed the register is appended to `stale_readers` (the ternary's statement then keeps
         printing)."""
 
-        def reader_value(reader):
+        def reader_value(reader) -> Any:
             # A PRINTED redefinition makes the copy test the wrong value.
             if self._redefined_between(test, branch, reader, last):
                 stale_readers.append(reader)
@@ -261,7 +261,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
         return reader_value
 
     @staticmethod
-    def _peek_arm_result(body: SequenceRegion, dest_reg: int):
+    def _peek_arm_result(body: SequenceRegion, dest_reg: int) -> Any:
         """The instruction `_single_result` would treat as the arm's value,
         found without touching the arm."""
         children = [c for c in body.children if not (isinstance(c, BasicBlock) and not c.instructions)]
@@ -439,7 +439,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
 
         return False
 
-    def _single_result(self, body: SequenceRegion, dest_reg: int):
+    def _single_result(self, body: SequenceRegion, dest_reg: int) -> Any:
         children = [
             c for c in body.children
             if not (isinstance(c, BasicBlock) and not c.instructions)

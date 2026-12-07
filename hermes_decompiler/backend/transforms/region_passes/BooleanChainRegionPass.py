@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
@@ -209,7 +211,7 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
         return True
 
     @staticmethod
-    def _fold_shape(block, if_region):
+    def _fold_shape(block, if_region) -> Any:
         """`(last, then_block, then_result)` of `r = A; if (...) { r = B }`, None for any other shape."""
         if if_region.else_body is not None:
             return None
@@ -282,7 +284,7 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
 
         return True
 
-    def _chain_operator(self, condition, last):
+    def _chain_operator(self, condition, last) -> Any:
         """`(operator, tested_by_register)` of the fold, None when the `if` does not test the chain built so far."""
         tested = [last.value]
         tail = self._chain_tail(last.value)
@@ -308,7 +310,7 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
 
         return operator, tested_by_register
 
-    def _copy_for_reader(self, replacement: Expression, last, then_result, reader):
+    def _copy_for_reader(self, replacement: Expression, last, then_result, reader) -> Any:
         """The merged expression for a reader that stands after one of the registers it names is written again
         (`ForwardRef`: `r4 = r2.displayName || r1.name || ""`, then `r1 = "ForwardRef"; r2 = ""`, then `if ("" !== r4)`):
         a copy would read the NEW `r1`/`r2`, so the reader keeps the register that holds the merged value."""
@@ -351,7 +353,7 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
         return any(isinstance(node, Identifier) and node.name == name for node in head.walk())
 
     @staticmethod
-    def _register_test_operator(condition, register: int):
+    def _register_test_operator(condition, register: int) -> Any:
         """`if (!rN)` / `if (rN)` straight after the write of `rN` tests the
         value built so far by name (a join value the reader could not inline:
         `r0 = a; if (!r0) r0 = b; if (!r0) r0 = c`), which is `a || b` for the

@@ -15,6 +15,8 @@ conditional branch on the same register, with no write of that register in betwe
 
 from __future__ import annotations
 
+from typing import Any
+
 
 from hermes_decompiler.backend.analysis.cfg import CFG
 from hermes_decompiler.ir.expressions import Identifier, UnaryExpression
@@ -24,7 +26,7 @@ from hermes_decompiler.ir.terminators import TerminatorConditionalBranch, Termin
 class DecidedTestThreadingCfgPass:
     _MAX_CHAIN = 8
 
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
 
     def run(self) -> int:
@@ -44,7 +46,7 @@ class DecidedTestThreadingCfgPass:
         return threaded
 
     @staticmethod
-    def _register_test(condition):
+    def _register_test(condition) -> Any:
         """`(register, negated)` for `rN` / `!rN`, else None."""
         negated = False
 

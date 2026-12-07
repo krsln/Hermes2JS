@@ -6,7 +6,7 @@ from hermes_decompiler.backend.analysis.dominance._iterative_set_analysis import
 
 class PostDominatorTree(_IterativeSetAnalysis):
 
-    def __init__(self, cfg):
+    def __init__(self, cfg) -> None:
         super().__init__(cfg)
 
         self.immediate_post_dominators: dict[BasicBlock, BasicBlock | None] = {}

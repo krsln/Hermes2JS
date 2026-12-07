@@ -1,9 +1,10 @@
+from typing import Any
 from hermes_decompiler.frontend.handlers import OpcodeHandler, OpcodeContext, ArgsPattern, sequence, REG, UINT16, UINT32
 from hermes_decompiler.frontend.opcode import OpcodeResult, JS_UNDEFINED
 from hermes_decompiler.ir.expressions import ArrayExpression, UndefinedLiteral, python_literal
 
 
-def _element_literal(value: object):
+def _element_literal(value: object) -> Any:
     # See `NewObjectWithBuffer._json_to_expression`'s own comment: a
     # genuine JS `undefined` array element must be checked before
     # `python_literal`, or it's indistinguishable from `null` and

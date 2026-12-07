@@ -25,7 +25,7 @@ class RegionPass(ABC):
     call site.
     """
 
-    def __init__(self, graph: RegionGraph, cfg):
+    def __init__(self, graph: RegionGraph, cfg) -> None:
         self.graph = graph
         self.cfg = cfg
 

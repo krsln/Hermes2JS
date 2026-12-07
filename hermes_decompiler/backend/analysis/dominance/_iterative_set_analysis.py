@@ -8,7 +8,7 @@ from hermes_decompiler.backend.analysis.cfg.BasicBlock import BasicBlock
 
 class _IterativeSetAnalysis(ABC):
 
-    def __init__(self, cfg):
+    def __init__(self, cfg) -> None:
 
         self.cfg = cfg
 

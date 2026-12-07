@@ -175,7 +175,7 @@ class RetryLadder:
 
         return self._warn_if_invalid_js(lines, reason)
 
-    def _attempt(self, verbose, raw, creator_facts, duplicate_returns, labeled_exits=False):
+    def _attempt(self, verbose, raw, creator_facts, duplicate_returns, labeled_exits=False) -> Any:
         """One `_generate_js` run with its log records held back.
 
         Returns `(lines, reason, failed, ok, records)`; an exception inside
