@@ -411,7 +411,10 @@ class ArrayDestructuringCfgPass:
 
         return removed, list(chain.values())
 
-    def _parse_object_target(self, ctx, cur_block, insts, items, prev_tmp, peeled, undef_reg, aliases, seen, first_value):
+    def _parse_object_target(
+            self, ctx: "_Ctx", w: "_Walk", cur_block: BasicBlock, insts: list[Any], prev_tmp: int | None,
+            peeled: Any,
+    ) -> tuple[BasicBlock, list[Any], int | None] | None:
         """An element whose target is an object pattern or a plain store (`[{ a, b }, c] = src`, `[.., slot] = src`).
 
         The element value is read by plain property loads before the next fetch, in the order the pattern runs
@@ -437,14 +440,14 @@ class ArrayDestructuringCfgPass:
             # A property with a default: `JStrictNotEqual leaf, undefined -> J` ends the block, the default
             # block computes the leaf, both meet in `J` where the pattern goes on (`{ a = 1 }`).
             if len(insts) == 1 and insts[0].handler == "JStrictNotEqual" and not self_read:
-                advanced = self._property_default(cur_block, leaf, undef_reg, aliases, ctx)
+                advanced = self._property_default(cur_block, leaf, w.undef_reg, w.aliases, ctx)
 
                 if advanced is None:
                     return None
 
                 cur_block = advanced
                 insts = list(cur_block.instructions)
-                seen.add(id(cur_block))
+                w.seen.add(id(cur_block))
 
             # A closure variable is also kept in its own register: `rA = leaf` sits between the read and the
             # store of the slot (98/6599). The copy is restored from the slot when something still reads it.
@@ -492,7 +495,7 @@ class ArrayDestructuringCfgPass:
                 break
 
         if props:
-            items[-1] = _Elem("object", props=props, temp=source_reg, default=items[-1].default)
+            w.items[-1] = _Elem("object", props=props, temp=source_reg, default=w.items[-1].default)
 
             if peeled is not None:
                 ctx.peeled_form = True
@@ -501,7 +504,7 @@ class ArrayDestructuringCfgPass:
             matched_rest = self._match_object_rest(insts, source_reg, ctx)
 
             if matched_rest is not None:
-                items[-1].rest, insts = matched_rest
+                w.items[-1].rest, insts = matched_rest
         elif peeled is None:
             # A constant key loaded just for the store is inlined into it, so its load is dead.
             lead = 0
@@ -518,20 +521,20 @@ class ArrayDestructuringCfgPass:
 
                 lead += 1
 
-            if lead < len(insts) and (store := _plain_store(insts[lead], prev_tmp, first_value)) is not None \
+            if lead < len(insts) and (store := _plain_store(insts[lead], prev_tmp, w.first_value)) is not None \
                     and not any(_reads_name(insts[lead], f"r{c.dest_reg}") for c in creates):
                 # The environment the slot belongs to is created right before its first store; it moves
                 # in front of the pattern (an allocation: nothing observable runs in between).
                 ctx.hoist.extend(creates)
                 # `[..., slot] = src`: the element is stored into a slot that needs no evaluation.
-                items[-1] = _Elem("target", items=None, default=store, temp=prev_tmp)
+                w.items[-1] = _Elem("target", items=None, default=store, temp=prev_tmp)
 
                 stored = insts[lead].value
                 assert isinstance(stored, AssignmentExpression)
 
-                if isinstance(stored.right, Identifier) and stored.right.name == f"r{first_value}" \
-                        and first_value is not None:
-                    ctx.fetched.append((first_value, store))
+                if isinstance(stored.right, Identifier) and stored.right.name == f"r{w.first_value}" \
+                        and w.first_value is not None:
+                    ctx.fetched.append((w.first_value, store))
 
                 insts = insts[lead + 1:]
                 prev_tmp = None
@@ -594,7 +597,9 @@ class ArrayDestructuringCfgPass:
 
         return tail, kept_undefined, shared_undefined, flag_copy
 
-    def _parse(self, head: BasicBlock, begin_index: int, ctx: "_Ctx", top: bool):
+    def _parse(
+            self, head: BasicBlock, begin_index: int, ctx: "_Ctx", top: bool,
+    ) -> tuple[list["_Elem"], BasicBlock, Any] | None:
         """
         Parses one pattern whose `IteratorBegin` sits at `head.instructions[begin_index]`.
 
@@ -708,14 +713,14 @@ class ArrayDestructuringCfgPass:
             cur_block, cur_insts = head, [jmp] if shared_undefined else [undef_e, jmp]
 
         # Element 1's copy `Mov e1 <- v1` may be folded away, the store then reads v1 itself.
-        first_value: int | None = v1
-        seen: set[int] = set()
+        w = _Walk(it=it, src=src, undef_reg=undef_reg, aliases=aliases, items=items, kept_undefined=kept_undefined,
+                  first_value=v1)
 
         while True:
-            if id(cur_block) in seen:
+            if id(cur_block) in w.seen:
                 return None
 
-            seen.add(id(cur_block))
+            w.seen.add(id(cur_block))
             insts = list(cur_insts)
             peeled = None
 
@@ -723,13 +728,13 @@ class ArrayDestructuringCfgPass:
             # variables, 98/11846 and 98/13553): the last block holds `Mov target <- tmp` for every element,
             # last element first, and the close block repeats them after the `IteratorClose`.
             if prev_tmp is not None and ctx.peeled_form is not True and not ctx.late:
-                late = self._late_copies(insts, items)
+                late = self._late_copies(insts, w.items)
 
                 if late is not None:
                     ctx.late = late
                     insts = insts[:len(insts) - 1 - len(late)] + insts[-1:]
 
-                    for leaf, mov in zip([i for i in items if i.kind == "reg"], reversed(late)):
+                    for leaf, mov in zip([i for i in w.items if i.kind == "reg"], reversed(late)):
                         leaf.reg = _operands(mov)[0]
                         leaf.result = mov
 
@@ -768,7 +773,7 @@ class ArrayDestructuringCfgPass:
 
                 sub_items, sub_join, _ = sub
 
-                items[-1] = _Elem("nested", items=sub_items)
+                w.items[-1] = _Elem("nested", items=sub_items)
                 prev_tmp = None
                 cur_block, cur_insts = sub_join, list(sub_join.instructions)
                 continue
@@ -779,12 +784,10 @@ class ArrayDestructuringCfgPass:
             # In the binding form the element value is copied into its own register first (`Mov r11 <- r5`,
             # `peeled`): the properties are read from that copy, and the element may have a default
             # (`[a, { b } = {}] = src`, 99/13197), which stays on the object element.
-            if prev_tmp is not None and items and items[-1].kind == "reg" and items[-1].reg == prev_tmp \
-                    and ((peeled is None and items[-1].default is None)
+            if prev_tmp is not None and w.items and w.items[-1].kind == "reg" and w.items[-1].reg == prev_tmp \
+                    and ((peeled is None and w.items[-1].default is None)
                          or (peeled is not None and ctx.peeled_form is not False)):
-                outcome = self._parse_object_target(
-                    ctx, cur_block, insts, items, prev_tmp, peeled, undef_reg, aliases, seen, first_value
-                )
+                outcome = self._parse_object_target(ctx, w, cur_block, insts, prev_tmp, peeled)
 
                 if outcome is None:
                     return None
@@ -798,8 +801,8 @@ class ArrayDestructuringCfgPass:
                     return None
 
                 if peeled is not None:
-                    items[-1].reg = _operands(peeled)[0]
-                    items[-1].result = peeled
+                    w.items[-1].reg = _operands(peeled)[0]
+                    w.items[-1].result = peeled
 
             if not insts or insts[-1].handler not in _JMP_TRUE:
                 return None
@@ -816,14 +819,14 @@ class ArrayDestructuringCfgPass:
             for instruction in insts[:-1]:
                 ops = _operands(instruction)
 
-                if instruction.handler == "Mov" and len(ops) == 2 and ops[1] in aliases:
-                    aliases.add(ops[0])
+                if instruction.handler == "Mov" and len(ops) == 2 and ops[1] in w.aliases:
+                    w.aliases.add(ops[0])
                 elif instruction.handler == "LoadConstUndefined" and undef_inst is None:
                     undef_inst = instruction
                 else:
                     others.append(instruction)
 
-            if jump_ops[1] not in aliases:
+            if jump_ops[1] not in w.aliases:
                 return None
 
             branch = _taken_fall(cur_block)
@@ -834,39 +837,37 @@ class ArrayDestructuringCfgPass:
             own = [] if cur_block is ctx.top else [cur_block]
 
             if others:
-                return self._parse_rest(ctx, others, undef_inst, jmp_k, cur_block, it, jump_ops[1], undef_reg, items,
-                                        kept_undefined)
+                return self._parse_rest(ctx, w, others, undef_inst, jmp_k, cur_block, jump_ops[1])
 
-            closed = self._parse_close(ctx, it, undef_inst, own, fall, taken, items, kept_undefined)
+            closed = self._parse_close(ctx, w, undef_inst, own, fall, taken)
 
             if closed is not _NOT_A_CLOSE:
                 return closed
 
             if undef_inst is None:
                 # Hole: just the fetch, falling into the next boundary.
-                step = self._parse_hole(ctx, it, undef_reg, aliases, items, cur_block, fall, taken)
+                hole_step = self._parse_hole(ctx, w, cur_block, fall, taken)
 
-                if step is None:
+                if hole_step is None:
                     return None
 
                 prev_tmp = None
-                cur_block, cur_insts = step
+                cur_block, cur_insts = hole_step
                 continue
 
             # Element k >= 2.
-            step = self._parse_element(ctx, it, src, undef_reg, aliases, items, undef_inst, cur_block, fall, taken)
+            element_step = self._parse_element(ctx, w, undef_inst, cur_block, fall, taken)
 
-            if step is None:
+            if element_step is None:
                 return None
 
-            first_value = None
-            prev_tmp, cur_block, cur_insts = step
+            w.first_value = None
+            prev_tmp, cur_block, cur_insts = element_step
 
 
     def _parse_close(
-            self, ctx: "_Ctx", it: int, undef_inst: Any, own: list, fall: BasicBlock, taken: BasicBlock,
-            items: list, kept_undefined: Any,
-    ):
+            self, ctx: "_Ctx", w: "_Walk", undef_inst: Any, own: list, fall: BasicBlock, taken: BasicBlock,
+    ) -> Any:
         """The end of the element list in `_parse`: the close block, or the copies the close block repeats.
 
         Returns `(items, join, kept_undefined)`, None when the close is malformed, and `_NOT_A_CLOSE` when `fall` is
@@ -879,14 +880,14 @@ class ArrayDestructuringCfgPass:
 
             if (
                     len(body) >= 1 + len(ctx.late) and body[0].handler == "IteratorClose"
-                    and _operands(body[0])[:1] == [it]
+                    and _operands(body[0])[:1] == [w.it]
                     and all(a.handler == "Mov" and _operands(a) == _operands(b)
                             for a, b in zip(body[1:1 + len(ctx.late)], ctx.late))
                     and all(i.handler.startswith("Jmp") for i in body[1 + len(ctx.late):])
                     and _only_successor(fall) is taken
             ):
                 ctx.drop.extend([*own, fall])
-                return items, taken, kept_undefined
+                return w.items, taken, w.kept_undefined
 
             return None
 
@@ -898,23 +899,23 @@ class ArrayDestructuringCfgPass:
             if fall_handlers == ["Mov"] + ["IteratorClose"]:
                 mov_ops = _operands(fall.instructions[0])
 
-                if len(mov_ops) != 2 or mov_ops[1] != it or close_ops[:1] != [mov_ops[0]]:
+                if len(mov_ops) != 2 or mov_ops[1] != w.it or close_ops[:1] != [mov_ops[0]]:
                     return None
-            elif close_ops[:1] != [it]:
+            elif close_ops[:1] != [w.it]:
                 return None
 
             if _only_successor(fall) is not taken:
                 return None
 
             ctx.drop.extend([*own, fall])
-            return items, taken, kept_undefined
+            return w.items, taken, w.kept_undefined
 
         return _NOT_A_CLOSE
 
     def _parse_rest(
-            self, ctx: "_Ctx", others: list, undef_inst: Any, jmp_k: Any, cur_block: BasicBlock, it: int,
-            flag: int, undef_reg: int, items: list, kept_undefined: Any,
-    ):
+            self, ctx: "_Ctx", w: "_Walk", others: list, undef_inst: Any, jmp_k: Any, cur_block: BasicBlock,
+            flag: int,
+    ) -> tuple[list["_Elem"], BasicBlock, Any] | None:
         """The `...rest` element of `_parse`: `others` are the instructions that build the rest array. Appends it to
         `items` and its blocks to `ctx.drop`; returns `(items, join, kept_undefined)` or None."""
         # `...rest`; the loop's `+ 1` may be hoisted into a register here.
@@ -928,20 +929,20 @@ class ArrayDestructuringCfgPass:
         if undef_inst is not None:
             return None
 
-        rest = self._match_rest(cur_block, [*others, jmp_k], it, flag, undef_reg)
+        rest = self._match_rest(cur_block, [*others, jmp_k], w.it, flag, w.undef_reg)
 
         if rest is None:
             return None
 
         join, rest_drop, rest_reg, rest_result = rest
         ctx.drop.extend(rest_drop)
-        items.append(_Elem("rest", rest_reg, rest_result))
-        return items, join, kept_undefined
+        w.items.append(_Elem("rest", rest_reg, rest_result))
+        return w.items, join, w.kept_undefined
 
     def _parse_element(
-            self, ctx: "_Ctx", it: int, src: int, undef_reg: int, aliases: set[int], items: list, undef_inst: Any,
-            cur_block: BasicBlock, fall: BasicBlock, taken: BasicBlock,
-    ):
+            self, ctx: "_Ctx", w: "_Walk", undef_inst: Any, cur_block: BasicBlock, fall: BasicBlock,
+            taken: BasicBlock,
+    ) -> tuple[int, BasicBlock, list[Any]] | None:
         """Element k >= 2 of `_parse`: the fetch block `fall` and its diamond. Appends the element to `items` and
         `ctx.drop`, grows `aliases`; returns `(prev_tmp, next block, its instructions)` or None."""
         own = [] if cur_block is ctx.top else [cur_block]
@@ -951,7 +952,7 @@ class ArrayDestructuringCfgPass:
         #        [LoadConstUndefined ek]; Mov f <- f2; JmpTrue f -> X
         core = list(fall.instructions)
 
-        if core and core[0].handler == "Mov" and _operands(core[0])[1:] == [src]:
+        if core and core[0].handler == "Mov" and _operands(core[0])[1:] == [w.src]:
             core = core[1:]
 
         if [i.handler for i in core] == ["IteratorNext", "Mov", "StrictEq", "LoadConstUndefined", "Mov", "JmpTrue"]:
@@ -974,12 +975,12 @@ class ArrayDestructuringCfgPass:
         y_reg, y_it = my_ops
         flag2, eq_y, eq_u = eqk_ops
 
-        if nk_it != it or y_it != it or eq_y != y_reg or eq_u != undef_reg or f_ops[1] != flag2:
+        if nk_it != w.it or y_it != w.it or eq_y != y_reg or eq_u != w.undef_reg or f_ops[1] != flag2:
             return None
 
-        aliases.update((flag2, f_ops[0]))
+        w.aliases.update((flag2, f_ops[0]))
 
-        if jn_ops[1] not in aliases:
+        if jn_ops[1] not in w.aliases:
             return None
 
         inner = _taken_fall(fall)
@@ -996,23 +997,22 @@ class ArrayDestructuringCfgPass:
         if _operands(assign.instructions[0]) != [ek, vk] or len(assign_ops) != 2 or assign_ops[1] != flag2:
             return None
 
-        aliases.add(assign_ops[0])
-        joined = self._element_default(assign, taken, done_target, ek, undef_reg, aliases)
+        w.aliases.add(assign_ops[0])
+        joined = self._element_default(assign, taken, done_target, ek, w.undef_reg, w.aliases)
 
         if joined is None:
             return None
 
         default, extra, after = joined
 
-        items.append(_Elem("reg", ek, assign.instructions[0], default=default))
+        w.items.append(_Elem("reg", ek, assign.instructions[0], default=default))
         ctx.drop.extend([*own, fall, assign, *extra])
 
         return ek, after, list(after.instructions)
 
     def _parse_hole(
-            self, ctx: "_Ctx", it: int, undef_reg: int, aliases: set[int], items: list, cur_block: BasicBlock,
-            fall: BasicBlock, taken: BasicBlock,
-    ):
+            self, ctx: "_Ctx", w: "_Walk", cur_block: BasicBlock, fall: BasicBlock, taken: BasicBlock,
+    ) -> tuple[BasicBlock, list[Any]] | None:
         """A hole of `_parse`: just the fetch, falling into the next boundary. Appends the hole to `items` and
         `ctx.drop`, grows `aliases`; returns `(next block, its instructions)` or None."""
         own = [] if cur_block is ctx.top else [cur_block]
@@ -1035,16 +1035,16 @@ class ArrayDestructuringCfgPass:
         if len(nh_ops) != 3 or len(mh_ops) != 2 or len(eh_ops) != 3:
             return None
 
-        if nh_ops[1] != it or mh_ops[1] != it or eh_ops[1] != mh_ops[0] or eh_ops[2] != undef_reg:
+        if nh_ops[1] != w.it or mh_ops[1] != w.it or eh_ops[1] != mh_ops[0] or eh_ops[2] != w.undef_reg:
             return None
 
         # The skipped path must leave the new flag register set.
-        if eh_ops[0] not in aliases or _only_successor(fall) is not taken:
+        if eh_ops[0] not in w.aliases or _only_successor(fall) is not taken:
             return None
 
-        items.append(_Elem("hole"))
+        w.items.append(_Elem("hole"))
         ctx.drop.extend([*own, fall])
-        aliases.add(eh_ops[0])
+        w.aliases.add(eh_ops[0])
 
         return taken, list(taken.instructions)
 
@@ -1412,6 +1412,23 @@ class _Elem:
     temp: int | None = None  # "object": the register the element value was fetched into
     slot: object = None  # "reg" leaf of an object pattern stored straight into an environment slot
     rest: object = None  # "object": `...rest` of the pattern: (target expression or None, register or None, result)
+
+
+@dataclass(slots=True)
+class _Walk:
+    """State of one `_parse` walk over a single pattern, shared with the helpers that parse its elements.
+
+    `ctx` (see `_Ctx`) is shared by a pattern and the patterns nested in it; this is per pattern: the iterator and
+    source registers, the register holding `undefined`, the "done" flag aliases and the elements found so far."""
+
+    it: int  # the iterator register
+    src: int  # the register the iterator was opened on
+    undef_reg: int  # the register `undefined` is compared against
+    aliases: set[int]  # registers that currently hold the "done" flag (it changes register between elements)
+    items: list["_Elem"]  # the elements found so far
+    kept_undefined: Any  # the `LoadConstUndefined` the opening kept (see `_normalize_opening`)
+    first_value: int | None  # element 1's fetched value register; None once the walk is past element 1
+    seen: set[int] = dataclasses.field(default_factory=set)  # ids of the blocks the walk has been in
 
 
 class _Ctx:
