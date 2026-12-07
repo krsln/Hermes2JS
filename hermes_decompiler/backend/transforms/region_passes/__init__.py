@@ -11,7 +11,6 @@ from .EmptyIfArmRegionPass import EmptyIfArmRegionPass
 from .ForEachRegionPass import ForEachRegionPass
 from .FreshValueCopyFoldPass import FreshValueCopyFoldPass
 from .GuardExitRegionPass import GuardExitRegionPass
-from .GuardIntoConditionRegionPass import GuardIntoConditionRegionPass
 from .GeneratorStateMachineRegionPass import GeneratorStateMachineRegionPass
 from .ResumedReturnCollapseRegionPass import ResumedReturnCollapseRegionPass
 from .IfTailMergeRegionPass import IfTailMergeRegionPass
@@ -42,7 +41,6 @@ __all__ = [
     "ForEachRegionPass",
     "FreshValueCopyFoldPass",
     "GuardExitRegionPass",
-    "GuardIntoConditionRegionPass",
     "GeneratorStateMachineRegionPass",
     "ResumedReturnCollapseRegionPass",
     "IfTailMergeRegionPass",
