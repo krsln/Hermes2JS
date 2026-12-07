@@ -21,7 +21,7 @@ class MetadataParseError(HasmDecompilerError):
 class OpcodeConstructionError(HasmDecompilerError):
     """The opcode grammar matched but building the OpcodeEntry from it failed."""
 
-    def __init__(self, line: str, cause: BaseException):
+    def __init__(self, line: str, cause: BaseException) -> None:
         self.line = line
         self.cause = cause
         super().__init__(f"Failed to construct OpcodeEntry from line {line!r}: {cause}")
@@ -30,7 +30,7 @@ class OpcodeConstructionError(HasmDecompilerError):
 class OpcodeDispatchError(HasmDecompilerError):
     """A registered handler raised while processing an opcode."""
 
-    def __init__(self, opcode: str, entry_bytecode: str, cause: BaseException):
+    def __init__(self, opcode: str, entry_bytecode: str, cause: BaseException) -> None:
         self.opcode = opcode
         self.entry_bytecode = entry_bytecode
         self.cause = cause
@@ -40,7 +40,7 @@ class OpcodeDispatchError(HasmDecompilerError):
 class NoHandlerError(HasmDecompilerError):
     """No OpcodeHandler is registered for the given opcode."""
 
-    def __init__(self, opcode: str):
+    def __init__(self, opcode: str) -> None:
         self.opcode = opcode
         super().__init__(f"No handler registered for opcode '{opcode}'")
 
@@ -52,7 +52,7 @@ class AnalysisContextError(HasmDecompilerError):
 class CodeGenerationError(HasmDecompilerError):
     """The code-generation stage (CodeGenerationStage) failed for this section."""
 
-    def __init__(self, section_index: int, cause: BaseException):
+    def __init__(self, section_index: int, cause: BaseException) -> None:
         self.section_index = section_index
         self.cause = cause
         super().__init__(f"Code generation failed for section {section_index}: {cause}")
@@ -77,6 +77,6 @@ class StructurerInvariantError(HasmDecompilerError):
 class HandlerLoadError(HasmDecompilerError):
     """Raised when one or more opcode handler modules fail to import."""
 
-    def __init__(self, message: str, report: Any):
+    def __init__(self, message: str, report: Any) -> None:
         self.report = report
         super().__init__(message)

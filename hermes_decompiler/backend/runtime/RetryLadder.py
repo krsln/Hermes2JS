@@ -12,7 +12,7 @@ from hermes_decompiler.frontend.batch_pipeline.tables import CreatorFacts
 class _RecordBuffer(logging.Handler):
     """Collects log records so a discarded attempt can be silenced."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(logging.NOTSET)
         self.records: list[logging.LogRecord] = []
 
