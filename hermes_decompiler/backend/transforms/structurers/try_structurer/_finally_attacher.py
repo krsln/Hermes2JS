@@ -205,12 +205,12 @@ class _FinallyAttacher:
         if cfg is not None and cfg.post_dominator_tree is not None:
             merge_block = cfg.post_dominator_tree.immediate_post_dominator(finally_block)
 
-        end_idx = self._finally_extent(owner, start_idx, merge_block)
+        end_idx = self._finally_extent(owner, start_idx, merge_block, cfg)
 
         return self.graph.splice_out(owner, start_idx, end_idx)
 
     @staticmethod
-    def _finally_extent(owner: SequenceRegion, start_idx: int, merge_block) -> int:
+    def _finally_extent(owner: SequenceRegion, start_idx: int, merge_block, cfg: CFG | None = None) -> int:
         """Returns the exclusive end index of the finally-wrapper
         handler's own content within `owner`, starting at `start_idx`.
 
@@ -225,6 +225,10 @@ class _FinallyAttacher:
         and the trailing rethrow - in one span, regardless of how many
         pieces IfStructurer split it into.
 
+        Without a `merge_block` (every exit of the handler returns or throws:
+        a cleanup copy that ends in `return`/`throw`, 96/775) the span is the
+        siblings the handler block dominates (`_dominated_extent`).
+
         Falls back to `start_idx + 1` (the historical single-block
         span) if `merge_block` can't be found as a sibling within
         `owner` at or after `start_idx` - a shape this method doesn't
@@ -232,7 +236,7 @@ class _FinallyAttacher:
         over-extending the span into unrelated code.
         """
         if merge_block is None:
-            return start_idx + 1
+            return _FinallyAttacher._dominated_extent(owner, start_idx, cfg)
 
         for index in range(start_idx, len(owner.children)):
             item = owner.children[index]
@@ -255,6 +259,39 @@ class _FinallyAttacher:
                 return index + 1
 
         return start_idx + 1
+
+    @staticmethod
+    def _dominated_extent(owner: SequenceRegion, start_idx: int, cfg: CFG | None) -> int:
+        """Exclusive end of the run of siblings, from `start_idx` on, whose blocks the handler block dominates.
+
+        The dominator tree has the exception edges, so an inner handler that protects part of the cleanup
+        (`try { cleanup } finally { if (_d) throw _e }`, the `finally` of a Babel `for ... of`) is dominated by it
+        too and stays in the span; the next, unrelated handler is only reached by its own exception edge and ends
+        it. `start_idx + 1` when there is no dominator tree."""
+        dominators = cfg.dominator_tree if cfg is not None else None
+        head = owner.children[start_idx]
+
+        # A handler block that ends in its own `return`/`throw` is the whole body: what the dominator tree puts
+        # under it behind that is another handler's block (96/6672: the rethrow stays in the block, the next
+        # sibling is reached by an exception edge only).
+        if (
+                dominators is None or not isinstance(head, BasicBlock)
+                or isinstance(head.terminator, (TerminatorReturn, TerminatorThrow))
+        ):
+            return start_idx + 1
+
+        end = start_idx + 1
+
+        for index in range(start_idx + 1, len(owner.children)):
+            item = owner.children[index]
+            blocks = {item} if isinstance(item, BasicBlock) else item.covered_blocks
+
+            if not blocks or not all(dominators.dominates(head, block) for block in blocks):
+                break
+
+            end = index + 1
+
+        return end
 
     # -----------------------------------------------------------------
     # Leading Catch-binding / trailing rethrow stripping

@@ -924,6 +924,46 @@ def test_a_return_merged_after_a_synthetic_block_is_still_resolved():
     assert "return r0" not in code
 
 
+def _finally_span_of_handler(monkeypatch, target: int) -> list:
+    """The items `_FinallyAttacher._extract_finally_items` takes for the handler that goes to `target` in 96/775,
+    taken at the point `TryStructurer.run` starts (the tree as `IfStructurer` left it)."""
+    from hermes_decompiler.backend.transforms.structurers.try_structurer._finally_attacher import _FinallyAttacher
+    from hermes_decompiler.backend.transforms.structurers.try_structurer.try_structurer import TryStructurer
+
+    taken: dict = {}
+
+    def run(self):
+        handler = next(h for h in self.cfg.exception_handlers if h["target"] == target)
+        taken["items"] = _FinallyAttacher(self.graph)._extract_finally_items(handler["handler_block"], self.cfg)
+
+    monkeypatch.setattr(TryStructurer, "run", run)
+    hasm = (Path(__file__).parent / "data" / "iterator_close_finally_copies_96_775.hasm").read_text()
+    Decompiler.render(Decompiler.build_context(hasm, 775, strict=False), verbose=False, raw=False)
+
+    return taken["items"]
+
+
+@pytest.mark.parametrize("target, count", [(0x1dc, 6), (0x171, 2), (0x1cd, 2), (0x224, 2)])
+def test_a_finally_that_only_leaves_the_function_spans_its_whole_body(monkeypatch, target, count):
+    """96/775 (F-304): the cleanup copies end in `return`/`throw` only, so the handler block has no post-dominator
+    to end its span at. The span is the siblings the handler block dominates: `0x1dc` is `Catch`, the `if (!done &&
+    ...)`, the `Mov`, `if (r2) throw ... else throw ...` and the inner handler `0x224` with its own `if`; the
+    others are the `Catch` and the `if (r2) ...` behind it (the next sibling is not dominated)."""
+    assert len(_finally_span_of_handler(monkeypatch, target)) == count
+
+
+def test_a_finally_whose_block_ends_in_its_own_rethrow_keeps_one_block():
+    """96/6672 `_anon_0_`: the handler block holds the cleanup and ends in the rethrow, and the next sibling is the
+    block of another handler that the dominator tree (it has the exception edges) also puts under it. The span is
+    the one block: with the dominated siblings in it the rethrow stayed inside the `finally` (`throw
+    caughtException;` as its last statement) and the copy after the `try` body was not stripped."""
+    hasm = (Path(__file__).parent / "data" / "finally_own_rethrow_96_6672.hasm").read_text()
+    out = Decompiler.render(Decompiler.build_context(hasm, 6672, strict=False), verbose=False, raw=False)
+
+    assert out.count("throw caughtException;") == 1
+    assert out.count("this.downloading = false;") == 1
+
+
 @pytest.mark.xfail(strict=True, reason="F-304: three copies of one `finally`, each with its own handler, are not merged")
 def test_iterator_close_finally_copies_print_no_goto():
     """96/775 Babel `_iterableToArrayLimit`: the only `goto` left in the 96/98/99 output.
