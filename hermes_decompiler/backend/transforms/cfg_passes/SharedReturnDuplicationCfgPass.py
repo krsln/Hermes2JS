@@ -42,7 +42,7 @@ from hermes_decompiler.ir.terminators import (
 
 
 class SharedReturnDuplicationCfgPass:
-    def __init__(self, cfg: CFG, widen: bool = False, statements: bool = False, own_values: bool = False):
+    def __init__(self, cfg: CFG, widen: bool = False, statements: bool = False, own_values: bool = False) -> None:
         self.cfg = cfg
         # `statements` (with `widen`): the tail may also hold ordinary
         # instructions (`return a === r0` after `r0 = b.v`), not just loads.
@@ -268,7 +268,7 @@ class SharedReturnDuplicationCfgPass:
         # which every path that reaches it has set (96/11046 `areDependenciesEqual`).
         return (len(keys) <= 1 or constants) and not (keys and unset)
 
-    def _constant_reaching(self, block: BasicBlock, register: int):
+    def _constant_reaching(self, block: BasicBlock, register: int) -> Any:
         """The one literal every path into `block` leaves in `register`, else None (same walk as
         `_single_reaching_value`, through a handler into its try range)."""
         seen = {block}

@@ -27,6 +27,8 @@ instr, block)` triples rather than flat value lists.
 
 from __future__ import annotations
 
+from typing import Any
+
 import re
 
 from hermes_decompiler.backend.regions import IfRegion, SequenceRegion
@@ -46,7 +48,7 @@ def triples_for_block(block: BasicBlock) -> list:
     return [(i.value, i, block) for i in block.instructions if i.value is not None]
 
 
-def find_run_match(candidates: list, candidate_block: BasicBlock, item_triples: list):
+def find_run_match(candidates: list, candidate_block: BasicBlock, item_triples: list) -> Any:
     """Does any contiguous run of `candidates` (instructions of
     `candidate_block`) register-aware-match `item_triples`? Returns
     the matching `(start, end)` exclusive index range within
@@ -296,7 +298,7 @@ def _block_value_instr_pairs(block: BasicBlock, loose: bool = False) -> list:
     ]
 
 
-def _match_span_window(window: list, span: list, loose: bool = False):
+def _match_span_window(window: list, span: list, loose: bool = False) -> Any:
     """Try to match `window` (a same-length slice of some region's
     children) against `span`. Returns a per-item removal plan (a list
     the same length as `span`) on success, or None on failure.

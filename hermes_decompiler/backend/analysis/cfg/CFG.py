@@ -23,7 +23,7 @@ class CFG:
     loop_stubs: bool
     finally_copy_addresses: set
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.loop_analysis: "LoopAnalysis | None" = None
         self.blocks: list[BasicBlock] = []
 

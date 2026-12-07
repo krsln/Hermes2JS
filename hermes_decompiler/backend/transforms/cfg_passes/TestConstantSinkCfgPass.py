@@ -22,6 +22,8 @@ that still has a `goto`.
 
 from __future__ import annotations
 
+from typing import Any
+
 import copy
 import dataclasses
 
@@ -36,7 +38,7 @@ from hermes_decompiler.backend.transforms.shared import is_dead_on_entry, mentio
 class TestConstantSinkCfgPass:
     __test__ = False  # pytest: not a test class
 
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
 
     def run(self) -> bool:
@@ -63,7 +65,7 @@ class TestConstantSinkCfgPass:
 
         return changed
 
-    def _candidate(self, block: BasicBlock):
+    def _candidate(self, block: BasicBlock) -> Any:
         """(join, load) for a test block whose constant can move onto its taken edge."""
         terminator = block.terminator
 

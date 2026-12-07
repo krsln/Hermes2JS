@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import (
@@ -57,7 +57,7 @@ class LoopLabeledExitStructurer(RegionStructurer):
     successor is recognized. Anything else is left unconverted.
     """
 
-    def __init__(self, graph, cfg):
+    def __init__(self, graph, cfg) -> None:
         super().__init__(graph, cfg)
 
     def run(self) -> None:
@@ -240,7 +240,7 @@ class LoopLabeledExitStructurer(RegionStructurer):
         return True
 
     @staticmethod
-    def _escape_edge(loop: LoopRegion, block: BasicBlock, branch):
+    def _escape_edge(loop: LoopRegion, block: BasicBlock, branch) -> Any:
         """`(exit_block, condition)` when exactly one side of `block`'s branch leaves the loop body, else None.
 
         `condition` is the test under which the exit is taken."""
@@ -269,7 +269,7 @@ class LoopLabeledExitStructurer(RegionStructurer):
 
         return exit_block, condition
 
-    def _find_target_loop(self, loop: LoopRegion, block: BasicBlock, exit_block: BasicBlock):
+    def _find_target_loop(self, loop: LoopRegion, block: BasicBlock, exit_block: BasicBlock) -> Any:
         """`(target_loop, kind)` of the enclosing loop the exit goes to, None when there is none or it is `loop`."""
         target_loop, kind = self._find_target_loop_for_address(loop, exit_block.address)
 

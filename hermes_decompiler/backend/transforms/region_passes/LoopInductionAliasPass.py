@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
@@ -358,7 +360,7 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
 
         return None
 
-    def _find_alias_instruction(self, header: BasicBlock, body_reg: int, initializer, induction_reg: int):
+    def _find_alias_instruction(self, header: BasicBlock, body_reg: int, initializer, induction_reg: int) -> Any:
         """Search the whole header block for the induction alias Mov.
 
         Not just the first instruction (see class docstring point 2):
@@ -650,7 +652,7 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
     # Generic identity-based deep replace
     # ------------------------------------------------------------------
 
-    def _repoint_node(self, node, old_ref: Identifier, new_ref: Identifier):
+    def _repoint_node(self, node, old_ref: Identifier, new_ref: Identifier) -> Any:
         """Same generic dataclass-tree walker as
         BooleanChainRegionPass._repoint_node /
         ConditionalExpressionRegionPass._repoint_node, duplicated here

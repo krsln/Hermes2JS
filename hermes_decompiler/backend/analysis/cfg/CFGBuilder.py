@@ -34,7 +34,7 @@ class CFGBuilder:
         - Try/catch
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.results: list[OpcodeResult] = []
 
         self.cfg = CFG()

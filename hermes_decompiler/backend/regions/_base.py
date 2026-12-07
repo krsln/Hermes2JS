@@ -1,4 +1,5 @@
 from abc import ABC
+from typing import Any
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 
@@ -14,7 +15,7 @@ class Region(ABC):
     never serves a stale answer.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.parent: Region | None = None
         self._covered_blocks: set[BasicBlock] | None = None
 
@@ -41,11 +42,11 @@ class Region(ABC):
 
 class SequenceRegion(Region):
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         self.children: list[BasicBlock | Region] = []
-        self.items = []
+        self.items: list[Any] = []
 
     def append(self, node) -> None:
         if isinstance(node, Region):

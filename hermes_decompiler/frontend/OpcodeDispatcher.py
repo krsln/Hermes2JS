@@ -28,7 +28,7 @@ class OpcodeDispatcher:
         OpcodeHandler implementations.
     """
 
-    def __init__(self, analysis: AnalysisState, *, function_id: int | None = None, batch_tables=None):
+    def __init__(self, analysis: AnalysisState, *, function_id: int | None = None, batch_tables=None) -> None:
         # Loading handlers here - on first actual use - rather than as a
         # module-level call is deliberate: `HandlerLoader.load()` defaults
         # to `strict=True`, so a single broken handler module raises

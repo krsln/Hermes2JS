@@ -35,7 +35,7 @@ def synthetic_kind(block) -> str | None:
     return None
 
 
-def scan(root, cfg):
+def scan(root, cfg) -> Any:
     edges: dict[Any, set] = {}
     nodes = set()
     satellites = set()
@@ -44,7 +44,7 @@ def scan(root, cfg):
     def add(u, vs) -> None:
         edges.setdefault(u, set()).update(vs)
 
-    def flow(node, cont, ctx):
+    def flow(node, cont, ctx) -> Any:
         """Entry blocks of `node`; `cont` is where control goes when it completes."""
         if isinstance(node, BasicBlock):
             nodes.add(node)
@@ -119,7 +119,7 @@ def scan(root, cfg):
         for sat in satellites:
             add(sat, entries)
 
-    def reach(start):
+    def reach(start) -> Any:
         seen = set()
         stack = list(edges.get(start, ()))
         while stack:

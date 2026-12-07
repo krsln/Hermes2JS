@@ -82,7 +82,7 @@ class _HandlerBuilder:
     non-loop-aware code already produced.
     """
 
-    def __init__(self, graph, cfg):
+    def __init__(self, graph, cfg) -> None:
         self.graph = graph
         self.cfg = cfg
 

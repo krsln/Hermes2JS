@@ -13,7 +13,7 @@ class SwitchCase:
     """
 
     def __init__(self, tests: list, body: "SequenceRegion", falls_through: bool = False,
-                 entry_address: int | None = None):
+                 entry_address: int | None = None) -> None:
         self.tests = tests
         self.body = body
         # Address of the block the body starts at (what a jump into this case names).
@@ -24,7 +24,7 @@ class SwitchCase:
 
 class SwitchRegion(Region):
 
-    def __init__(self, discriminant):
+    def __init__(self, discriminant) -> None:
         super().__init__()
 
         self.discriminant = discriminant

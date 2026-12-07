@@ -37,7 +37,7 @@ class BasicBlock:
     tail_copy: bool
     follows: "BasicBlock"
 
-    def __init__(self, block_id: int, address: int):
+    def __init__(self, block_id: int, address: int) -> None:
         self.id = block_id
         self.address = address
 

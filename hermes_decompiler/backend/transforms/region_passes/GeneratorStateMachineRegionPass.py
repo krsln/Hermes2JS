@@ -516,7 +516,7 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
         return True
 
     @staticmethod
-    def _child_at(region: SequenceRegion, index: int):
+    def _child_at(region: SequenceRegion, index: int) -> Any:
         if 0 <= index < len(region.children):
             return region.children[index]
         return None
@@ -729,7 +729,7 @@ class _RegisterReferenceFinder(RegionVisitor):
     would make the enclosing pass's safety check UNDER-cautious.
     """
 
-    def __init__(self, name: str):
+    def __init__(self, name: str) -> None:
         self.name = name
         self.found = False
 

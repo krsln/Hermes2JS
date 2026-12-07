@@ -38,7 +38,7 @@ class SwitchStructurer(RegionStructurer):
     themselves.
     """
 
-    def __init__(self, graph, cfg):
+    def __init__(self, graph, cfg) -> None:
         super().__init__(graph, cfg)
         self._jump_table = _JumpTableSwitchBuilder(graph, cfg)
         self._comparison_chain = _ComparisonChainSwitchBuilder(graph)

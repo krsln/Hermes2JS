@@ -155,7 +155,7 @@ def same_case_subject(condition, other) -> bool:
     `v === null` are two ordinary tests that merely both use a constant.
     """
 
-    def subject(c):
+    def subject(c) -> Any:
         if not is_constant_comparison(c):
             return None
 
@@ -175,7 +175,7 @@ def same_constant_test(condition, other) -> bool:
     if not (is_constant_comparison(condition) and is_constant_comparison(other)):
         return False
 
-    def constant(c):
+    def constant(c) -> Any:
         return c.right if isinstance(c.right, (Literal, UndefinedLiteral)) else c.left
 
     return same_case_subject(condition, other) and constant(condition).structurally_equal(constant(other))

@@ -14,7 +14,7 @@ class JSEmitter:
     No control-flow analysis is performed here.
     """
 
-    def __init__(self, verbose: bool = False):
+    def __init__(self, verbose: bool = False) -> None:
         self.printer = Printer(verbose=verbose)
 
     def emit(self, root: SequenceRegion, *, labeled_exits: bool = False) -> list[str]:

@@ -122,7 +122,7 @@ class LabeledExitPlan:
         return None
 
     @staticmethod
-    def _arm_leading(node, target: int):
+    def _arm_leading(node, target: int) -> Any:
         """(is the `then` arm, index of the child) when a child of one arm of an `if` starts at `target`, else
         None. The `else` arm needs an `else`; a `then` arm without one is entered as well (a jump over its test)."""
         if not isinstance(node, IfRegion):

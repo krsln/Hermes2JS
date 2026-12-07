@@ -316,7 +316,7 @@ class GuardExitRegionPass(RegionPass, RegionVisitor):
 
         return False
 
-    def _holder(self, region, block: BasicBlock):
+    def _holder(self, region, block: BasicBlock) -> Any:
         """The sequence that directly holds `block`, found by walking the tree."""
         if isinstance(region, SequenceRegion):
             if any(child is block for child in region.children):
@@ -340,7 +340,7 @@ class GuardExitRegionPass(RegionPass, RegionVisitor):
         return None
 
     @staticmethod
-    def _sub_regions(region):
+    def _sub_regions(region) -> Any:
         parts = []
 
         for name in ("then_body", "else_body", "body", "try_body", "default_body"):

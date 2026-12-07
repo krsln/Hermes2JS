@@ -74,7 +74,7 @@ _NOT_A_CLOSE = object()  # `_parse_close`: this block does not end the pattern
 
 
 class ArrayDestructuringCfgPass:
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
         self._env_names: frozenset = frozenset()  # ids of environment slot expressions
 
@@ -115,7 +115,7 @@ class ArrayDestructuringCfgPass:
     # Recognition
     # ------------------------------------------------------------------
 
-    def _match(self, head: BasicBlock, begin_index: int):
+    def _match(self, head: BasicBlock, begin_index: int) -> Any:
         """
         Returns (items, drop_blocks, join, kept_undefined, removed_handlers,
         cleanup_blocks) or None.
@@ -226,7 +226,7 @@ class ArrayDestructuringCfgPass:
 
         return items, drop, join, kept_undefined, removed_handlers, cleanup, restores, ctx.hoist
 
-    def _match_object_rest(self, insts, source: int, ctx):
+    def _match_object_rest(self, insts, source: int, ctx) -> Any:
         """`{ a, ...rest }` after the property reads of an object pattern.
 
             NewObject A; LoadConstNull N; NewObjectWithBufferAndParent B (`Object.setPrototypeOf({keys}, null)`)
@@ -310,7 +310,7 @@ class ArrayDestructuringCfgPass:
 
         return True
 
-    def _plan_handlers(self, head: BasicBlock, ctx: "_Ctx", dropped_ids: set[int]):
+    def _plan_handlers(self, head: BasicBlock, ctx: "_Ctx", dropped_ids: set[int]) -> Any:
         """
         Decides which exception handlers go away with the collapsed pattern.
 
@@ -542,7 +542,7 @@ class ArrayDestructuringCfgPass:
         return cur_block, insts, prev_tmp
 
     @staticmethod
-    def _normalize_opening(tail: list[Any], shapes: list[str], top: bool):
+    def _normalize_opening(tail: list[Any], shapes: list[str], top: bool) -> Any:
         """Puts the head block's tail of `_parse` in the one order `(Mov t, IteratorNext, Mov x, StrictEq,
         LoadConstUndefined, JmpTrue)` whichever way the compiler laid it out (a missing source copy is `None`).
 
@@ -1091,7 +1091,7 @@ class ArrayDestructuringCfgPass:
 
         return default, extra, after
 
-    def _property_default(self, block: BasicBlock, leaf: "_Elem", undef_reg: int, flags: set[int], ctx: "_Ctx"):
+    def _property_default(self, block: BasicBlock, leaf: "_Elem", undef_reg: int, flags: set[int], ctx: "_Ctx") -> Any:
         """`{ a = default }`: `block` ends in `JStrictNotEqual leaf, undefined -> J` and falls into the block that
         computes the default into the leaf register. Records the default on the leaf, drops both blocks and returns
         `J`, or None when the shape differs."""
@@ -1118,7 +1118,7 @@ class ArrayDestructuringCfgPass:
         return join
 
     @staticmethod
-    def _late_copies(insts, items):
+    def _late_copies(insts, items) -> Any:
         """The `Mov target <- tmp` run in front of the closing jump when it holds one copy per element, the last
         element first, into registers that are no element's temporary; else None."""
         regs = [i for i in items if i.kind == "reg" and i.default is None]
@@ -1146,7 +1146,7 @@ class ArrayDestructuringCfgPass:
 
         return run
 
-    def _compare_block(self, block: BasicBlock, ek: int, undef_reg: int, flags: set[int]):
+    def _compare_block(self, block: BasicBlock, ek: int, undef_reg: int, flags: set[int]) -> Any:
         """
         `Mov tmp <- ek; [flag copies]; JStrictNotEqual tmp, undefined -> A`:
         returns (A, default_block) or None.
@@ -1177,7 +1177,7 @@ class ArrayDestructuringCfgPass:
 
         return branch
 
-    def _default_value(self, block: BasicBlock, ek: int, after: BasicBlock, flags: set[int]):
+    def _default_value(self, block: BasicBlock, ek: int, after: BasicBlock, flags: set[int]) -> Any:
         """
         The default expression computed by `block` into `ek` (flag copies
         and the closing `Jmp` aside), or None when the block does anything
@@ -1212,7 +1212,7 @@ class ArrayDestructuringCfgPass:
 
         return computed[-1].value
 
-    def _match_rest(self, start: BasicBlock, insts, it: int, flag: int, undef_reg: int):
+    def _match_rest(self, start: BasicBlock, insts, it: int, flag: int, undef_reg: int) -> Any:
         """`...rest` after the last element.
 
             start: NewArray rest; LoadConstZero idx; JmpTrue f -> X
@@ -1434,7 +1434,7 @@ class _Walk:
 class _Ctx:
     """State shared by a pattern and the patterns nested in it."""
 
-    def __init__(self, head: BasicBlock):
+    def __init__(self, head: BasicBlock) -> None:
         self.top = head
         self.drop: list[BasicBlock] = []
         self.iterators: set[int] = set()
@@ -1447,7 +1447,7 @@ class _Ctx:
             tuple[int, object]] = []  # fetch registers a slot store read directly, no copy of them is kept
 
 
-def _property_read(instruction, source: int, allow_self: bool = False):
+def _property_read(instruction, source: int, allow_self: bool = False) -> Any:
     """`rD = rSource.name` (a plain property load of the element value into a new register), as its name.
 
     `allow_self`: the last property of a pattern may be read into the source register itself."""
@@ -1470,7 +1470,7 @@ def _property_read(instruction, source: int, allow_self: bool = False):
     return value.prop.name
 
 
-def _plain_store(instruction, source: int, alias: int | None = None):
+def _plain_store(instruction, source: int, alias: int | None = None) -> Any:
     """`slot = rSource` where the slot is a member of a register or of the environment reached by a constant
     key, so that no code runs when the target is evaluated: returns the target expression."""
     value = instruction.value
@@ -1504,7 +1504,7 @@ def _plain_store(instruction, source: int, alias: int | None = None):
     return left
 
 
-def _environment_store_of(instruction, register: int):
+def _environment_store_of(instruction, register: int) -> Any:
     """`env[k] = rRegister` as a `StoreToEnvironment`/`StoreNPToEnvironment` of that register, read from the operands
     (the IR may have inlined the register's value into the store): the slot expression."""
     value = instruction.value
@@ -1525,7 +1525,7 @@ def _environment_store_of(instruction, register: int):
     return left
 
 
-def _plain_store_of_read(instruction, source: int, name: str, leaf_register: int):
+def _plain_store_of_read(instruction, source: int, name: str, leaf_register: int) -> Any:
     """`slot = rSource.name` where the property load was inlined into the store: the store of that leaf."""
     value = instruction.value
 
@@ -1565,7 +1565,7 @@ def _is_env_creation(instruction) -> bool:
     return isinstance(value, Identifier) and value.name == "__environment__" and isinstance(instruction.dest_reg, int)
 
 
-def _targets(items):
+def _targets(items) -> Any:
     for item in items:
         if item.kind == "nested":
             yield from _targets(item.items)
@@ -1584,7 +1584,7 @@ def _is_env_slot(expression, environments: frozenset = frozenset()) -> bool:
     )
 
 
-def _object_temps(items):
+def _object_temps(items) -> Any:
     for item in items:
         if item.kind == "nested":
             yield from _object_temps(item.items)
@@ -1592,7 +1592,7 @@ def _object_temps(items):
             yield item.temp
 
 
-def _leaves(items):
+def _leaves(items) -> Any:
     for item in items:
         if item.kind == "nested":
             yield from _leaves(item.items)
@@ -1607,7 +1607,7 @@ def _leaves(items):
             yield item
 
 
-def _with_default(target, default):
+def _with_default(target, default) -> Any:
     if default is None:
         return target
 
@@ -1677,7 +1677,7 @@ def _cleanup_vocabulary(block: BasicBlock, iterators: set[int]) -> bool:
     return True
 
 
-def _cleanup_chain(handler_block: BasicBlock, iterators: set[int]):
+def _cleanup_chain(handler_block: BasicBlock, iterators: set[int]) -> Any:
     """
     The blocks of an iterator-cleanup handler (`Catch ex; [flag copy]; ...
     JmpTrue done -> T; IteratorClose it, 1; T: Throw ex`), or None when the

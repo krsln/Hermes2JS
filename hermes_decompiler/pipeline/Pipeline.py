@@ -13,7 +13,7 @@ class Pipeline:
     without pulling in a dependency for something this small.
     """
 
-    def __init__(self, stages: list[PipelineStage]):
+    def __init__(self, stages: list[PipelineStage]) -> None:
         self._stages = stages
 
     def run(self, context: PipelineContext) -> PipelineContext:

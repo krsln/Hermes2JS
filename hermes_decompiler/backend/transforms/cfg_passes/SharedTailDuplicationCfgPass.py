@@ -50,7 +50,7 @@ class SharedTailDuplicationCfgPass:
     _LARGE_INSTRUCTIONS = 40
     _LARGE_REGION_BLOCKS = 10
 
-    def __init__(self, cfg: CFG, regions: bool = False, per_predecessor: bool = False, large: bool = False):
+    def __init__(self, cfg: CFG, regions: bool = False, per_predecessor: bool = False, large: bool = False) -> None:
         self.cfg = cfg
         # `large`: the tail may be several times bigger. Only the last rung: raising the limit for every
         # retry restyled functions the small limit already structured (98/13397 `loadRoute`).
@@ -219,7 +219,7 @@ class SharedTailDuplicationCfgPass:
 
     # -- tails of several blocks -------------------------------------------------
 
-    def _region_that_skips(self, tail: BasicBlock):
+    def _region_that_skips(self, tail: BasicBlock) -> Any:
         """`(faller, region, end)` when the blocks from `tail` up to (not
         including) the target of the test in front of it form a small forward
         region, reached by a fall-through from that test and by forward jumps
@@ -278,7 +278,7 @@ class SharedTailDuplicationCfgPass:
         return None
 
     def _check_region(self, tail: BasicBlock, faller: BasicBlock, end: BasicBlock, region: list, index: int,
-                      closed: bool):
+                      closed: bool) -> Any:
         blocks = self.cfg.blocks
 
         if not 2 <= len(region) <= self.max_region_blocks:

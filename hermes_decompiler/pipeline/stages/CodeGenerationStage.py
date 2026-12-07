@@ -12,7 +12,7 @@ _SAVE_GENERATOR_HANDLERS = ("SaveGenerator", "SaveGeneratorLong")
 class CodeGenerationStage(PipelineStage):
     """Assembles the final JS function source from analysis.results."""
 
-    def __init__(self, verbose: bool = True, raw: bool = False):
+    def __init__(self, verbose: bool = True, raw: bool = False) -> None:
         self._verbose = verbose
         self._raw = raw
 
