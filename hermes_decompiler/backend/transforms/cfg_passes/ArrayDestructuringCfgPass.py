@@ -722,60 +722,24 @@ class ArrayDestructuringCfgPass:
 
             w.seen.add(id(cur_block))
             insts = list(cur_insts)
-            peeled = None
 
-            # Binding patterns whose targets are all copied at the very end (`[x, y, z] = ...` into outer
-            # variables, 98/11846 and 98/13553): the last block holds `Mov target <- tmp` for every element,
-            # last element first, and the close block repeats them after the `IteratorClose`.
-            if prev_tmp is not None and ctx.peeled_form is not True and not ctx.late:
-                late = self._late_copies(insts, w.items)
+            if prev_tmp is not None:
+                insts = self._take_late_copies(ctx, w, insts)
 
-                if late is not None:
-                    ctx.late = late
-                    insts = insts[:len(insts) - 1 - len(late)] + insts[-1:]
-
-                    for leaf, mov in zip([i for i in w.items if i.kind == "reg"], reversed(late)):
-                        leaf.reg = _operands(mov)[0]
-                        leaf.result = mov
-
-                    ctx.peeled_form = False
-
-            # Binding patterns (`const [a, b] = x`, `for (const [k, v] of m)`)
-            # fill temporaries and copy each into its target at the next
-            # element boundary: `Mov target <- tmp` leads that block. All
-            # elements must agree on which of the two forms is used.
-            if prev_tmp is not None and insts and insts[0].handler == "Mov":
-                ops = _operands(insts[0])
-
-                if len(ops) == 2 and ops[1] == prev_tmp and ops[0] != prev_tmp:
-                    peeled = insts[0]
-                    insts = insts[1:]
+            peeled, insts = self._peel_binding_copy(insts, prev_tmp)
 
             # A nested pattern: the element's value is the new source.
             if prev_tmp is not None and insts and insts[0].handler == "IteratorBegin":
-                ops = _operands(insts[0])
-                wanted = _operands(peeled)[0] if peeled is not None else prev_tmp
+                nested = self._parse_nested(ctx, cur_block, insts, peeled, prev_tmp)
 
-                if len(ops) != 2 or ops[1] != wanted or cur_block is ctx.top:
+                if nested is None:
                     return None
 
-                if peeled is not None:
-                    if ctx.peeled_form is False:
-                        return None
+                nested_items, nested_join = nested
 
-                    ctx.peeled_form = True
-
-                ctx.drop.append(cur_block)
-                sub = self._parse(cur_block, len(cur_block.instructions) - len(insts), ctx, top=False)
-
-                if sub is None:
-                    return None
-
-                sub_items, sub_join, _ = sub
-
-                w.items[-1] = _Elem("nested", items=sub_items)
+                w.items[-1] = _Elem("nested", items=nested_items)
                 prev_tmp = None
-                cur_block, cur_insts = sub_join, list(sub_join.instructions)
+                cur_block, cur_insts = nested_join, list(nested_join.instructions)
                 continue
 
             # An object pattern as the element's target (`[{ a, b }, c] = src`): the element value is
@@ -794,15 +758,8 @@ class ArrayDestructuringCfgPass:
 
                 cur_block, insts, prev_tmp = outcome
 
-            if prev_tmp is not None:
-                if ctx.peeled_form is None:
-                    ctx.peeled_form = peeled is not None
-                elif ctx.peeled_form != (peeled is not None):
-                    return None
-
-                if peeled is not None:
-                    w.items[-1].reg = _operands(peeled)[0]
-                    w.items[-1].result = peeled
+            if prev_tmp is not None and not self._agree_on_form(ctx, w, peeled):
+                return None
 
             if not insts or insts[-1].handler not in _JMP_TRUE:
                 return None
@@ -813,18 +770,7 @@ class ArrayDestructuringCfgPass:
             if len(jump_ops) != 2:
                 return None
 
-            undef_inst = None
-            others = []
-
-            for instruction in insts[:-1]:
-                ops = _operands(instruction)
-
-                if instruction.handler == "Mov" and len(ops) == 2 and ops[1] in w.aliases:
-                    w.aliases.add(ops[0])
-                elif instruction.handler == "LoadConstUndefined" and undef_inst is None:
-                    undef_inst = instruction
-                else:
-                    others.append(instruction)
+            undef_inst, others = self._classify_boundary(insts[:-1], w.aliases)
 
             if jump_ops[1] not in w.aliases:
                 return None
@@ -864,6 +810,105 @@ class ArrayDestructuringCfgPass:
             w.first_value = None
             prev_tmp, cur_block, cur_insts = element_step
 
+
+    @staticmethod
+    def _take_late_copies(ctx: "_Ctx", w: "_Walk", insts: list[Any]) -> list[Any]:
+        """Binding patterns whose targets are all copied at the very end (`[x, y, z] = ...` into outer variables,
+        98/11846 and 98/13553): the last block holds `Mov target <- tmp` for every element, last element first, and
+        the close block repeats them after the `IteratorClose`.
+
+        Returns `insts` without those copies (the jump stays) and records them in `ctx.late`, the leaves take their
+        registers from them; `insts` unchanged when the block has no such run or the other form is already fixed."""
+        if ctx.peeled_form is True or ctx.late:
+            return insts
+
+        late = ArrayDestructuringCfgPass._late_copies(insts, w.items)
+
+        if late is None:
+            return insts
+
+        ctx.late = late
+        insts = insts[:len(insts) - 1 - len(late)] + insts[-1:]
+
+        for leaf, mov in zip([i for i in w.items if i.kind == "reg"], reversed(late)):
+            leaf.reg = _operands(mov)[0]
+            leaf.result = mov
+
+        ctx.peeled_form = False
+        return insts
+
+    @staticmethod
+    def _peel_binding_copy(insts: list[Any], prev_tmp: int | None) -> tuple[Any, list[Any]]:
+        """Binding patterns (`const [a, b] = x`, `for (const [k, v] of m)`) fill temporaries and copy each into its
+        target at the next element boundary: `Mov target <- tmp` leads that block. Returns `(that Mov, the rest)`,
+        or `(None, insts)`. All elements must agree on which of the two forms is used (`_agree_on_form`)."""
+        if prev_tmp is not None and insts and insts[0].handler == "Mov":
+            ops = _operands(insts[0])
+
+            if len(ops) == 2 and ops[1] == prev_tmp and ops[0] != prev_tmp:
+                return insts[0], insts[1:]
+
+        return None, insts
+
+    def _parse_nested(
+            self, ctx: "_Ctx", cur_block: BasicBlock, insts: list[Any], peeled: Any, prev_tmp: int,
+    ) -> tuple[list["_Elem"], BasicBlock] | None:
+        """A nested pattern, `insts[0]` is its `IteratorBegin`: the element's value is the new source. Parses it
+        with the context shared; returns `(its items, the block after it)` or None."""
+        ops = _operands(insts[0])
+        wanted = _operands(peeled)[0] if peeled is not None else prev_tmp
+
+        if len(ops) != 2 or ops[1] != wanted or cur_block is ctx.top:
+            return None
+
+        if peeled is not None:
+            if ctx.peeled_form is False:
+                return None
+
+            ctx.peeled_form = True
+
+        ctx.drop.append(cur_block)
+        sub = self._parse(cur_block, len(cur_block.instructions) - len(insts), ctx, top=False)
+
+        if sub is None:
+            return None
+
+        sub_items, sub_join, _ = sub
+        return sub_items, sub_join
+
+    @staticmethod
+    def _agree_on_form(ctx: "_Ctx", w: "_Walk", peeled: Any) -> bool:
+        """The element must use the same form (peeled `Mov target <- tmp`, or late copies) as the ones before it;
+        a peeled element takes its register and result from that `Mov`."""
+        if ctx.peeled_form is None:
+            ctx.peeled_form = peeled is not None
+        elif ctx.peeled_form != (peeled is not None):
+            return False
+
+        if peeled is not None:
+            w.items[-1].reg = _operands(peeled)[0]
+            w.items[-1].result = peeled
+
+        return True
+
+    @staticmethod
+    def _classify_boundary(insts: list[Any], aliases: set[int]) -> tuple[Any, list[Any]]:
+        """The instructions before an element's `JmpTrue`: `Mov x <- flag` copies grow `aliases`, the first
+        `LoadConstUndefined` is the element's own; returns `(that instruction or None, everything else)`."""
+        undef_inst = None
+        others: list[Any] = []
+
+        for instruction in insts:
+            ops = _operands(instruction)
+
+            if instruction.handler == "Mov" and len(ops) == 2 and ops[1] in aliases:
+                aliases.add(ops[0])
+            elif instruction.handler == "LoadConstUndefined" and undef_inst is None:
+                undef_inst = instruction
+            else:
+                others.append(instruction)
+
+        return undef_inst, others
 
     def _parse_close(
             self, ctx: "_Ctx", w: "_Walk", undef_inst: Any, own: list, fall: BasicBlock, taken: BasicBlock,
