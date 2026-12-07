@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+from typing import Any
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import Region
@@ -25,7 +26,7 @@ class FlowSnapshot:
     is read from the live objects (passes rewrite those in place).
     """
 
-    def __init__(self, cfg):
+    def __init__(self, cfg) -> None:
         self.blocks = [
             (block.id, [s.id for s in block.successors], list(block.instructions))
             for block in cfg.blocks
@@ -80,7 +81,7 @@ class DeadUndefinedStorePass(RegionPass):
     work this analysis does not model.
     """
 
-    def __init__(self, graph, cfg, snapshot: FlowSnapshot | None = None):
+    def __init__(self, graph, cfg, snapshot: FlowSnapshot | None = None) -> None:
         super().__init__(graph, cfg)
         self.snapshot = snapshot
         # id(node) -> (node, registers it names). IR nodes are immutable, so the answer for a node never changes;
@@ -134,7 +135,7 @@ class DeadUndefinedStorePass(RegionPass):
         snapshot = self.snapshot
         assert snapshot is not None
 
-        def block_out(bid, succ):
+        def block_out(bid, succ) -> set[int]:
             out = set()
 
             for s in succ:
@@ -238,7 +239,7 @@ class DeadUndefinedStorePass(RegionPass):
                 and value.name != f"r{instruction.dest_reg}"
         )
 
-    def _scan(self, instructions, live_out: set[int], always: set[int]):
+    def _scan(self, instructions, live_out: set[int], always: set[int]) -> tuple[set[int], dict[int, set[int]]]:
         """Backward scan of one block: (live-in, {id(instruction): live after it})."""
         live = set(live_out)
         after: dict[int, set[int]] = {}
@@ -255,7 +256,7 @@ class DeadUndefinedStorePass(RegionPass):
 
         return live, after
 
-    def _effects(self, instruction):
+    def _effects(self, instruction) -> tuple[set[int], set[int]]:
         """(registers written, registers read) of one instruction."""
         dest = instruction.dest_reg
         written: set[int] = set() if dest is None else {dest}
@@ -287,7 +288,7 @@ class DeadUndefinedStorePass(RegionPass):
         return written, reads
 
     @staticmethod
-    def _pattern_assignment(statement):
+    def _pattern_assignment(statement) -> Any:
         if (
                 isinstance(statement, AssignmentExpression)
                 and statement.operator == AssignmentOperator.ASSIGN
@@ -361,7 +362,7 @@ class DeadUndefinedStorePass(RegionPass):
 
         return reads
 
-    def _placed_condition(self, region, snapshot_block_ids):
+    def _placed_condition(self, region, snapshot_block_ids) -> frozenset[int] | None:
         """The registers an `if` condition reads when they can be pinned to its source block, else None."""
         if not isinstance(region, IfRegion) or region.condition is None or region.source_block is None:
             return None

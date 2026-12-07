@@ -61,7 +61,7 @@ class ShortCircuitConditionCfgPass:
     It must also run before ``RegionGraph`` is constructed.
     """
 
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
 
         if cfg.loop_analysis is None:
@@ -549,7 +549,7 @@ class ShortCircuitConditionCfgPass:
         # The environment register it reads must not be one this block writes.
         return not (self._source_registers(instruction) & written)
 
-    def _sink_copies(self, copies: list, end_block: BasicBlock, successor: BasicBlock):
+    def _sink_copies(self, copies: list, end_block: BasicBlock, successor: BasicBlock) -> Any:
         """A block on the edge into `end_block` that runs the copies. It sits right
         before END; the block that used to fall into END jumps over it."""
         blocks = self.cfg.blocks
@@ -637,7 +637,7 @@ class ShortCircuitConditionCfgPass:
 
     def _fold_pure_setup(
             self, successor: BasicBlock, condition, exits: list, skip=(), rematerialized=(), end_reads=False
-    ):
+    ) -> Any:
         """The second test's condition with its pure setup instructions
         substituted in, or None when that is not exact.
 
@@ -747,7 +747,7 @@ class ShortCircuitConditionCfgPass:
             )
         )
 
-    def _substitute_setup(self, setup: list, assigned: set, condition):
+    def _substitute_setup(self, setup: list, assigned: set, condition) -> Any:
         """`condition` with every setup instruction's value substituted in (None when a stale inline is found)."""
         # Forward, one register file: a name inside a value means the register as it
         # was at that instruction, and a register the setup writes twice
@@ -997,7 +997,7 @@ class ShortCircuitConditionCfgPass:
         return cls._eval_order(node, name) == "read"
 
     @classmethod
-    def _eval_order(cls, node, name: str):
+    def _eval_order(cls, node, name: str) -> str | None:
         """'read' if `name` is reached first, 'effect' if an effect is, else None
         (operands left to right, an operation after its operands)."""
         if isinstance(node, Identifier):
@@ -1026,7 +1026,7 @@ class ShortCircuitConditionCfgPass:
         return "effect" if has_side_effects(node) and not any(has_side_effects(c) for c in children) else None
 
     @classmethod
-    def _substitute_all(cls, node, mapping: dict, resolved: dict | None = None):
+    def _substitute_all(cls, node, mapping: dict, resolved: dict | None = None) -> Any:
         """`node` with every `Identifier` named in `mapping` replaced, at once.
 
         A subtree that IS (by identity) an earlier instruction's value was inlined
@@ -1270,7 +1270,7 @@ class ShortCircuitConditionCfgPass:
 
         return True
 
-    def _arm_of(self, block, branch):
+    def _arm_of(self, block, branch) -> BasicBlock:
         return next(s for s in block.successors if s.address == branch.target)
 
     @classmethod
@@ -1342,7 +1342,7 @@ class ShortCircuitConditionCfgPass:
         return candidates[0]
 
     @staticmethod
-    def _compared_constant(condition):
+    def _compared_constant(condition) -> Any:
         """`x` of `x === <literal>` / `x !== <literal>` (either side), else None."""
         if not (
                 isinstance(condition, BinaryExpression)
