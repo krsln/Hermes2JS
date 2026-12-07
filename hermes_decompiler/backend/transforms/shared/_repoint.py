@@ -26,6 +26,7 @@ from __future__ import annotations
 import bisect
 import dataclasses
 
+from typing import Any
 from hermes_decompiler.backend.regions import RegionVisitor, LoopRegion
 from hermes_decompiler.ir import Node
 from hermes_decompiler.ir.Operators import LogicalOperator
@@ -42,12 +43,11 @@ MAX_INLINED_CONDITION_NODES = 30
 # Attributes of a region that hold a single expression.
 _REGION_EXPRESSION_ATTRIBUTES = ("condition", "initializer", "update", "iterable", "discriminant")
 
-
 _FIELD_NAMES: dict[type, tuple[str, ...] | None] = {}
 _IS_NODE: dict[type, bool] = {}
 
 
-def _field_names(cls: type):
+def _field_names(cls: type) -> tuple[str, ...] | None:
     """The field names of a dataclass `Node` type (`None` for anything else), looked up once per type.
 
     `dataclasses.fields` and the `isinstance` checks against the abstract `Node` dominated the profile of the
@@ -86,7 +86,7 @@ def _is_trivial(cls: type) -> bool:
         return result
 
 
-def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
+def repoint_node(node, old_expr, new_expr, *, structural: bool = True) -> tuple[Any, bool]:
     """Generic, type-agnostic deep replace of `old_expr` with `new_expr`.
 
     Every IR node (Expression and Statement, e.g. ReturnStatement) is a
@@ -167,7 +167,7 @@ def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
     return _drop_repeated_operand(dataclasses.replace(node, **updates)), True
 
 
-def _repoint_operands(member, old_expr, new_expr, structural: bool):
+def _repoint_operands(member, old_expr, new_expr, structural: bool) -> tuple[Any, bool]:
     """`repoint_node` over a written member's object and property, never the member itself."""
     updates = {}
 
@@ -186,7 +186,7 @@ def _repoint_operands(member, old_expr, new_expr, structural: bool):
     return dataclasses.replace(member, **updates), True
 
 
-def _drop_repeated_operand(node):
+def _drop_repeated_operand(node) -> Any:
     """`A && (A && B)` -> `A && B` (and the same for `||`) once a repoint has built it (F-151).
 
     A source expression that occurs twice folds twice, and the second fold's structural match finds the first
@@ -244,7 +244,7 @@ def _node_count(node, limit: int) -> int:
     return count
 
 
-def _repoint_terminator(terminator, old_expr, new_expr, structural=True):
+def _repoint_terminator(terminator, old_expr, new_expr, structural=True) -> Any:
     """Terminators are frozen dataclasses but not `Node`s; only their
     expression fields (condition / value / selector) can hold `old_expr`."""
     updates = {}
@@ -365,7 +365,8 @@ def repoint_references(
     _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_conditions, condition_value, readers)
 
 
-def _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_conditions, condition_value, readers) -> None:
+def _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_conditions, condition_value,
+                     readers) -> None:
     """The region half of `repoint_references`: the tests of `if`/loop regions and `case` tests."""
     collector = _RegionCollector()
     collector.visit(root)
@@ -413,7 +414,7 @@ def _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_cond
                 case.tests = [repoint_node(test, old_expr, for_conditions, structural=structural)[0] for test in tests]
 
 
-def _branch_reader(readers, condition):
+def _branch_reader(readers, condition) -> Any:
     """The instruction whose branch the region test `condition` was built from (a terminator
     holding the same expression), or None when no branch can be matched."""
     for terminator, reader in readers:
@@ -465,7 +466,7 @@ def sibling_arm_instructions(root, instruction) -> set:
     return found
 
 
-def _preceding_reader(region):
+def _preceding_reader(region) -> Any:
     """The last instruction before `region` in its sequence: where its test is read."""
     children = getattr(getattr(region, "parent", None), "children", None)
 
