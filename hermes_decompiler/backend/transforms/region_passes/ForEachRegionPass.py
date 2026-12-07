@@ -310,7 +310,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
             loop.body.children.remove(child)
             loop.body.invalidate_coverage()
 
-    def _exit_test(self, loop: LoopRegion):
+    def _exit_test(self, loop: LoopRegion) -> Any:
         """The `if (rN === undefined) continue outer;` among the first children of `loop`'s body, or None."""
         for child in loop.body.children[:3]:
             if not isinstance(child, IfRegion):
@@ -344,7 +344,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         return None
 
     @staticmethod
-    def _enclosing_loop_it_ends(loop: LoopRegion):
+    def _enclosing_loop_it_ends(loop: LoopRegion) -> Any:
         """The loop whose body `loop` is the very last thing of (through `if`/`try` arms), else None."""
         node = loop
 
@@ -619,7 +619,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         outer.invalidate_coverage()
         block.instructions.remove(instr)
 
-    def _resolve_identifier(self, expr: Expression, before_instr, before_block: BasicBlock):
+    def _resolve_identifier(self, expr: Expression, before_instr, before_block: BasicBlock) -> Any:
         """Resolve a possibly-still-bare register reference to its defining expression.
 
         Thin wrapper around `transforms.shared.resolve_identifier` - the
@@ -642,7 +642,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         return None
 
     @staticmethod
-    def _match_header_call(loop: LoopRegion, method_name: str):
+    def _match_header_call(loop: LoopRegion, method_name: str) -> tuple[Any, Any, Any]:
         """Match the header against `<x>.method_name()`, tolerating one
         priming `Mov` immediately before it.
 
@@ -692,7 +692,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         return None, None, None
 
     @staticmethod
-    def _match_next_call_instr(instr, method_name: str):
+    def _match_next_call_instr(instr, method_name: str) -> Any:
         value = instr.value
         if not isinstance(value, CallExpression):
             return None
@@ -710,7 +710,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         return value
 
     @staticmethod
-    def _match_call(expr: Expression, callee_name: str):
+    def _match_call(expr: Expression, callee_name: str) -> Any:
         """Return the single argument of `callee_name(arg)`, or None.
 
         Matches the exact pseudo-call shape produced by IteratorBegin
@@ -726,7 +726,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         return None
 
     @staticmethod
-    def _close_scaffold(try_region: TryRegion):
+    def _close_scaffold(try_region: TryRegion) -> Any:
         """The body that carries this try's iterator-close, or None.
 
         Hermes lowers a for-of's IteratorClose as an exception handler
