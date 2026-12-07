@@ -129,19 +129,19 @@ python scripts/decompile_sections.py -i ./apps/demo/fixtures/98/sections -o ./ap
 python scripts/decompile_sections.py -i ./apps/testy/96/output/sections/ -o ./apps/testy/96/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/96/output/sections/ -o ./apps/testy/96/output/results/ --log-level WARNING
 # WARNING  | count: 63
-# Elapsed: 1m 52s
+# Elapsed: 1m 57s
 
 ## 98
 python scripts/decompile_sections.py -i ./apps/testy/98/output/sections/ -o ./apps/testy/98/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/98/output/sections/ -o ./apps/testy/98/output/results/ --log-level WARNING
 # WARNING  | count: 60
-# Elapsed: 4m 38s
+# Elapsed: 4m 34s
 
 ## 99
 python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/ --log-level WARNING
 # WARNING  | count: 68
-# Elapsed: 4m 20s
+# Elapsed: 4m 04s
 
 ```
  
