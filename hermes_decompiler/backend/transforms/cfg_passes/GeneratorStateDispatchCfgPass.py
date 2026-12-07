@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+from typing import Any
 
 from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
@@ -54,7 +55,7 @@ logger = get_logger(__name__)
 _PARAM_RE = re.compile(r"UInt8:\s*(-?\d+)")
 
 
-def _literal_expression(value):
+def _literal_expression(value) -> Any:
     """
     The IR literal node for a value Hermes baked directly into a
     NewObjectWithBuffer template - i.e. a yielded/awaited expression that
@@ -120,7 +121,7 @@ class GeneratorStateDispatchCfgPass:
     leaving the whole function in its raw, merely-ugly form.
     """
 
-    def __init__(self, cfg: CFG, dispatch: GeneratorDispatch, is_async: bool):
+    def __init__(self, cfg: CFG, dispatch: GeneratorDispatch, is_async: bool) -> None:
         self.cfg = cfg
         self.dispatch = dispatch
         self.is_async = is_async
@@ -343,7 +344,7 @@ class GeneratorStateDispatchCfgPass:
     # Protocol bookkeeping that outlives the dispatch
     # ------------------------------------------------------------------
 
-    def _read_prelude(self):
+    def _read_prelude(self) -> Any:
         """`(env instruction, env register, state slot, state mirror register)`
         of the dispatch prologue:
 
@@ -794,7 +795,7 @@ class GeneratorStateDispatchCfgPass:
     def _extract_yield_value(
             block: BasicBlock,
             result_index: int,
-    ):
+    ) -> Any:
         """
         What the source actually yielded/awaited, and where to cut.
 

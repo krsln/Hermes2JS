@@ -31,6 +31,8 @@ in the function touches the temporaries `Q` and `S`.
 
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
 from hermes_decompiler.backend.transforms.cfg_passes._generator_dispatch import _operands
 from hermes_decompiler.backend.transforms.cfg_passes.ArrayDestructuringCfgPass import (
@@ -46,7 +48,7 @@ _ENV_OPS = ("LoadFromEnvironment", "StoreToEnvironment", "StoreNPToEnvironment")
 
 
 class EnvArrayDestructuringCfgPass:
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
 
     def run(self) -> int:
@@ -72,7 +74,7 @@ class EnvArrayDestructuringCfgPass:
 
     # ------------------------------------------------------------------
 
-    def _match(self, head: BasicBlock, bi: int):
+    def _match(self, head: BasicBlock, bi: int) -> Any:
         opening = self._match_opening(head, bi)
 
         if opening is None:
@@ -184,7 +186,7 @@ class EnvArrayDestructuringCfgPass:
             head, it, env, slot_q, slot_s, tail, drop, drop_before, written, targets, join
         )
 
-    def _match_opening(self, head: BasicBlock, bi: int):
+    def _match_opening(self, head: BasicBlock, bi: int) -> Any:
         """The head block (`IteratorBegin` .. the first test) and the block that stores element 0: returns what
         `_match` carries on with, or None."""
         begin = head.instructions[bi]
@@ -331,7 +333,7 @@ class EnvArrayDestructuringCfgPass:
 
     def _close_the_match(
             self, head, it, env, slot_q, slot_s, tail, drop, drop_before, written, targets, join,
-    ):
+    ) -> Any:
         """The checks after the element loop: no outside block jumps into the dropped ones, nothing else touches
         the two slots, the temporaries are dead afterwards and the handler plan needs no cleanup.
 

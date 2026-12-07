@@ -295,7 +295,7 @@ class UnfoldedMergeRepairPass(RegionPass):
         self._pinned_feeders = []
         stale_copies = self._copies_after_a_rewrite(write, old_value)
 
-        def reader_value(reader):
+        def reader_value(reader) -> Any:
             if id(reader) in stale_copies:
                 return stale_copies[id(reader)]
 
@@ -466,7 +466,7 @@ class UnfoldedMergeRepairPass(RegionPass):
         register = Identifier(name=f"r{write.dest_reg}")
         reaches = self._reader_reachability(write)
 
-        def reader_value(reader):
+        def reader_value(reader) -> Any:
             return register if reaches is None or reaches(reader) else write.value
 
         repoint_references(
@@ -479,7 +479,7 @@ class UnfoldedMergeRepairPass(RegionPass):
         self._drop_indexes()
         logger.debug("unfolded merge: copies of printed r%s after the if read the register", write.dest_reg)
 
-    def _reader_reachability(self, write, strict: bool = False):
+    def _reader_reachability(self, write, strict: bool = False) -> Any:
         """A predicate: can `write` run before this instruction? None when the flow is unknown."""
         if self._snapshot is None:
             return None
@@ -785,7 +785,7 @@ class UnfoldedMergeRepairPass(RegionPass):
 
         return int(match.group(1))
 
-    def _arm_end_and_cut_off(self, region_blocks):
+    def _arm_end_and_cut_off(self, region_blocks) -> tuple[Any, Any]:
         """The last instruction address of the arm (`None` when it holds none) and the tail copies it cannot reach."""
         # A `catch` laid out behind the code after the `if` (a `try` inside the arm: 98/2676, 96/9338) is not
         # where the arm ends: its blocks sit at higher addresses than the reader, which would never be "after".
