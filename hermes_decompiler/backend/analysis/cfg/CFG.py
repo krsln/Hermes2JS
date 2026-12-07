@@ -19,7 +19,6 @@ class CFG:
     folded_values: list
     unresolved_dispatch: bool
     sibling_loop_exits: bool
-    fold_arm_guards: bool
     loop_stubs: bool
     finally_copy_addresses: set
 

@@ -160,7 +160,6 @@ class HermesAnalysis(AnalysisState, RetryLadder):
         self._run_layout_passes(cfg, rung)
         # The last rung also lets one loop exit be a `break` while others leave for the same block (LoopBreakStructurer).
         cfg.sibling_loop_exits = rung.sibling_loop_exits
-        cfg.fold_arm_guards = rung.fold_guards
         cfg.loop_stubs = rung.loop_stubs
         cfg.verify()
         cfg.compute_dominators()

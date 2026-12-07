@@ -1436,7 +1436,7 @@ def test_the_copy_keeps_its_own_value():
 # `if (undefined === r12) goto T` into code that rung 10's layout keeps splitting (98/9589 `fe`).
 #
 # The `async` arm reaches the shared `iterable?` check by falling through and `T` (the sync-iterator fallback) only by the
-# jump. Rung 13 (`TerminalTailRegionCopyCfgPass` on rung 10's copies) still leaves a `goto` inside the tail the copies
+# jump. Rung 12 (`TerminalTailRegionCopyCfgPass` on rung 10's copies) still leaves a `goto` inside the tail the copies
 # split; the last rung runs the same pass on rung 1's layout.
 # ----------------------------------------------------------------------------------------------------
 

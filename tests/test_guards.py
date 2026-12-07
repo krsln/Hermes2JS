@@ -151,14 +151,14 @@ def test_the_guard_takes_its_exit_into_the_if():
 
 
 # ----------------------------------------------------------------------------------------------------
-# guard_into_condition
-#
-# `if (A) { if (B) goto NEXT; X }` NEXT: -> `if (A && !B) { X }` (96/1351 `processTransformOrigin`).
+# shared_label_guard
 #
 # `switch (key) { case "left": case "right": L ...; case "top": ...; }` inside a loop compiled to
-# `if (key !== "left") { if (key === "right") goto L; <switch of the rest>; continue } L: ...`. The arm ends in a
-# `continue`, so the structurer found no join for the guard and the shared label `L` stayed a raw `goto`. The last
-# rung of the retry ladder folds a guard that is nothing but its test, first in the arm, into the arm's condition.
+# `if (key !== "left") { if (key === "right") goto L; <switch of the rest>; continue } L: ...` (96/1351
+# `processTransformOrigin`). The arm ends in a `continue`, so the shared label `L` used to stay a raw `goto` and a
+# rung of the retry ladder folded the guard into the arm's condition (`GuardIntoConditionRegionPass`). Since F-293
+# the loop's `break`s are taken inside an `if` arm and the shape is a `switch` without a `goto` from the first rungs;
+# the pass was removed on 2026-12-07 and this test keeps the shape.
 # ----------------------------------------------------------------------------------------------------
 
 def _render_2(name, index):
@@ -167,12 +167,10 @@ def _render_2(name, index):
     return Decompiler.render(Decompiler.build_context(hasm, index, strict=False), verbose=False, raw=False)
 
 
-def test_a_shared_label_guard_joins_the_condition():
+def test_a_shared_label_guard_becomes_a_switch_without_goto():
     out = _render_2("guard_into_condition_96_1351.hasm", 1351)
 
     assert "goto label" not in out
-    # Since F-293 the loop's `break`s are taken inside an `if` arm, so an earlier rung than the guard fold gets the
-    # `switch` (`case "left": case "right":`) without a `goto`.
     assert 'case "left":\n                    case "right":' in out
 
 

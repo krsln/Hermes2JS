@@ -69,11 +69,3 @@ def test_sequence_structurer_builds_every_root(monkeypatch):
     out = _render("test_constant_sink_98_2304.hasm", 2304)
     assert out
     assert len(calls) >= 1
-
-
-def test_unexercised_passes_are_wired_in_pipeline():
-    # No function in tests/data changes when this one is switched off; it stays
-    # in the pipeline and this guards against dropping it by accident.
-    from hermes_decompiler.backend.transforms.StructuralAnalyzer import PASS_ORDER
-    names = {n for pair in PASS_ORDER for n in pair[:2]}
-    assert "GuardIntoConditionRegionPass" in names or hasattr(region_passes, "GuardIntoConditionRegionPass")

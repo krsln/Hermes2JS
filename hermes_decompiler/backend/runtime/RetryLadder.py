@@ -36,7 +36,6 @@ class _Rung:
     relocate_terminal_tails: bool = False
     bridge_everywhere: bool = False
     sibling_loop_exits: bool = False  # LoopBreakStructurer: one exit a `break`, others to the same block
-    fold_guards: bool = False  # GuardIntoConditionRegionPass
     edge_threading: bool = False  # ConstantEdgeThreadingCfgPass
     tail_copy: bool = False  # TerminalTailRegionCopyCfgPass
     loop_stubs: bool = False  # FallThroughLayoutCfgPass.relocate_terminal_tails(loop_stubs=True)
@@ -53,41 +52,37 @@ class RetryLadder:
     def _warn_if_invalid_js(self, lines: list[str], reason: Any) -> list[str]:
         raise NotImplementedError
 
-    # Last rung: the plain level-1 copies and `GuardIntoConditionRegionPass`. Earlier rungs may structure the shape
-    # better (98/2211: a `switch` with `case "left": case "right":`), and the copies of rungs 5+ change the layout
-    # the guard fold matches (96/1351), so it gets a rung of its own.
-    _FOLD_GUARDS_RUNG = 11
-
-    # Beyond the last: rung 10's copies plus `ConstantEdgeThreadingCfgPass` (96/155). It only runs for a function every
-    # earlier rung left with a `goto`, so nothing already goto-free is restyled; the guard fold of rung 11 is not
-    # wanted with it (the fold needs the layout the threading gives).
-    _THREADING_RUNG = 12
+    # Beyond rung 10: rung 10's copies plus `ConstantEdgeThreadingCfgPass` (96/155). It only runs for a function every
+    # earlier rung left with a `goto`, so nothing already goto-free is restyled. (Rung 11 was the guard fold,
+    # `GuardIntoConditionRegionPass`, removed on 2026-12-07 as dead: no function in 96, 98 or 99 used it; the rungs
+    # after it moved down by one.)
+    _THREADING_RUNG = 11
 
     # And one more: rung 10's copies plus a copy of a shared tail that only returns, throws or continues, for the jumpers
     # that reach it (98/2330, 96/7888). Last for the same reason: it only touches what nothing else structured.
-    _TAIL_COPY_RUNG = 13
+    _TAIL_COPY_RUNG = 12
 
     # The same pass on rung 1's layout: rung 10's copies leave a `goto` into a block the copies then split (98/9589).
-    _TAIL_COPY_PLAIN_RUNG = 14
+    _TAIL_COPY_PLAIN_RUNG = 13
 
     # Rung 1's layout with the `continue` stubs of an arm moved behind their tests, inside a `for ... of`'s `try` too
     # (98/8045: the shared tail the tests fall through to sits between the arm and its stubs).
-    _LOOP_STUBS_RUNG = 15
+    _LOOP_STUBS_RUNG = 14
 
     @classmethod
     def _rung(cls, level) -> "_Rung":
-        """What retry `level` (False for the first attempt, then 1..15) switches on; see `_Rung`."""
+        """What retry `level` (False for the first attempt, then 1..14) switches on; see `_Rung`."""
         if not level:
             return _Rung()
 
-        # The guard fold, threading and tail-copy rungs rebuild a layout of their own on top of rung 1 or 10.
-        base = 1 if level in (cls._FOLD_GUARDS_RUNG, cls._TAIL_COPY_PLAIN_RUNG, cls._LOOP_STUBS_RUNG) else min(level, 10)
+        # The threading and tail-copy rungs rebuild a layout of their own on top of rung 1 or 10.
+        base = 1 if level in (cls._TAIL_COPY_PLAIN_RUNG, cls._LOOP_STUBS_RUNG) else min(level, 10)
 
         return _Rung(
             copies=True, widen=base >= 2, regions=base >= 3, statements=base >= 4, own_values=base >= 5,
             per_predecessor=base >= 5, large=base >= 6, decided_threading=base >= 6, constant_sink=base >= 7,
             bridge_everywhere=base >= 8, sibling_loop_exits=base >= 9, relocate_terminal_tails=base >= 10,
-            fold_guards=level == cls._FOLD_GUARDS_RUNG, edge_threading=level == cls._THREADING_RUNG,
+            edge_threading=level == cls._THREADING_RUNG,
             tail_copy=level in (cls._TAIL_COPY_RUNG, cls._TAIL_COPY_PLAIN_RUNG),
             loop_stubs=level == cls._LOOP_STUBS_RUNG,
         )
@@ -119,8 +114,8 @@ class RetryLadder:
             # retries; there a retry only wins when it is `goto`-free and loses fewer paths.
             whole = []
 
-            for level in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, self._FOLD_GUARDS_RUNG, self._THREADING_RUNG,
-                          self._TAIL_COPY_RUNG, self._TAIL_COPY_PLAIN_RUNG, self._LOOP_STUBS_RUNG):
+            for level in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, self._THREADING_RUNG, self._TAIL_COPY_RUNG,
+                          self._TAIL_COPY_PLAIN_RUNG, self._LOOP_STUBS_RUNG):
                 if level == self._LOOP_STUBS_RUNG and not self._has_goto(first[0]):
                     # It only removes a `goto`: a tree that merely loses a path by the audit keeps its shape
                     # (98/7633 `resolveTransition`).
