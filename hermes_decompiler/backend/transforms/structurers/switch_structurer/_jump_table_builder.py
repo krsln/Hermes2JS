@@ -24,11 +24,11 @@ class _JumpTableSwitchBuilder:
     only one can ever match.
     """
 
-    def __init__(self, graph, cfg):
+    def __init__(self, graph, cfg) -> None:
         self.graph = graph
         self.cfg = cfg
 
-    def _shared_tail_item(self, region, header, resolved, default_item, target_of, default_block=None):
+    def _shared_tail_item(self, region, header, resolved, default_item, target_of, default_block=None) -> Any:
         """The code behind the switch, when no post-dominator names it (98/2632).
 
         A `default:` that can `throw` leaves the header without an immediate post-dominator, so the join
@@ -89,7 +89,7 @@ class _JumpTableSwitchBuilder:
             default_block in block.successors for block in body.covered_blocks if block is not last
         )
 
-    def _resolve_targets(self, region, header, switch_term, address_to_block):
+    def _resolve_targets(self, region, header, switch_term, address_to_block) -> tuple[Any, Any] | None:
         """Each case group (values sharing a target) with the region item that covers its target block.
 
         Returns `(resolved, target_of)`, or None when a target has no block or no item of its own."""
@@ -122,7 +122,7 @@ class _JumpTableSwitchBuilder:
 
         return resolved, target_of
 
-    def _resolve_default(self, region, switch_term, address_to_block):
+    def _resolve_default(self, region, switch_term, address_to_block) -> tuple[Any, Any]:
         """The item and block of the `default:` target, `(None, None)` when there is none."""
         default_item = None
         default_block = None
@@ -143,7 +143,7 @@ class _JumpTableSwitchBuilder:
 
         return default_item, default_block
 
-    def _resolve_merge(self, region, header, resolved, default_item, target_of, default_block):
+    def _resolve_merge(self, region, header, resolved, default_item, target_of, default_block) -> tuple[Any, Any]:
         """The item behind the switch and the child index where the arms end (the end of the region without one)."""
         end_boundary = len(region.children)
         merge_item = None
@@ -182,7 +182,7 @@ class _JumpTableSwitchBuilder:
         tests = [StringLiteral(value=v) if isinstance(v, str) else NumericLiteral(value=v) for v in values]
         return SwitchCase(tests, bodies[id(item)], falls_through=falls, entry_address=target_of[id(item)].address)
 
-    def _arrange_cases(self, resolved, ordered_items, item_index, bodies, target_of, default_item, default_block):
+    def _arrange_cases(self, resolved, ordered_items, item_index, bodies, target_of, default_item, default_block) -> Any:
         """The cases in print order as `(values, item, falls_through)`."""
         # A body whose code flows into the NEXT case's entry (`case 5: if (!a) f(); case 6: g()`) must
         # not print a `break`; only when that next case is printed right after it (the default goes last).
