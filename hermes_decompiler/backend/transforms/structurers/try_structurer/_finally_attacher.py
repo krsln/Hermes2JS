@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
 from hermes_decompiler.backend.regions import FinallyRegion, SequenceRegion, TryRegion
 from hermes_decompiler.core.logging import get_logger
@@ -59,7 +61,7 @@ class _FinallyAttacher:
     internal split at all). See `_extract_tail`/`_insert_tail_after`.
     """
 
-    def __init__(self, graph):
+    def __init__(self, graph) -> None:
         self.graph = graph
 
     def attach(self, handler: dict, try_region: TryRegion, inner_handler: dict, cfg: CFG) -> None:
@@ -331,7 +333,7 @@ class _FinallyAttacher:
     # Tail relocation (see class docstring, point 3)
     # -----------------------------------------------------------------
 
-    def _extract_tail(self, region: SequenceRegion, finally_item_triples: list, cfg: CFG):
+    def _extract_tail(self, region: SequenceRegion, finally_item_triples: list, cfg: CFG) -> Any:
         """Find-and-strip EVERY run in `region.covered_blocks` matching
         `finally_item_triples` (same matching, and same "one match per
         block, scan every block" contract, as `strip_duplicate_run` -
@@ -423,7 +425,7 @@ class _FinallyAttacher:
                 return False
         return True
 
-    def _split_off_tail(self, block: BasicBlock, region: SequenceRegion, cfg: CFG, after_match: list):
+    def _split_off_tail(self, block: BasicBlock, region: SequenceRegion, cfg: CFG, after_match: list) -> Any:
 
         tail_items = []
 
@@ -606,7 +608,7 @@ class _FinallyAttacher:
         block.instructions[:] = [i for i in block.instructions if id(i) not in doomed]
 
     @staticmethod
-    def _lone_rethrow_block(try_region: TryRegion):
+    def _lone_rethrow_block(try_region: TryRegion) -> BasicBlock | None:
         """The one block of a catch that is `... ; throw <its own exception>` with something before the throw.
 
         None for any other catch: those are faithful `try/catch` and stay as built."""
