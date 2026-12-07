@@ -10,7 +10,7 @@ from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import CatchRegion
 from hermes_decompiler.backend.transforms.shared import may_alias, read_members, stored_member, structural_key
 from hermes_decompiler.ir.expressions import (
-    ArrayExpression, AwaitExpression, CallExpression, Identifier, Literal, ObjectExpression,
+    ArrayExpression, AwaitExpression, CallExpression, Expression, Identifier, Literal, ObjectExpression,
     YieldExpression,
 )
 from hermes_decompiler.ir.statements import ReturnStatement, ThrowStatement
@@ -159,7 +159,7 @@ class ReturnValueResolutionPass(RegionPass):
     # LoopInductionAliasPass's `_repoint_node`).
     # -----------------------------------------------------------------
 
-    def _resolve_register(self, reg: int, before_instr, before_block: BasicBlock):
+    def _resolve_register(self, reg: int, before_instr, before_block: BasicBlock) -> tuple[Expression | None, Any]:
         """Resolve `reg`'s value at the point of `before_instr` (inside
         `before_block`) via backward BFS across every predecessor path,
         requiring every path that finds a definition to agree.
@@ -297,7 +297,7 @@ class ReturnValueResolutionPass(RegionPass):
 
         return False
 
-    def _resolve_from_flow(self, reg: int, before_instr):
+    def _resolve_from_flow(self, reg: int, before_instr) -> tuple[Expression | None, Any]:
         """Same reaching-definition walk, over the pre-structuring flow. A
         `Ret` that tail-merging made out of several arms' copies is resolved
         along every one of them, and all must agree."""
@@ -337,7 +337,7 @@ class ReturnValueResolutionPass(RegionPass):
 
         return first
 
-    def _resolve_from_flow_at(self, reg: int, before_instr):
+    def _resolve_from_flow_at(self, reg: int, before_instr) -> tuple[Expression | None, Any]:
         by_id = {bid: (succ, instrs) for bid, succ, instrs in self.flow.blocks}
         predecessors: dict[int, list[int]] = {bid: [] for bid in by_id}
 
@@ -421,7 +421,7 @@ class ReturnValueResolutionPass(RegionPass):
         return Identifier(name=region.exception)
 
     @staticmethod
-    def _find_definition_in_instructions(instructions, reg: int, stop_before=None):
+    def _find_definition_in_instructions(instructions, reg: int, stop_before=None) -> tuple[Expression | None, Any]:
         if stop_before is not None:
             try:
                 cutoff = instructions.index(stop_before)
