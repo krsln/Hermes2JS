@@ -40,3 +40,12 @@ def test_an_entry_line_is_parsed_with_its_letter_suffix(tmp_path):
     parsed = findings_index.parse(path, "Resolved")
 
     assert [(e.id, e.number) for e in parsed] == [("F-153a", 153), ("F-9", 9)]
+
+
+def test_a_heading_entry_is_parsed(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text("## Open: x\n\n### F-304 \u2014 Babel helper\n\ntext\n\n- **F-9 plain.** x\n")
+
+    parsed = findings_index.parse(path, None)
+
+    assert [(e.id, e.title, e.group) for e in parsed] == [("F-304", "Babel helper", "x"), ("F-9", "plain", "x")]
