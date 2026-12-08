@@ -240,9 +240,18 @@ class StructuralAnalyzer:
         return root, graph
 
     def _run_region_passes(self, root, graph: RegionGraph, flow: FlowSnapshot) -> None:
-        """Stage 3: folds and extracts expressions in the finished tree (the order is pinned by `PASS_ORDER`)."""
+        """Stage 3: folds and extracts expressions in the finished tree (the order is pinned by `PASS_ORDER`).
 
-        # ---- 3. region_passes -------------------------------------------
+        Four steps, run in this order: `_fold_expression_passes`, `_run_loop_passes`, `_run_value_passes`,
+        `_run_cleanup_passes`."""
+
+        self._fold_expression_passes(graph, flow)
+        self._run_loop_passes(graph)
+        self._run_value_passes(graph, flow)
+        self._run_cleanup_passes(graph)
+
+    def _fold_expression_passes(self, graph: RegionGraph, flow: FlowSnapshot) -> None:
+        """Stage 3a: `&&`/`||`, ternaries and the folds that repair what they leave."""
 
         # Must run before BooleanChainRegionPass/ConditionalExpressionRegionPass/
         # NullishAssignmentRegionPass: those look for specific
@@ -276,6 +285,10 @@ class StructuralAnalyzer:
 
         # Placeholders nothing consumed or reads (see the pass docstring).
         DeadThisPlaceholderPass(graph, self.cfg).run()
+
+
+    def _run_loop_passes(self, graph: RegionGraph) -> None:
+        """Stage 3b: loop condition, induction, `continue`/`break` and `for-of`/`for-in`."""
 
         # Must run after IfStructurer/SwitchStructurer, not just after
         # the loop structurers above: for a `for` loop, the body's own
@@ -333,6 +346,10 @@ class StructuralAnalyzer:
         # header's leading instruction the way this pass needs to.
         ForEachRegionPass(graph, self.cfg).run()
 
+
+    def _run_value_passes(self, graph: RegionGraph, flow: FlowSnapshot) -> None:
+        """Stage 3c: generator state machines and the passes that resolve or drop register values."""
+
         # Collapses the raw StartGenerator/ResumeGenerator/SaveGenerator/
         # CompleteGenerator state machine (see the opcode handlers' own
         # docstrings, and this pass's own docstring for the exact
@@ -386,6 +403,10 @@ class StructuralAnalyzer:
         # liveness over the CFG, so it sits after every pass that still
         # rewrites reads (and after the one above, which can expose more).
         DeadUndefinedStorePass(graph, self.cfg, flow).run()
+
+
+    def _run_cleanup_passes(self, graph: RegionGraph) -> None:
+        """Stage 3d: drops what the passes above left empty, and names the loop variables (last)."""
 
         # Drops the function's own final `return undefined;` (falling off
         # the end of a JS function already IS that). Needs
