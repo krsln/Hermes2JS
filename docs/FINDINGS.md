@@ -13,7 +13,7 @@ How to update:
 2. A finding that is still open stays here; a fixed one moves to `FINDINGS-archive.md` as a full
    entry (symptom, cause, fix, test, numbers) at the end of its entry list (before the first `## Appendix`) and is deleted from this file.
    An open entry whose examples no longer reproduce goes to the archive's section "Entries that no longer reproduce".
-3. New findings take the next free id: the highest id in either file plus one (an open entry can be higher than the archive's last id).
+3. Regenerate the index (`python scripts/findings_index.py`; a test fails while it is stale). New findings take the next free id (the index names it): the highest id in either file plus one (an open entry can be higher than the archive's last id).
 
 ## Measurements
 
