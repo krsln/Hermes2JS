@@ -27,7 +27,7 @@ Next free id: **F-403**.
 | F-184 | `goto` remains | `IfTailMergeRegionPass` hoists the `return` of a block a raw guard still jumps to (latent; 98/6630 and 96/1... |
 | F-215 | wrong or misleading output | Iterator destructuring that still stays open-coded (partly fixed; F-272 adds an object element with `...res... |
 | F-263 | `goto` remains | Async bodies and loops the structurer still cannot shape (96/14867 and 8059 `_anon_0`, 98/2474 `describeNat... |
-| F-304 | wrong or misleading output | Babel's `for (... of ...)` helper compiles to overlapping handler ranges that `TryStructurer` prints as wro... |
+| F-304 | wrong or misleading output | Babel's `for (... of ...)` helper compiles to overlapping handler ranges |
 | F-307 | wrong or misleading output | Output without a `goto` that still fails `node --check` (rescanned 2026-11-23, after F-319: 165 of the non-... |
 | F-312 | wrong or misleading output | The resume placeholder `await yield` after F-311, F-313, F-315 and F-325: none left in 96 or 98 (checked 20... |
 | F-320 | wrong or misleading output | (remainder) 98 still renders slower than 96 because of a few functions that run the whole retry ladder (98/... |

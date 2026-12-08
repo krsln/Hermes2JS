@@ -3,7 +3,7 @@
     python scripts/findings_index.py           # rewrite the index
     python scripts/findings_index.py --check   # exit 1 when the committed index is stale
 
-An entry is a list item that starts `- **F-<n> `. The status comes from where it stands: an open finding in
+An entry is a list item that starts `- **F-<n> ` or a heading `### F-<n> \u2014 <title>`. The status comes from where it stands: an open finding in
 `FINDINGS.md`, a resolved one in the archive's entry list, a non-reproducible one in the archive's section
 "Entries that no longer reproduce". Appendices of the archive hold history rows, not entries, and are skipped.
 """
@@ -19,6 +19,7 @@ DOCS = Path(__file__).resolve().parent.parent / "docs"
 INDEX = DOCS / "FINDINGS-INDEX.md"
 
 _ENTRY = re.compile(r"^- \*\*(F-(\d+)(?:[a-z]|\([a-z]\))?)(?: |\*)")
+_HEADING = re.compile(r"^### (F-(\d+)(?:[a-z]|\([a-z]\))?) \u2014 (.+)$")
 _PART = re.compile(r"\b(part|remainder)\b", re.IGNORECASE)
 
 
@@ -47,8 +48,11 @@ def parse(path: Path, resolved_status: str | None) -> list[Entry]:
             continue
 
         match = _ENTRY.match(line)
-        if match is None:
+        heading = _HEADING.match(line)
+        if match is None and heading is None:
             continue
+
+        entry_id, entry_number = (match or heading).group(1), int((match or heading).group(2))  # type: ignore[union-attr]
 
         if resolved_status is None:
             status, group = "Open", section.removeprefix("Open: ")
@@ -59,10 +63,8 @@ def parse(path: Path, resolved_status: str | None) -> list[Entry]:
         else:
             continue
 
-        entries.append(Entry(
-            match.group(1), int(match.group(2)), status, group,
-            _title(lines, number - 1, match.group(1)), path.name, number,
-        ))
+        title = _cut(heading.group(3).strip()) if heading else _title(lines, number - 1, entry_id)
+        entries.append(Entry(entry_id, entry_number, status, group, title, path.name, number))
 
     return entries
 
