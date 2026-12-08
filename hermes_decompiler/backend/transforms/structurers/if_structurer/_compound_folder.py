@@ -290,18 +290,7 @@ class _CompoundConditionFolder:
         to fold away here, since T stays reachable via the other edge
         either way.
         """
-        block = region.children[index]
-        if not isinstance(block, BasicBlock):
-            raise StructurerInvariantError(
-                f"expected region.children[{index}] to be a BasicBlock, "
-                f"got {type(block).__name__}"
-            )
-        branch = block.terminator
-        if not isinstance(branch, TerminatorConditionalBranch):
-            raise StructurerInvariantError(
-                f"expected block {block.id} to end in TerminatorConditionalBranch, "
-                f"got {type(branch).__name__}"
-            )
+        block, branch = self._residual_block_and_branch(region, index)
 
         if index + 1 >= len(region.children):
             return False
@@ -349,6 +338,38 @@ class _CompoundConditionFolder:
         if not rest:
             return False
 
+        then_body = self._replace_with_negated_if(region, index, block, branch, rest)
+        if_region = region.children[index + (1 if block.instructions else 0)]
+
+        if left_to_the_switch and self._sits_in_sibling_arm(region, target_block):
+            self._remember_dropped_case_jump(if_region, block, branch, target_block)
+
+        self._fold_inside_built_arm(then_body, case_like)
+
+        return True
+
+    @staticmethod
+    def _residual_block_and_branch(region: SequenceRegion, index: int) -> tuple[BasicBlock, TerminatorConditionalBranch]:
+        """`region.children[index]` and its conditional branch; anything else is a bug of the caller."""
+        block = region.children[index]
+        if not isinstance(block, BasicBlock):
+            raise StructurerInvariantError(
+                f"expected region.children[{index}] to be a BasicBlock, "
+                f"got {type(block).__name__}"
+            )
+        branch = block.terminator
+        if not isinstance(branch, TerminatorConditionalBranch):
+            raise StructurerInvariantError(
+                f"expected block {block.id} to end in TerminatorConditionalBranch, "
+                f"got {type(branch).__name__}"
+            )
+
+        return block, branch
+
+    def _replace_with_negated_if(self, region, index: int, block, branch, rest) -> SequenceRegion:
+        """Replaces the residual block by `if (!C) { rest }` (the block's own instructions stay in front of it);
+        returns the new arm."""
+
         # Remove the residual block itself.
         self.graph.splice_out(region, index, index + 1)
 
@@ -371,21 +392,21 @@ class _CompoundConditionFolder:
             insert_at += 1
         self.graph.insert_at(region, insert_at, if_region)
 
-        if left_to_the_switch and self._sits_in_sibling_arm(region, target_block):
-            self._remember_dropped_case_jump(if_region, block, branch, target_block)
+        return then_body
 
+    def _fold_inside_built_arm(self, then_body: SequenceRegion, case_like: bool) -> None:
         # The arm just built holds residual tests of its own (`if (r2) { r9 = r2; if (typeof r9 === "function")
         # goto T; throw }`): the post-order walk has passed it already.
         # A `case` test's arm is left alone: folding its tests now would break the chain `SwitchStructurer`
         # still has to read (98/2211: `if ("left" !== x && "right" !== x) { switch ... }`).
-        if not case_like:
-            saved, self._in_built_arm = self._in_built_arm, True
-            try:
-                self._fold_all(then_body, frozenset())
-            finally:
-                self._in_built_arm = saved
+        if case_like:
+            return
 
-        return True
+        saved, self._in_built_arm = self._in_built_arm, True
+        try:
+            self._fold_all(then_body, frozenset())
+        finally:
+            self._in_built_arm = saved
 
     def _strands_or_loses_the_target(self, block, target_block) -> bool:
         """True when dropping `block`'s jump to `target_block` would strand the target or lose a loop exit."""
