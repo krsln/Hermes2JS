@@ -109,3 +109,17 @@ def test_loop_condition_extraction_is_split_by_step():
     for name in ("_extract", "_extract_self_loop", "_try_guarded_latch", "_try_top_tested",
                  "_extract_bottom_tested_fallback"):
         assert len(inspect.getsource(getattr(LoopConditionRegionPass, name)).splitlines()) <= 60, name
+
+
+def test_generator_fold_is_split_into_helpers():
+    """F-383: `GeneratorStateMachineRegionPass._try_fold_at` was 195 lines; four steps are methods of their own."""
+    from hermes_decompiler.backend.transforms.region_passes.GeneratorStateMachineRegionPass import (
+        GeneratorStateMachineRegionPass,
+    )
+
+    def size(name):
+        return len(inspect.getsource(getattr(GeneratorStateMachineRegionPass, name)).splitlines())
+
+    assert size("_try_fold_at") <= 120
+    for name in ("_leading_yield_block", "_resumed_value_is_read", "_repoint_resumed_placeholder", "_rebuild_children"):
+        assert size(name) <= 40, name

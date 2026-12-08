@@ -320,32 +320,7 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
         return True
 
     def _try_fold_at(self, region: SequenceRegion, index: int) -> bool:
-        yield_block = None
-        offset = 0
-
-        candidate = self._child_at(region, index)
-
-        if (
-                isinstance(candidate, BasicBlock)
-                and candidate.instructions
-                and candidate.instructions[-1].handler in _SAVE_GENERATOR_HANDLERS
-        ):
-            yield_block = candidate
-            offset = 1
-
-            dead_ret = self._child_at(region, index + offset)
-
-            if (
-                    isinstance(dead_ret, BasicBlock)
-                    and len(dead_ret.instructions) == 1
-                    and dead_ret.instructions[0].handler == "Ret"
-            ):
-                offset += 1
-                # Same real-CFG-predecessor concern as resume_block
-                # below - this block is dropped from the tree, so clear
-                # its instructions rather than leaving a stale `Ret`
-                # for some later pass's own CFG walk to trip over.
-                dead_ret.instructions = []
+        yield_block, offset = self._leading_yield_block(region, index)
 
         resume_block = self._child_at(region, index + offset)
 
@@ -420,6 +395,86 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
             # Parameters are read by name already; nothing to keep.
             resume_block.instructions = []
 
+        resumed_is_read = self._resumed_value_is_read(
+            if_region, keep_guard, trailing_siblings, resumed_reg, resumed_placeholder, other_tail,
+        )
+
+        # One copy of the resumed value and nothing else reading its own
+        # register: the yield binds the copy's register directly
+        # (`r2 = await call()`), the copy itself is gone. Otherwise the yield
+        # binds the resumed register and every copy reads it by name.
+        bind_reg = resumed_reg
+
+        if len(value_copies) == 1 and not resumed_is_read and value_copies[0].dest_reg is not None:
+            bind_reg = value_copies[0].dest_reg
+            value_copies = []
+
+        for instruction in value_copies:
+            instruction.value = Identifier(name=f"r{resumed_reg}")
+
+        resumed_is_used = resumed_is_read or bool(value_copies) or bind_reg != resumed_reg
+
+        if resumed_is_used:
+            self._repoint_resumed_placeholder(resumed_placeholder, bind_reg)
+
+        if resumed_is_used and yield_block is None:
+            # The entry-point resume (right after StartGenerator, with
+            # no preceding SaveGenerator/yield of its own) has no
+            # yield_block to attach a synthetic `rY = yield ...;`
+            # assignment to. Not handled - bail out rather than
+            # silently drop a value that's genuinely read.
+            return False
+
+        # Same real-CFG-predecessor concern as resume_block/dead_ret
+        # above - the early-return landing pad is dropped entirely
+        # (never appended to new_children), so clear it too.
+        for child in ([] if keep_guard else if_region.then_body.children):
+            if isinstance(child, BasicBlock):
+                child.instructions = []
+
+        self._rebuild_children(
+            region, index, yield_block, resume_block, if_region, keep_guard, trailing_siblings,
+            resumed_reg, bind_reg, resumed_is_used, value_copies, other_tail,
+        )
+
+        return True
+
+    def _leading_yield_block(self, region: SequenceRegion, index: int) -> tuple[Any, int]:
+        """The `SaveGenerator` block at `index` (None when the fold starts at a resume) and how many children
+        it and its dead `Ret` take."""
+        yield_block = None
+        offset = 0
+
+        candidate = self._child_at(region, index)
+
+        if (
+                isinstance(candidate, BasicBlock)
+                and candidate.instructions
+                and candidate.instructions[-1].handler in _SAVE_GENERATOR_HANDLERS
+        ):
+            yield_block = candidate
+            offset = 1
+
+            dead_ret = self._child_at(region, index + offset)
+
+            if (
+                    isinstance(dead_ret, BasicBlock)
+                    and len(dead_ret.instructions) == 1
+                    and dead_ret.instructions[0].handler == "Ret"
+            ):
+                offset += 1
+                # Same real-CFG-predecessor concern as resume_block
+                # below - this block is dropped from the tree, so clear
+                # its instructions rather than leaving a stale `Ret`
+                # for some later pass's own CFG walk to trip over.
+                dead_ret.instructions = []
+
+        return yield_block, offset
+
+    def _resumed_value_is_read(self, if_region, keep_guard, trailing_siblings, resumed_reg, resumed_placeholder,
+                               other_tail) -> bool:
+        """True when anything after the resume reads the resumed value, by its register or as the placeholder."""
+
         # A None else_body means the resume-guard was the last thing in
         # its enclosing block (most commonly: a yield as the final
         # statement of a loop iteration) - there's nothing after it to
@@ -444,50 +499,28 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
                 or any(self._expression_references(i.value, resumed_placeholder) for i in other_tail)
         )
 
-        # One copy of the resumed value and nothing else reading its own
-        # register: the yield binds the copy's register directly
-        # (`r2 = await call()`), the copy itself is gone. Otherwise the yield
-        # binds the resumed register and every copy reads it by name.
-        bind_reg = resumed_reg
+        return resumed_is_read
 
-        if len(value_copies) == 1 and not resumed_is_read and value_copies[0].dest_reg is not None:
-            bind_reg = value_copies[0].dest_reg
-            value_copies = []
+    def _repoint_resumed_placeholder(self, resumed_placeholder, bind_reg) -> None:
+        """Readers of the resumed placeholder (`await yield`) read the register the yield binds."""
 
-        for instruction in value_copies:
-            instruction.value = Identifier(name=f"r{resumed_reg}")
+        # A reader that took the resumed register's definition before this fold (a single-use value
+        # inlined into its consumer, 96/6672 `this.localUri = <resumed>`) holds the placeholder itself
+        # (`await yield`, not valid JavaScript): it reads the register the yield binds now.
+        repoint_references(
+            self.cfg, self.graph.root, resumed_placeholder, Identifier(name=f"r{bind_reg}"),
+            min_block_id=0, exclude=set(), structural=False,
+        )
+        # The same placeholder inside a COPY (an object literal built from it, 96/12207 `{ src: <resumed> }`).
+        # Each resume point's placeholder carries its own address, so the match cannot reach the next one.
+        repoint_references(
+            self.cfg, self.graph.root, resumed_placeholder, Identifier(name=f"r{bind_reg}"),
+            min_block_id=0, exclude=set(), structural=True,
+        )
 
-        resumed_is_used = resumed_is_read or bool(value_copies) or bind_reg != resumed_reg
-
-        if resumed_is_used:
-            # A reader that took the resumed register's definition before this fold (a single-use value
-            # inlined into its consumer, 96/6672 `this.localUri = <resumed>`) holds the placeholder itself
-            # (`await yield`, not valid JavaScript): it reads the register the yield binds now.
-            repoint_references(
-                self.cfg, self.graph.root, resumed_placeholder, Identifier(name=f"r{bind_reg}"),
-                min_block_id=0, exclude=set(), structural=False,
-            )
-            # The same placeholder inside a COPY (an object literal built from it, 96/12207 `{ src: <resumed> }`).
-            # Each resume point's placeholder carries its own address, so the match cannot reach the next one.
-            repoint_references(
-                self.cfg, self.graph.root, resumed_placeholder, Identifier(name=f"r{bind_reg}"),
-                min_block_id=0, exclude=set(), structural=True,
-            )
-
-        if resumed_is_used and yield_block is None:
-            # The entry-point resume (right after StartGenerator, with
-            # no preceding SaveGenerator/yield of its own) has no
-            # yield_block to attach a synthetic `rY = yield ...;`
-            # assignment to. Not handled - bail out rather than
-            # silently drop a value that's genuinely read.
-            return False
-
-        # Same real-CFG-predecessor concern as resume_block/dead_ret
-        # above - the early-return landing pad is dropped entirely
-        # (never appended to new_children), so clear it too.
-        for child in ([] if keep_guard else if_region.then_body.children):
-            if isinstance(child, BasicBlock):
-                child.instructions = []
+    def _rebuild_children(self, region, index, yield_block, resume_block, if_region, keep_guard, trailing_siblings,
+                          resumed_reg, bind_reg, resumed_is_used, value_copies, other_tail) -> None:
+        """Replaces the folded children of `region` with what stays: the yield, the resume block's rest and the arm."""
 
         new_children = list(region.children[:index])
 
@@ -512,8 +545,6 @@ class GeneratorStateMachineRegionPass(RegionPass, RegionVisitor):
         new_children.extend(trailing_siblings)
 
         region.children = new_children
-
-        return True
 
     @staticmethod
     def _child_at(region: SequenceRegion, index: int) -> Any:
