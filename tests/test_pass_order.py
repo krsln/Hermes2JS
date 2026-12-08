@@ -100,3 +100,12 @@ def test_conditional_expression_fold_is_not_an_oversized_function():
 
     for name in ("_try_fold", "_fold_into_ternary"):
         assert len(inspect.getsource(getattr(ConditionalExpressionRegionPass, name)).splitlines()) <= 100, name
+
+
+def test_loop_condition_extraction_is_split_by_step():
+    """F-383: `LoopConditionRegionPass._extract` was 131 lines; each of its four steps is a method of its own."""
+    from hermes_decompiler.backend.transforms.region_passes.LoopConditionRegionPass import LoopConditionRegionPass
+
+    for name in ("_extract", "_extract_self_loop", "_try_guarded_latch", "_try_top_tested",
+                 "_extract_bottom_tested_fallback"):
+        assert len(inspect.getsource(getattr(LoopConditionRegionPass, name)).splitlines()) <= 60, name

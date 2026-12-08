@@ -137,6 +137,21 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         loop.update = None
         loop.loop_kind = LoopKind.WHILE
 
+        if header in loop.latches:
+            self._extract_self_loop(loop)
+            return
+
+        if self._try_guarded_latch(loop):
+            return
+
+        if self._try_top_tested(loop):
+            return
+
+        self._extract_bottom_tested_fallback(loop)
+
+    def _extract_self_loop(self, loop: LoopRegion) -> None:
+        header = loop.header_block
+
         # ------------------------------------------------------------------
         # 1. Self-loop
         # ------------------------------------------------------------------
@@ -153,6 +168,9 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
                 header.id, header.address,
             )
             return
+
+    def _try_guarded_latch(self, loop: LoopRegion) -> bool:
+        """Step 2: a single latch with its own conditional guard; True when it was classified."""
 
         # ------------------------------------------------------------------
         # 2. Bottom-tested loop, tried FIRST when the latch itself carries
@@ -181,13 +199,19 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             update_block = self._find_for_update_block(loop, latch)
 
             if self._classify_bottom_tested(loop, latch, update_block):
-                return
+                return True
 
             # Latch had a conditional branch but didn't parse as a valid
             # guard (both edges leave / both stay) - fall through to the
             # top-tested attempt below rather than giving up immediately;
             # a malformed bottom-tested guess shouldn't block a genuinely
             # valid top-tested reading of the header.
+
+        return False
+
+    def _try_top_tested(self, loop: LoopRegion) -> bool:
+        """Step 3: `while (...)`; True when the header's own branch was the guard."""
+        header = loop.header_block
 
         # ------------------------------------------------------------------
         # 3. Top-tested loop: while (...)
@@ -201,11 +225,17 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             # so express it as `while (true) { <header>; if (!cond) break; ... }`
             # instead, which keeps the original execution order exactly.
             if self._guard_as_leading_break(header, loop):
-                return
+                return True
 
         if self._consume_guard(header, loop, LoopKind.WHILE, update_block=None):
             loop.continue_target = header
-            return
+            return True
+
+        return False
+
+    def _extract_bottom_tested_fallback(self, loop: LoopRegion) -> None:
+        """Step 4: bottom-tested loop, generic fallback."""
+        header = loop.header_block
 
         # ------------------------------------------------------------------
         # 4. Bottom-tested loop, generic fallback (multi-latch or a latch
