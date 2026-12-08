@@ -90,3 +90,13 @@ def test_no_stage_of_build_is_an_oversized_function():
     for name in ("_run_cfg_passes", "_run_structurers", "_run_region_passes", "_fold_expression_passes",
                  "_run_loop_passes", "_run_value_passes", "_run_cleanup_passes"):
         assert len(inspect.getsource(getattr(_ANALYZER, name)).splitlines()) <= 80, name
+
+
+def test_conditional_expression_fold_is_not_an_oversized_function():
+    """F-383: `ConditionalExpressionRegionPass._try_fold` was 139 lines; the fold itself is its own method."""
+    from hermes_decompiler.backend.transforms.region_passes.ConditionalExpressionRegionPass import (
+        ConditionalExpressionRegionPass,
+    )
+
+    for name in ("_try_fold", "_fold_into_ternary"):
+        assert len(inspect.getsource(getattr(ConditionalExpressionRegionPass, name)).splitlines()) <= 100, name

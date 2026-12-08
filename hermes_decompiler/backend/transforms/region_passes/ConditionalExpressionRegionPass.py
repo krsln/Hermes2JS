@@ -126,92 +126,98 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
             then_arm = self._single_result(if_region.then_body, last.dest_reg)
             if then_arm is None:
                 continue
-            arm_block, arm_result, arm_value = then_arm
-            default_expr = last.value
-            arm_expr = arm_result.value
-
-            # A ternary that PRINTS is written where `last` stands, so its test
-            # and the arm's value are read THERE. A register the block
-            # (re)defines after `last` holds something else at that point
-            # (`r1 = closure; ...; r4 = r4.IS_WEB; if (!r4) r1 = other` would
-            # print `r1 = !r4 ? ...` above the line that sets `r4`,
-            # `useScrollOffset` 96/11152). Checked below, once it is known
-            # whether the statement prints: a ternary folded into its reader
-            # is read where the reader stands.
-            moved = self._redefined_after(block, position, condition, arm_value)
-            was_used = last.definition_used
-
-            # `dest = default; if (cond) dest = arm` runs `default`
-            # unconditionally and BEFORE `cond`. As `cond ? arm : default`
-            # it would run only when `cond` is false, and after `cond`: a
-            # call in `default` (`r1 = f(x); if (!r1) ...`) would become
-            # conditional. Only a `default` that cannot have an effect may
-            # move.
-            if has_side_effects(default_expr):
-                continue
-
-            # `if (r8 === undefined) r8 = "anon"` tests the very register it
-            # defaults, and that read means the default's value. Folded as-is
-            # the test would still name `r8` while its defining statement
-            # moved inside the ternary, so `r8` would be read before anything
-            # sets it. The default is pure (checked above): name it directly.
-            test = negate_condition(condition)
-
-            if _mentions_register(test, last.dest_reg):
-                test = substitute_register(test, f"r{last.dest_reg}", default_expr)
-
-            new_expr = ConditionalExpression(
-                test=test,
-                consequent=default_expr,
-                alternate=arm_value,
-            )
-            last.value = new_expr
-
-            # Something after the merge still names the register (`return r1`
-            # after a defaulted parameter): the ternary's own statement must
-            # keep printing, or that bare read dangles. (The readers that were
-            # already handed the arm's value keep a copy of the ternary: it is
-            # pure, and repointing them to the register is only sound where
-            # nothing reassigned it in between.)
-            named_later = _reads_register_by_name(
-                self.cfg, last.dest_reg, max(last.entry.address, arm_result.entry.address), root=self.graph.root,
-            )
-
-            # A copy of the ternary handed to a reader that stands after its
-            # test's register was redefined would test the wrong value, and the
-            # register itself is only a safe stand-in where the ternary's own
-            # statement runs on every path to the reader, or the register already
-            # held a value on every path (a default). Otherwise leave the merge unfolded (98/6784: `r5`
-            # is set on one path only).
-            branch = block.instructions[-1]
-
-            reclaim_definition(
-                self.cfg, self.graph.root, last, default_expr, arm_result,
-                ignore_blocks={arm_block}, ignore_regions={if_region},
-            )
-
-            if moved and (named_later or not last.definition_used):
-                last.value = default_expr
-                last.definition_used = was_used
-                continue
-
-            stale_readers: list = []
-            reader_value = self._reader_value_for(
-                last, test, branch, new_expr, stale_readers, block, arm_result,
-                repeat=named_later and len(list(new_expr.walk())) > self._COPY_LIMIT,
-            )
-
-            repoint_references(
-                self.cfg, self.graph.root, arm_expr, new_expr,
-                min_block_id=arm_block.id, exclude={arm_result, last}, reader_value=reader_value,
-            )
-
-            if named_later or stale_readers:
-                last.definition_used = False
-
-            return True
+            if self._fold_into_ternary(block, if_region, condition, position, last, then_arm):
+                return True
 
         return False
+
+    def _fold_into_ternary(self, block, if_region, condition, position, last, then_arm) -> bool:
+        """Folds `then_arm` into `last` (the default write at `position`) as `cond ? default : arm`; False leaves the merge as it was."""
+
+        arm_block, arm_result, arm_value = then_arm
+        default_expr = last.value
+        arm_expr = arm_result.value
+
+        # A ternary that PRINTS is written where `last` stands, so its test
+        # and the arm's value are read THERE. A register the block
+        # (re)defines after `last` holds something else at that point
+        # (`r1 = closure; ...; r4 = r4.IS_WEB; if (!r4) r1 = other` would
+        # print `r1 = !r4 ? ...` above the line that sets `r4`,
+        # `useScrollOffset` 96/11152). Checked below, once it is known
+        # whether the statement prints: a ternary folded into its reader
+        # is read where the reader stands.
+        moved = self._redefined_after(block, position, condition, arm_value)
+        was_used = last.definition_used
+
+        # `dest = default; if (cond) dest = arm` runs `default`
+        # unconditionally and BEFORE `cond`. As `cond ? arm : default`
+        # it would run only when `cond` is false, and after `cond`: a
+        # call in `default` (`r1 = f(x); if (!r1) ...`) would become
+        # conditional. Only a `default` that cannot have an effect may
+        # move.
+        if has_side_effects(default_expr):
+            return False
+
+        # `if (r8 === undefined) r8 = "anon"` tests the very register it
+        # defaults, and that read means the default's value. Folded as-is
+        # the test would still name `r8` while its defining statement
+        # moved inside the ternary, so `r8` would be read before anything
+        # sets it. The default is pure (checked above): name it directly.
+        test = negate_condition(condition)
+
+        if _mentions_register(test, last.dest_reg):
+            test = substitute_register(test, f"r{last.dest_reg}", default_expr)
+
+        new_expr = ConditionalExpression(
+            test=test,
+            consequent=default_expr,
+            alternate=arm_value,
+        )
+        last.value = new_expr
+
+        # Something after the merge still names the register (`return r1`
+        # after a defaulted parameter): the ternary's own statement must
+        # keep printing, or that bare read dangles. (The readers that were
+        # already handed the arm's value keep a copy of the ternary: it is
+        # pure, and repointing them to the register is only sound where
+        # nothing reassigned it in between.)
+        named_later = _reads_register_by_name(
+            self.cfg, last.dest_reg, max(last.entry.address, arm_result.entry.address), root=self.graph.root,
+        )
+
+        # A copy of the ternary handed to a reader that stands after its
+        # test's register was redefined would test the wrong value, and the
+        # register itself is only a safe stand-in where the ternary's own
+        # statement runs on every path to the reader, or the register already
+        # held a value on every path (a default). Otherwise leave the merge unfolded (98/6784: `r5`
+        # is set on one path only).
+        branch = block.instructions[-1]
+
+        reclaim_definition(
+            self.cfg, self.graph.root, last, default_expr, arm_result,
+            ignore_blocks={arm_block}, ignore_regions={if_region},
+        )
+
+        if moved and (named_later or not last.definition_used):
+            last.value = default_expr
+            last.definition_used = was_used
+            return False
+
+        stale_readers: list = []
+        reader_value = self._reader_value_for(
+            last, test, branch, new_expr, stale_readers, block, arm_result,
+            repeat=named_later and len(list(new_expr.walk())) > self._COPY_LIMIT,
+        )
+
+        repoint_references(
+            self.cfg, self.graph.root, arm_expr, new_expr,
+            min_block_id=arm_block.id, exclude={arm_result, last}, reader_value=reader_value,
+        )
+
+        if named_later or stale_readers:
+            last.definition_used = False
+
+        return True
 
     def _arm_would_read_stale(self, block, if_region, condition, last) -> bool:
         """True when folding `last` with the arm of `if_region` would leave a stale reader in the arm's value."""
