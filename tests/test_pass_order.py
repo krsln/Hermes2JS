@@ -123,3 +123,12 @@ def test_generator_fold_is_split_into_helpers():
     assert size("_try_fold_at") <= 120
     for name in ("_leading_yield_block", "_resumed_value_is_read", "_repoint_resumed_placeholder", "_rebuild_children"):
         assert size(name) <= 40, name
+
+
+def test_arm_join_test_is_split_by_shape():
+    """F-383: `_DominanceIfBuilder._arm_joins_the_target` was one 131-line `or` of twelve clauses; they are three methods."""
+    from hermes_decompiler.backend.transforms.structurers.if_structurer._dominance_builder import _DominanceIfBuilder
+
+    for name in ("_arm_joins_the_target", "_arm_joins_by_its_own_exit", "_arm_joins_a_returning_target",
+                 "_arm_joins_after_private_returns"):
+        assert len(inspect.getsource(getattr(_DominanceIfBuilder, name)).splitlines()) <= 60, name
