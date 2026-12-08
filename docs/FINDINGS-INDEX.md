@@ -32,7 +32,7 @@ Next free id: **F-403**.
 | F-312 | wrong or misleading output | The resume placeholder `await yield` after F-311, F-313, F-315 and F-325: none left in 96 or 98 (checked 20... |
 | F-320 | wrong or misleading output | (remainder) 98 still renders slower than 96 because of a few functions that run the whole retry ladder (98/... |
 | F-378 | wrong or misleading output | `if` over a literal (`if (0)`, `if (!0)`, `if ("Back")`, `if (false)`) (2026-12-01): `ConstantConditionRegi... |
-| F-383 | code structure and tooling (scan of 2026-12-02) | Oversized functions (19 of 21 split, `_parse` reduced, 2026-12-06) |
+| F-383 | code structure and tooling (scan of 2026-12-02) | Oversized functions and files |
 | F-384 | code structure and tooling (scan of 2026-12-02) | Pass order lives in code, not in data (the order is checked since 2026-12-05) |
 | F-386 | code structure and tooling (scan of 2026-12-02) | Tests (10 of 10 passes named since 2026-12-07; the eleventh was removed) |
 | F-390 | code structure and tooling (scan of 2026-12-02) | Bytecode 99 output (open, measured 2026-12-03) |
