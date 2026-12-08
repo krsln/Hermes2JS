@@ -132,3 +132,18 @@ def test_arm_join_test_is_split_by_shape():
     for name in ("_arm_joins_the_target", "_arm_joins_by_its_own_exit", "_arm_joins_a_returning_target",
                  "_arm_joins_after_private_returns"):
         assert len(inspect.getsource(getattr(_DominanceIfBuilder, name)).splitlines()) <= 60, name
+
+
+def test_residual_conditional_absorption_is_split_into_steps():
+    """F-383: `_CompoundConditionFolder._absorb_residual_conditional` was 125 lines; building the `if` and folding
+    the arm are methods of their own."""
+    from hermes_decompiler.backend.transforms.structurers.if_structurer._compound_folder import (
+        _CompoundConditionFolder,
+    )
+
+    def size(name):
+        return len(inspect.getsource(getattr(_CompoundConditionFolder, name)).splitlines())
+
+    assert size("_absorb_residual_conditional") <= 100
+    for name in ("_residual_block_and_branch", "_replace_with_negated_if", "_fold_inside_built_arm"):
+        assert size(name) <= 40, name
