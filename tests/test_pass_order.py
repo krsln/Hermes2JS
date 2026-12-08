@@ -14,10 +14,17 @@ _ANALYZER = _package_export
 
 
 def _run_sequence() -> list[str]:
-    """The passes `build` runs, in the order it writes them: every `Name(...).run()` statement of the three stages."""
+    """The passes `build` runs, in the order it writes them: every `Name(...).run()` statement of the stages (stage 3 is four methods)."""
     names: list[str] = []
 
-    for stage in (_ANALYZER._run_cfg_passes, _ANALYZER._run_structurers, _ANALYZER._run_region_passes):
+    for stage in (
+        _ANALYZER._run_cfg_passes,
+        _ANALYZER._run_structurers,
+        _ANALYZER._fold_expression_passes,
+        _ANALYZER._run_loop_passes,
+        _ANALYZER._run_value_passes,
+        _ANALYZER._run_cleanup_passes,
+    ):
         tree = ast.parse(textwrap.dedent(inspect.getsource(stage)))
         found: list[tuple[int, str]] = []
 
@@ -76,3 +83,10 @@ def test_a_pair_that_is_reversed_is_reported():
     position = {name: index for index, name in enumerate(sequence)}
 
     assert any(position[earlier] >= position[later] for earlier, later, _ in PASS_ORDER)
+
+
+def test_no_stage_of_build_is_an_oversized_function():
+    """F-383: stage 3 was one 172-line method; it is four, and no stage is longer than 80 lines."""
+    for name in ("_run_cfg_passes", "_run_structurers", "_run_region_passes", "_fold_expression_passes",
+                 "_run_loop_passes", "_run_value_passes", "_run_cleanup_passes"):
+        assert len(inspect.getsource(getattr(_ANALYZER, name)).splitlines()) <= 80, name
