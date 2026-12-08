@@ -8,8 +8,8 @@ Next free id: **F-403**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 40 | `FINDINGS.md` |
-| Resolved | 132 | `FINDINGS-archive.md` |
+| Open | 21 | `FINDINGS.md` |
+| Resolved | 151 | `FINDINGS-archive.md` |
 | Non-reproducible | 11 | `FINDINGS-archive.md` |
 
 ## Open
@@ -32,30 +32,11 @@ Next free id: **F-403**.
 | F-312 | wrong or misleading output | The resume placeholder `await yield` after F-311, F-313, F-315 and F-325: none left in 96 or 98 (checked 20... |
 | F-320 | wrong or misleading output | (remainder) 98 still renders slower than 96 because of a few functions that run the whole retry ladder (98/... |
 | F-378 | wrong or misleading output | `if` over a literal (`if (0)`, `if (!0)`, `if ("Back")`, `if (false)`) (2026-12-01): `ConstantConditionRegi... |
-| F-379 | wrong or misleading output | A zero that one path wrote read by a jump test as the literal (fixed 2026-12-02, 98/3523 `parseURL`): `r71... |
-| F-380 | code structure and tooling (scan of 2026-12-02) | No automated gate (fixed 2026-12-05) |
-| F-381 | code structure and tooling (scan of 2026-12-02) | Types are not checked and do not hold (fixed 2026-12-05: `make types` reports 0 errors in 296 files) |
-| F-382 | code structure and tooling (scan of 2026-12-02) | Layer inversion (fixed 2026-12-06) |
 | F-383 | code structure and tooling (scan of 2026-12-02) | Oversized functions (19 of 21 split, `_parse` reduced, 2026-12-06) |
 | F-384 | code structure and tooling (scan of 2026-12-02) | Pass order lives in code, not in data (the order is checked since 2026-12-05) |
-| F-385 | code structure and tooling (scan of 2026-12-02) | Seven star imports (fixed 2026-12-05) |
 | F-386 | code structure and tooling (scan of 2026-12-02) | Tests (10 of 10 passes named since 2026-12-07; the eleventh was removed) |
-| F-387 | code structure and tooling (scan of 2026-12-02) | The declared Python floor was wrong (fixed 2026-12-02) |
-| F-388 | code structure and tooling (scan of 2026-12-02) | Bytecode 99 support: stale text and tests (fixed 2026-12-03) |
-| F-389 | code structure and tooling (scan of 2026-12-02) | `GeneratorStateDispatchCfgPass._thread_reentry` raised `KeyError` (fixed 2026-12-03) |
 | F-390 | code structure and tooling (scan of 2026-12-02) | Bytecode 99 output (open, measured 2026-12-03) |
 | F-391 | code structure and tooling (scan of 2026-12-02) | `NewTypedObjectWithBuffer` (new in 99) has no handler (open) |
-| F-392 | code structure and tooling (scan of 2026-12-02) | Catch whose guards merge in catch-only code printed that tail after the `try` (fixed 2026-12-03) |
-| F-393 | code structure and tooling (scan of 2026-12-02) | `make decompile-sections-*` could not run (fixed 2026-12-03) |
-| F-394 | code structure and tooling (scan of 2026-12-02) | `\|\|` whose second test repeats a constant store was never folded; the function arm lost its body (fixed 202... |
-| F-395 | code structure and tooling (scan of 2026-12-02) | A `case` that runs on into `default:` from the middle of the layout kept a `goto` and a `break` (fixed 2026... |
-| F-396 | code structure and tooling (scan of 2026-12-02) | A `try` ending a loop body kept a `goto` to the loop header (fixed 2026-12-03) |
-| F-397 | code structure and tooling (scan of 2026-12-02) | 99/12858 returned `r0`, a register nobody assigns (fixed 2026-12-04, cause is F-399) |
-| F-398 | code structure and tooling (scan of 2026-12-02) | A constant the test inlined and a `return` reads was dropped by a condition merge (fixed 2026-12-04, 99/556... |
-| F-399 | code structure and tooling (scan of 2026-12-02) | New block ids were `max(b.id for b in cfg.blocks) + 1` and handed out the id of a synthetic block again (fi... |
-| F-400 | code structure and tooling (scan of 2026-12-02) | An object element with a default, a property default and an object rest stayed an open iterator protocol (f... |
-| F-401 | code structure and tooling (scan of 2026-12-02) | A merge the code reads by name was also copied whole into a call argument (fixed 2026-12-05, 96/12626 and 9... |
-| F-402 | code structure and tooling (scan of 2026-12-02) | `mypy` did not look inside functions without annotations (fixed 2026-12-05) |
 
 ## Resolved
 
@@ -193,6 +174,25 @@ Next free id: **F-403**.
 | F-375 |  | A branch test of a nullish default printed the constant (96/6201 and 98/4651 `InternalTextInput`: `r5 = pro... |
 | F-376 |  | `rA = E; rB = rA;` with a dead `rA` printed two statements (96/10585 `r1 = Array.from(param1.children); r3... |
 | F-377 |  | `rA = E; rB = rA;` pairs at the end of an arm or function stayed (3950 over 96 and 98: `r2 = { "default": r... |
+| F-379 |  | A zero that one path wrote read by a jump test as the literal (fixed 2026-12-02, 98/3523 `parseURL`): `r71... |
+| F-380 |  | No automated gate (fixed 2026-12-05) |
+| F-381 |  | Types are not checked and do not hold (fixed 2026-12-05: `make types` reports 0 errors in 296 files) |
+| F-382 |  | Layer inversion (fixed 2026-12-06) |
+| F-385 |  | Seven star imports (fixed 2026-12-05) |
+| F-387 |  | The declared Python floor was wrong (fixed 2026-12-02) |
+| F-388 |  | Bytecode 99 support: stale text and tests (fixed 2026-12-03) |
+| F-389 |  | `GeneratorStateDispatchCfgPass._thread_reentry` raised `KeyError` (fixed 2026-12-03) |
+| F-392 |  | Catch whose guards merge in catch-only code printed that tail after the `try` (fixed 2026-12-03) |
+| F-393 |  | `make decompile-sections-*` could not run (fixed 2026-12-03) |
+| F-394 |  | `\|\|` whose second test repeats a constant store was never folded; the function arm lost its body (fixed 202... |
+| F-395 |  | A `case` that runs on into `default:` from the middle of the layout kept a `goto` and a `break` (fixed 2026... |
+| F-396 |  | A `try` ending a loop body kept a `goto` to the loop header (fixed 2026-12-03) |
+| F-397 |  | 99/12858 returned `r0`, a register nobody assigns (fixed 2026-12-04, cause is F-399) |
+| F-398 |  | A constant the test inlined and a `return` reads was dropped by a condition merge (fixed 2026-12-04, 99/556... |
+| F-399 |  | New block ids were `max(b.id for b in cfg.blocks) + 1` and handed out the id of a synthetic block again (fi... |
+| F-400 |  | An object element with a default, a property default and an object rest stayed an open iterator protocol (f... |
+| F-401 |  | A merge the code reads by name was also copied whole into a call argument (fixed 2026-12-05, 96/12626 and 9... |
+| F-402 |  | `mypy` did not look inside functions without annotations (fixed 2026-12-05) |
 
 ## Non-reproducible
 
