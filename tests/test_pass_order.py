@@ -147,3 +147,14 @@ def test_residual_conditional_absorption_is_split_into_steps():
     assert size("_absorb_residual_conditional") <= 100
     for name in ("_residual_block_and_branch", "_replace_with_negated_if", "_fold_inside_built_arm"):
         assert size(name) <= 40, name
+
+
+def test_and_or_cascade_fold_is_split_into_steps():
+    """F-383: `_CompoundConditionFolder._try_fold_and_or_cascade` was 123 lines; finding the `BOTH` body and
+    rewriting the cascade are methods of their own."""
+    from hermes_decompiler.backend.transforms.structurers.if_structurer._compound_folder import (
+        _CompoundConditionFolder,
+    )
+
+    for name in ("_try_fold_and_or_cascade", "_both_body_and_second_conjunct", "_rewrite_as_cascade"):
+        assert len(inspect.getsource(getattr(_CompoundConditionFolder, name)).splitlines()) <= 70, name

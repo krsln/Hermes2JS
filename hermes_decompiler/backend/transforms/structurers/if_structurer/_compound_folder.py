@@ -776,7 +776,18 @@ class _CompoundConditionFolder:
 
         a = unwrap_negation(outer.condition)
 
-        # ---- extract BOTH body + the second conjunct b from the else side ----
+        both_body, b = self._both_body_and_second_conjunct(outer)
+
+        if both_body is None or b is None:
+            return False
+
+        self._rewrite_as_cascade(outer, inner, a, b, both_body)
+        return True
+
+    def _both_body_and_second_conjunct(self, outer: IfRegion) -> tuple[Any, Any]:
+        """The `BOTH` body and the second conjunct `b` of the else side of `outer`; `(None, None)` when it has
+        neither shape (or its residual jump goes into the other arm)."""
+
         both_body = None
         b = None
 
@@ -808,7 +819,7 @@ class _CompoundConditionFolder:
                 # `if`; one into the other arm is a real branch the fold would lose.
                 target = self._resolve_target_block(branch.target)
                 if target is not None and target in outer.then_body.covered_blocks:
-                    return False
+                    return None, None
 
                 if rest:
                     new_seq = SequenceRegion()
@@ -827,10 +838,11 @@ class _CompoundConditionFolder:
                 else:
                     b = cond
 
-        if both_body is None or b is None:
-            return False
+        return both_body, b
 
-        # ---- rewrite outer into: if (a && b) { BOTH } else if (a || b) ... ----
+    def _rewrite_as_cascade(self, outer: IfRegion, inner: IfRegion, a, b, both_body) -> None:
+        """Rewrites `outer` in place into `if (a && b) { BOTH } else if (a || b) { EITHER } else { NEITHER }`."""
+
         and_cond = make_logical_and(a, b)
 
         either_body = inner.then_body
@@ -860,7 +872,6 @@ class _CompoundConditionFolder:
         else_if_region.parent = else_seq
         outer.else_body = else_seq
         else_seq.parent = outer
-        return True
 
     # -------------------------------------------------------------
     # Post-fold cleanup
