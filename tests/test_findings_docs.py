@@ -1,0 +1,49 @@
+"""The findings documents: where the measurements live and what a row of them holds (F-304 round, docs step 1)."""
+
+import re
+from pathlib import Path
+
+_DOCS = Path(__file__).resolve().parent.parent / "docs"
+_COLUMNS = ["Date", "Commit", "Change", "goto 96", "goto 98", "goto 99", "Tests", "Output diff", "Validation"]
+_VALIDATION = {"Full", "Not run", "Not recorded"}
+_ROW = re.compile(r"^\| (\d{4}-\d{2}-\d{2}) \| (\S+) \| (.*) \| (\S+) \| (\S+) \| (\S+) \| (.*) \| (\S+) \| (.*) \|$")
+
+
+def _rows() -> list[tuple[str, ...]]:
+    rows = []
+    for line in (_DOCS / "FINDINGS-metrics.md").read_text().split("\n"):
+        if line.startswith("| 20"):
+            match = _ROW.match(line)
+            assert match, f"not a measurement row: {line[:80]}"
+            rows.append(match.groups())
+    return rows
+
+
+def test_the_metrics_table_has_the_documented_columns():
+    header = next(line for line in (_DOCS / "FINDINGS-metrics.md").read_text().split("\n") if line.startswith("| Date"))
+
+    assert [cell.strip() for cell in header.strip("|").split("|")] == _COLUMNS
+
+
+def test_every_measurement_row_is_complete_and_in_date_order():
+    rows = _rows()
+
+    assert len(rows) >= 109
+    assert [row[0] for row in rows] == sorted(row[0] for row in rows)
+    for row in rows:
+        assert row[8] in _VALIDATION, row
+        for goto in row[3:6]:
+            assert goto == "n/a" or goto.isdigit(), row
+
+
+def test_a_row_without_a_bundle_run_is_marked_not_run():
+    for row in _rows():
+        if "not re-run" in row[2] or "documentation only" in row[2]:
+            assert row[8] == "Not run", row
+
+
+def test_findings_md_no_longer_holds_the_measurement_rows():
+    text = (_DOCS / "FINDINGS.md").read_text()
+
+    assert not re.search(r"(?m)^\| 20\d\d-", text)
+    assert "FINDINGS-metrics.md" in text
