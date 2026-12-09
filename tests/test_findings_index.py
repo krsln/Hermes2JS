@@ -49,3 +49,33 @@ def test_a_heading_entry_is_parsed(tmp_path):
     parsed = findings_index.parse(path, None)
 
     assert [(e.id, e.title, e.group) for e in parsed] == [("F-304", "Babel helper", "x"), ("F-9", "plain", "x")]
+
+
+def test_a_heading_entry_has_valid_status_priority_and_category():
+    tables = findings_index.field_tables(findings_index.DOCS / "FINDINGS.md")
+
+    assert {"F-304", "F-383"} <= set(tables)
+    for entry_id, fields in tables.items():
+        assert fields["Status"] in findings_index.STATUSES, (entry_id, fields["Status"])
+        assert fields["Priority"].split(" ")[0] in findings_index.PRIORITIES, (entry_id, fields["Priority"])
+        assert fields["Category"] in findings_index.CATEGORIES, (entry_id, fields["Category"])
+
+
+def test_status_is_a_bare_value_and_progress_has_its_own_field():
+    tables = findings_index.field_tables(findings_index.DOCS / "FINDINGS.md")
+
+    for entry_id, fields in tables.items():
+        assert "(" not in fields["Status"], entry_id
+        assert "Progress" in fields, entry_id
+
+
+def test_a_field_table_is_read_from_the_heading_to_the_next_heading(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text(
+        "### F-1 \u2014 One\n\n| Field | Value |\n|---|---|\n| Status | Open |\n| Progress | none |\n\n"
+        "### F-2 \u2014 Two\n\n| Field | Value |\n|---|---|\n| Status | Resolved |\n"
+    )
+
+    assert findings_index.field_tables(path) == {
+        "F-1": {"Status": "Open", "Progress": "none"}, "F-2": {"Status": "Resolved"},
+    }

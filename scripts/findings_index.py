@@ -20,6 +20,12 @@ INDEX = DOCS / "FINDINGS-INDEX.md"
 
 _ENTRY = re.compile(r"^- \*\*(F-(\d+)(?:[a-z]|\([a-z]\))?)(?: |\*)")
 _HEADING = re.compile(r"^### (F-(\d+)(?:[a-z]|\([a-z]\))?) \u2014 (.+)$")
+STATUSES = {"Open", "Investigating", "In progress", "Resolved", "Won't fix", "Non-reproducible"}
+PRIORITIES = {"P0", "P1", "P2", "P3"}
+CATEGORIES = {
+    "Control Flow", "Register and Data Flow", "Exception Handling", "Iterator and Destructuring",
+    "Generator and Async", "Expression Reconstruction", "Bytecode Compatibility", "Code Structure", "Performance",
+}
 _PART = re.compile(r"\b(part|remainder)\b", re.IGNORECASE)
 
 
@@ -85,6 +91,27 @@ def _title(lines: list[str], at: int, entry_id: str) -> str:
 
 def _cut(title: str) -> str:
     return title if len(title) <= 110 else title[:107].rstrip() + "..."
+
+
+def field_tables(path: Path) -> dict[str, dict[str, str]]:
+    """`{id: {field: value}}` for every `### F-n` entry that has a `| Field | Value |` table."""
+
+    tables: dict[str, dict[str, str]] = {}
+    current: dict[str, str] | None = None
+
+    for line in path.read_text().split("\n"):
+        heading = _HEADING.match(line)
+        if heading:
+            current = {}
+            tables[heading.group(1)] = current
+        elif line.startswith("#"):
+            current = None
+        elif current is not None and line.startswith("| ") and not line.startswith(("| Field", "|---")):
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|", 1)]
+            if len(cells) == 2:
+                current[cells[0]] = cells[1]
+
+    return {entry_id: fields for entry_id, fields in tables.items() if fields}
 
 
 def all_entries() -> list[Entry]:
