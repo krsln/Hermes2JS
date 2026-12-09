@@ -597,25 +597,11 @@ class ArrayDestructuringCfgPass:
 
         return tail, kept_undefined, shared_undefined, flag_copy
 
-    def _parse(
+    def _parse_opening(
             self, head: BasicBlock, begin_index: int, ctx: "_Ctx", top: bool,
-    ) -> tuple[list["_Elem"], BasicBlock, Any] | None:
-        """
-        Parses one pattern whose `IteratorBegin` sits at `head.instructions[begin_index]`.
-
-        Returns (items, join, kept_undefined) or None. Every block that is
-        part of the pattern is appended to `ctx.drop` (the top head stays).
-
-        Element k >= 2 starts at a boundary block::
-
-            [Mov target <- previous]          # peeled binding of element k-1
-            [LoadConstUndefined ek]           # absent for a hole
-            [Mov copy <- done]*; JmpTrue done -> next boundary
-
-        and is followed by either the fetch-and-assign diamond, or (hole)
-        just the fetch. The running "done" flag changes register between
-        elements, so it is tracked as a set of aliases.
-        """
+    ) -> tuple["_Walk", int | None, BasicBlock, list[Any]] | None:
+        """The `IteratorBegin` head up to element 1: its shape checks, element 1 (a register, a register with a
+        default, or a hole) and the walk state the element loop of `_parse` starts from."""
         begin = head.instructions[begin_index]
         begin_ops = _operands(begin)
 
@@ -715,6 +701,34 @@ class ArrayDestructuringCfgPass:
         # Element 1's copy `Mov e1 <- v1` may be folded away, the store then reads v1 itself.
         w = _Walk(it=it, src=src, undef_reg=undef_reg, aliases=aliases, items=items, kept_undefined=kept_undefined,
                   first_value=v1)
+
+        return w, prev_tmp, cur_block, cur_insts
+
+    def _parse(
+            self, head: BasicBlock, begin_index: int, ctx: "_Ctx", top: bool,
+    ) -> tuple[list["_Elem"], BasicBlock, Any] | None:
+        """
+        Parses one pattern whose `IteratorBegin` sits at `head.instructions[begin_index]`.
+
+        Returns (items, join, kept_undefined) or None. Every block that is
+        part of the pattern is appended to `ctx.drop` (the top head stays).
+
+        Element k >= 2 starts at a boundary block::
+
+            [Mov target <- previous]          # peeled binding of element k-1
+            [LoadConstUndefined ek]           # absent for a hole
+            [Mov copy <- done]*; JmpTrue done -> next boundary
+
+        and is followed by either the fetch-and-assign diamond, or (hole)
+        just the fetch. The running "done" flag changes register between
+        elements, so it is tracked as a set of aliases.
+        """
+        opening = self._parse_opening(head, begin_index, ctx, top)
+
+        if opening is None:
+            return None
+
+        w, prev_tmp, cur_block, cur_insts = opening
 
         while True:
             if id(cur_block) in w.seen:

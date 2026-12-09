@@ -139,7 +139,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-09 | 89ec6805 | F-307 rescanned on all three bundles with the new `scripts/audit/syntax_scan.js` (V8 parse in one process; 96: 0 fail, 98: 163, 99: 167, all `Private field`); the scan read the output of the F-390 run, no bundle was decompiled for this row; one test | n/a | n/a | n/a | 1678 passed, 2 skipped, 1 xfailed | n/a | Partial |
 | 2026-12-09 | 8d55df5e | F-312 rescanned with `grep 'await yield'` over the printed `.js` files of all three bundles (the output of the F-390 run; 96: 0, 98: 0, 99: 0 files); no code change and no bundle was decompiled for this row | n/a | n/a | n/a | 1678 passed, 2 skipped, 1 xfailed | n/a | Partial |
 | 2026-12-09 | 2bd706e1 | documentation only: F-386 and F-390 moved verbatim from `FINDINGS.md` to the archive's entry list (asked and confirmed); the index counts follow | n/a | n/a | n/a | 1678 passed, 2 skipped, 1 xfailed | n/a | Not run |
-| 2026-12-09 | n/a | F-383: `LoopConditionRegionPass._classify_bottom_tested` (156 lines) split into `_settle_as_for` and `_demote_to_do_while` (103 lines); behavior-preserving, one size test; 96, 98 and 99 byte-identical (30494, 28534, 30752 files, 0 differ) | 1 | 0 | 0 | 1679 passed, 2 skipped, 1 xfailed | 0 | Full |
+| 2026-12-09 | b8529e40 | F-383: `LoopConditionRegionPass._classify_bottom_tested` (156 lines) split into `_settle_as_for` and `_demote_to_do_while` (103 lines); behavior-preserving, one size test; 96, 98 and 99 byte-identical (30494, 28534, 30752 files, 0 differ) | 1 | 0 | 0 | 1679 passed, 2 skipped, 1 xfailed | 0 | Full |
+| 2026-12-09 | n/a | F-383: `ArrayDestructuringCfgPass._parse` (212 lines) split into `_parse_opening` and the element loop (119 lines); behavior-preserving, one size test; 96, 98 and 99 byte-identical (30494, 28534, 30752 files, 0 differ) | 1 | 0 | 0 | 1680 passed, 2 skipped, 1 xfailed | 0 | Full |
 
 ## Notes
 
