@@ -14,7 +14,7 @@ How to update:
 2. A finding that is still open stays here; a fixed one moves to `FINDINGS-archive.md` as a full
    entry (symptom, cause, fix, test, numbers) at the end of its entry list (before the first `## Appendix`) and is deleted from this file.
    An open entry whose examples no longer reproduce goes to the archive's section "Entries that no longer reproduce".
-3. An entry that needs more than a few lines uses the template of F-304: a heading `### F-n — title`, a field table (Status, Priority, Category, First identified, Affected bundles, Primary example, Related findings), then Problem, Same family, Investigation log (one dated `#####` heading per look, an experiment is written as one, never as a fix), Current state and next step. Priorities: P0 wrong JavaScript semantics or lost data, P1 common or serious decompile error, P2 limited structural gap, P3 readability or cosmetic. Short entries stay one list item.
+3. An entry that needs more than a few lines uses the template of F-304: a heading `### F-n — title`, a field table (Status, Priority, Category, First identified, Affected bundles, Primary example, Related findings; optional Phase and Progress: Status is only one of the values in `scripts/findings_index.py`, `STATUSES`, with no remark in it, and Category one of `CATEGORIES`), then Problem, Same family, Investigation log (one dated `#####` heading per look, an experiment is written as one, never as a fix), Current state and next step. Priorities: P0 wrong JavaScript semantics or lost data, P1 common or serious decompile error, P2 limited structural gap, P3 readability or cosmetic. Short entries stay one list item.
 4. Regenerate the index (`python scripts/findings_index.py`; a test fails while it is stale). New findings take the next free id (the index names it): the highest id in either file plus one (an open entry can be higher than the archive's last id).
 
 ## Measurements
@@ -54,9 +54,11 @@ The output contains no `goto` (so it does not show in the `goto` count), but it 
 
 | Field | Value |
 |---|---|
-| Status | Investigating (round 1: part (1) done, part (2) in progress) |
+| Status | Investigating |
+| Phase | Round 1 |
+| Progress | Part (1) done; part (2) in progress; part (3) not started |
 | Priority | P1 (wrong code, not only a `goto`; one function: 96/775) |
-| Category | Exception handling |
+| Category | Exception Handling |
 | First identified | 2026-11-22 |
 | Affected bundles | 96 (98 and 99: no `goto` left) |
 | Primary example | 96/775 `_iterableToArrayLimit` |
@@ -150,9 +152,10 @@ No written house rule exists in the repo (README, USAGE, `pyproject.toml`, Makef
 
 | Field | Value |
 |---|---|
-| Status | In progress (a split per step; the numbers in the title are those of 2026-12-06) |
+| Status | In progress |
+| Progress | One split per step; the numbers in the title are those of 2026-12-06 (29 steps logged below) |
 | Priority | P3 (maintainability; no output changes) |
-| Category | Code structure |
+| Category | Code Structure |
 | First identified | 2026-12-02 |
 | Affected bundles | none (every step is checked byte-identical on 96, 98 and 99) |
 | Related findings | F-384, F-386, F-402 |

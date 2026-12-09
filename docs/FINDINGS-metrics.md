@@ -132,6 +132,7 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-08 | n/a | documentation only: 19 entries whose title says `fixed` (F-379, F-380, F-381, F-382, F-385, F-387, F-388, F-389, F-392 to F-402) moved verbatim from `FINDINGS.md` to the archive's entry list; the index counts follow | n/a | n/a | n/a | 1665 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-08 | n/a | documentation only: F-383 (20 KB, one line) rewritten into the entry template (field table, Problem, 29 dated log steps as `#####` headings, current state); the text of every step unchanged | n/a | n/a | n/a | 1665 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-09 | n/a | documentation only: the measurement protocol no longer says every row has a full bundle run; Validation gains `Tests only` and `Partial` (new rows only); `FINDINGS.md` says a missing `goto` is not a correct output; two tests | n/a | n/a | n/a | 1667 passed, 2 skipped, 1 xfailed | n/a | Not run |
+| 2026-12-09 | n/a | documentation only: field tables of F-304 and F-383 split into Status, Phase and Progress; allowed Status, Priority and Category values live in `scripts/findings_index.py` and a test checks every heading entry; three tests | n/a | n/a | n/a | 1670 passed, 2 skipped, 1 xfailed | n/a | Not run |
 
 ## Notes
 
