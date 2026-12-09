@@ -8,8 +8,8 @@ Next free id: **F-403**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 21 | `FINDINGS.md` |
-| Resolved | 151 | `FINDINGS-archive.md` |
+| Open | 19 | `FINDINGS.md` |
+| Resolved | 153 | `FINDINGS-archive.md` |
 | Non-reproducible | 11 | `FINDINGS-archive.md` |
 
 ## Open
@@ -34,8 +34,6 @@ Next free id: **F-403**.
 | F-378 | wrong or misleading output | `if` over a literal (`if (0)`, `if (!0)`, `if ("Back")`, `if (false)`) (2026-12-01): `ConstantConditionRegi... |
 | F-383 | code structure and tooling (scan of 2026-12-02) | Oversized functions and files |
 | F-384 | code structure and tooling (scan of 2026-12-02) | Pass order lives in code, not in data (the order is checked since 2026-12-05) |
-| F-386 | code structure and tooling (scan of 2026-12-02) | Tests (10 of 10 passes named since 2026-12-07; the eleventh was removed) |
-| F-390 | code structure and tooling (scan of 2026-12-02) | Bytecode 99 output (open, measured 2026-12-03) |
 | F-391 | code structure and tooling (scan of 2026-12-02) | `NewTypedObjectWithBuffer` (new in 99) has no handler (open) |
 
 ## Resolved
@@ -179,9 +177,11 @@ Next free id: **F-403**.
 | F-381 |  | Types are not checked and do not hold (fixed 2026-12-05: `make types` reports 0 errors in 296 files) |
 | F-382 |  | Layer inversion (fixed 2026-12-06) |
 | F-385 |  | Seven star imports (fixed 2026-12-05) |
+| F-386 |  | Tests (10 of 10 passes named since 2026-12-07; the eleventh was removed) |
 | F-387 |  | The declared Python floor was wrong (fixed 2026-12-02) |
 | F-388 |  | Bytecode 99 support: stale text and tests (fixed 2026-12-03) |
 | F-389 |  | `GeneratorStateDispatchCfgPass._thread_reentry` raised `KeyError` (fixed 2026-12-03) |
+| F-390 |  | Bytecode 99 output (open, measured 2026-12-03) |
 | F-392 |  | Catch whose guards merge in catch-only code printed that tail after the `try` (fixed 2026-12-03) |
 | F-393 |  | `make decompile-sections-*` could not run (fixed 2026-12-03) |
 | F-394 |  | `\|\|` whose second test repeats a constant store was never folded; the function arm lost its body (fixed 202... |
