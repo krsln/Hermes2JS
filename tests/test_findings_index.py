@@ -79,3 +79,33 @@ def test_a_field_table_is_read_from_the_heading_to_the_next_heading(tmp_path):
     assert findings_index.field_tables(path) == {
         "F-1": {"Status": "Open", "Progress": "none"}, "F-2": {"Status": "Resolved"},
     }
+
+
+def test_no_open_entry_says_it_is_fixed():
+    """A finding whose title says `fixed` belongs in the archive (F-379 to F-402 stayed here for days)."""
+    assert findings_index.fixed_but_open(findings_index.all_entries()) == []
+
+
+def test_fixed_but_open_finds_a_fixed_entry_and_leaves_partly_fixed_alone(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text(
+        "- **F-1 Done (fixed 2026-12-01).** x\n- **F-2 Half (partly fixed).** y\n- **F-3 Open (open).** z\n"
+        "- **F-4 Both (fixed 2026-12-04, cause is F-5).** w\n"
+    )
+
+    found = findings_index.fixed_but_open(findings_index.parse(path, None))
+
+    assert [e.id for e in found] == ["F-1", "F-4"]
+
+
+def test_the_findings_documents_have_no_broken_links():
+    assert findings_index.broken_links(findings_index.DOCS) == []
+
+
+def test_broken_links_names_a_missing_file_and_ignores_code_and_web_links(tmp_path):
+    (tmp_path / "a.md").write_text(
+        "[ok](b.md) [gone](missing.md) [web](https://example.org/x.md) `[code](nothing.md)`\n"
+    )
+    (tmp_path / "b.md").write_text("text\n")
+
+    assert findings_index.broken_links(tmp_path) == ["a.md -> missing.md"]
