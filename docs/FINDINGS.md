@@ -286,6 +286,10 @@ five blocks left the `_parse` loop as methods, each with the side effects in the
 
 `_CompoundConditionFolder._try_fold_and_or_cascade` (123 lines) keeps the shape checks; `_both_body_and_second_conjunct` finds the `BOTH` body and `b` (both ways out give `(None, None)`) and `_rewrite_as_cascade` rewrites the `if` in place. A test bounds the three at 70 lines. 96, 98 and 99 byte-identical (30486, 28530, 30748 files, 0 differ). 5 functions are still over 120 lines.
 
+##### 2026-12-09
+
+`LoopConditionRegionPass._classify_bottom_tested` (156 lines, 77 of them docstring) is 103: `_settle_as_for` (the induction-register and boundary safety checks; True when the loop stays a `for`) and `_demote_to_do_while` (the same condition checked after the body) are methods; the order of the checks is unchanged. A test bounds the three. 96, 98 and 99 byte-identical to the 2026-12-08 output (30494, 28534, 30752 files, 0 differ). 4 functions are still over 120 lines: `get_register_expression` (226), `ArrayDestructuringCfgPass._parse` (212) and `_parse_object_target` (129), `maybe_reinterpret_as_finally` (121).
+
 #### Current state and next step
 
 Summary of the log above (written 2026-12-08). The last note counts 8 functions still over 120 lines (docstrings counted); some of them are mostly docstring (`_classify_bottom_tested`: 37 lines of code) or an ordered list of guards that only the tests pin (`get_register_expression`). The remaining splits are one function per step, each checked on 96, 98 and 99 (output byte-identical) with a test that bounds the new sizes.

@@ -489,64 +489,11 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             self._break_at_end_of_body(loop)
             return False
 
-        if update_block is not None:
-            if self._consume_guard(latch, loop, LoopKind.FOR, update_block=update_block):
-                loop.update_block = update_block
-                loop.continue_target = update_block
-
-                induction_reg = self._infer_induction_register(
-                    loop.condition, loop.update_block, loop.condition_block,
-                )
-
-                safe = (
-                        induction_reg is not None
-                        and self._condition_boundary_registers_safe(loop, induction_reg)
-                )
-
-                if safe:
-                    # `_extract_initializer` BEFORE `_extract_update`,
-                    # reversing `_extract_for_components`'s own order:
-                    # `_extract_update` REMOVES the induction register's
-                    # update instruction from `update_block` the moment
-                    # it finds it, with nothing that would put it back
-                    # were this to revert to `do-while` afterward - so
-                    # the initializer check below has to happen, and
-                    # potentially trigger that revert, BEFORE
-                    # `_extract_update` ever touches `update_block`. The
-                    # two are otherwise independent (different blocks),
-                    # so swapping them is not a behavior change on its
-                    # own for the case that stays `for`.
-                    self._extract_initializer(loop)
-
-                    if (
-                            loop.initializer is None
-                            and induction_reg is not None
-                            and self._find_pre_loop_definition(loop, induction_reg) is None
-                    ):
-                        safe = False
-
-                if safe:
-                    # Only a loop that stays a `for`: its header is checked
-                    # before the first iteration, which is what the safety
-                    # checks above vouch for.
-                    self._inline_condition_operands(loop, loop.update_block, induction_reg)
-                    self._extract_update(loop)
-                    return True
-
-                # `loop.condition`/`loop.condition_block` (already set by
-                # `_consume_guard` above) stay exactly as they are - a
-                # `do-while`'s condition is the same expression, just
-                # checked at a different point - so nothing about them
-                # needs undoing here. `loop.initializer` (if the
-                # induction-register check above is what failed) is left
-                # as whatever `_extract_initializer` produced - `None` in
-                # the failing case, since a `do-while` has no header slot
-                # for it anyway.
-                loop.loop_kind = LoopKind.DO_WHILE
-                loop.update_block = None
-                loop.continue_target = self._continue_target_of_do_while(latch)
-                self._inline_condition_operands(loop, loop.condition_block)
-                return True
+        if update_block is not None and self._consume_guard(
+                latch, loop, LoopKind.FOR, update_block=update_block):
+            if not self._settle_as_for(loop, update_block):
+                self._demote_to_do_while(loop, latch)
+            return True
 
         if self._consume_guard(latch, loop, LoopKind.DO_WHILE, update_block=None):
             loop.continue_target = self._continue_target_of_do_while(latch)
@@ -554,6 +501,69 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             return True
 
         return False
+
+    def _settle_as_for(self, loop: LoopRegion, update_block: BasicBlock) -> bool:
+        """`_consume_guard` took the latch as a `for` guard: True when the loop stays a `for` (header
+        extracted), False when it has to become a `do-while` (see `_classify_bottom_tested`)."""
+        loop.update_block = update_block
+        loop.continue_target = update_block
+
+        induction_reg = self._infer_induction_register(
+            loop.condition, loop.update_block, loop.condition_block,
+        )
+
+        safe = (
+                induction_reg is not None
+                and self._condition_boundary_registers_safe(loop, induction_reg)
+        )
+
+        if safe:
+            # `_extract_initializer` BEFORE `_extract_update`,
+            # reversing `_extract_for_components`'s own order:
+            # `_extract_update` REMOVES the induction register's
+            # update instruction from `update_block` the moment
+            # it finds it, with nothing that would put it back
+            # were this to revert to `do-while` afterward - so
+            # the initializer check below has to happen, and
+            # potentially trigger that revert, BEFORE
+            # `_extract_update` ever touches `update_block`. The
+            # two are otherwise independent (different blocks),
+            # so swapping them is not a behavior change on its
+            # own for the case that stays `for`.
+            self._extract_initializer(loop)
+
+            if (
+                    loop.initializer is None
+                    and induction_reg is not None
+                    and self._find_pre_loop_definition(loop, induction_reg) is None
+            ):
+                safe = False
+
+        if safe:
+            # Only a loop that stays a `for`: its header is checked
+            # before the first iteration, which is what the safety
+            # checks above vouch for.
+            self._inline_condition_operands(loop, loop.update_block, induction_reg)
+            self._extract_update(loop)
+            return True
+
+        return False
+
+    def _demote_to_do_while(self, loop: LoopRegion, latch: BasicBlock) -> None:
+        """The `for` reading was rejected: the same condition, checked after the body."""
+        # `loop.condition`/`loop.condition_block` (already set by
+        # `_consume_guard` above) stay exactly as they are - a
+        # `do-while`'s condition is the same expression, just
+        # checked at a different point - so nothing about them
+        # needs undoing here. `loop.initializer` (if the
+        # induction-register check above is what failed) is left
+        # as whatever `_extract_initializer` produced - `None` in
+        # the failing case, since a `do-while` has no header slot
+        # for it anyway.
+        loop.loop_kind = LoopKind.DO_WHILE
+        loop.update_block = None
+        loop.continue_target = self._continue_target_of_do_while(latch)
+        self._inline_condition_operands(loop, loop.condition_block)
 
     @staticmethod
     def _continue_target_of_do_while(latch: BasicBlock) -> BasicBlock | None:

@@ -158,3 +158,16 @@ def test_and_or_cascade_fold_is_split_into_steps():
 
     for name in ("_try_fold_and_or_cascade", "_both_body_and_second_conjunct", "_rewrite_as_cascade"):
         assert len(inspect.getsource(getattr(_CompoundConditionFolder, name)).splitlines()) <= 70, name
+
+
+def test_bottom_tested_classification_is_split_into_steps():
+    """F-383: `LoopConditionRegionPass._classify_bottom_tested` was 156 lines; settling the `for` reading and
+    falling back to `do-while` are methods of their own."""
+    from hermes_decompiler.backend.transforms.region_passes.LoopConditionRegionPass import (
+        LoopConditionRegionPass,
+    )
+
+    size = lambda name: len(inspect.getsource(getattr(LoopConditionRegionPass, name)).splitlines())  # noqa: E731
+    assert size("_classify_bottom_tested") <= 110
+    assert size("_settle_as_for") <= 50
+    assert size("_demote_to_do_while") <= 20
