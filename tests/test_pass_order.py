@@ -182,3 +182,14 @@ def test_array_destructuring_parse_is_split_into_steps():
 
     for name in ("_parse", "_parse_opening"):
         assert len(inspect.getsource(getattr(ArrayDestructuringCfgPass, name)).splitlines()) <= 125, name
+
+
+def test_array_destructuring_object_target_is_split_into_steps():
+    """F-383: `ArrayDestructuringCfgPass._parse_object_target` was 129 lines; the plain-store element is
+    `_parse_plain_store_target`."""
+    from hermes_decompiler.backend.transforms.cfg_passes.ArrayDestructuringCfgPass import (
+        ArrayDestructuringCfgPass,
+    )
+
+    assert len(inspect.getsource(ArrayDestructuringCfgPass._parse_object_target).splitlines()) <= 105
+    assert len(inspect.getsource(ArrayDestructuringCfgPass._parse_plain_store_target).splitlines()) <= 45
