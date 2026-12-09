@@ -25,6 +25,8 @@ The per-change measurements (`goto` per bundle, tests, output diff, validation) 
 
 The output is valid but still contains `goto label_N` (or a raw-jump warning): 96/775 (F-304) is the only file left (2026-12-04; 98/12100 is fixed by F-400, 98 and 99 have none); the entries below are the open shapes behind them and the generator family.
 
+No `goto` does not mean the JavaScript is right: a function without one can still print wrong code (F-304 does; see "Open: wrong or misleading output" and F-307).
+
 - **F-12 `await`/`yield` dispatch and generator state machines (partly fixed; checked 2026-12-01).** 96/12207 `_anon_0`. Without a batch
   table the dispatch cannot be resolved. F-204, F-205, F-239 to F-243 (archive) fold the resume pair, the `catch` that re-enters the
   dispatch with a constant state and the functions with no suspend site: no 98 generator or async function is left in its raw form

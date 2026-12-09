@@ -5,11 +5,10 @@ Measurements of the three test bundles (HBC 96, 98 and 99) per change. Open find
 
 ## Measurement protocol
 
-Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `scripts/audit/` (see its `readme.md`). All three bundles (96, 98, 99) are decompiled in full for every
-row; a row is only added when all of its columns were measured on the same tree.
+Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `scripts/audit/` (see its `readme.md`). Each row describes a single source-tree state. A full bundle measurement is recorded only when HBC 96, 98 and 99 were all decompiled and compared on that same tree; a row without one says its validation scope and is not a new bundle measurement.
 
 - A value that was not measured is `n/a`, never `0`. `Not run` in *Validation* means the bundles were not decompiled for that row; the `goto` values of such a row are carried over from the last full measurement and are not new measurements.
-- *Validation*: `Full` = 96, 98 and 99 decompiled in full and compared with the run before (the row says `byte-identical` or names the files that differ); `Not run` = no bundle run (documentation-only change, or the row says the bundles were not re-run); `Not recorded` = the row's text does not say.
+- *Validation*: `Full` = 96, 98 and 99 decompiled in full and compared with the run before (the row says `byte-identical` or names the files that differ); `Tests only` = the test suite ran and no bundle did; `Partial` = only some bundles or fixture sections were compared (the row says which); `Not run` = nothing was run for that row (documentation-only change, or the row says the bundles were not re-run); `Not recorded` = a historical row whose text does not say. Rows added since 2026-12-09 use the first four where they apply; the older rows were filled from their text only and are not re-sorted into `Tests only` or `Partial`.
 - *Output diff*: the number of changed output files where the row's text gives it, otherwise `n/a`.
 - *Commit*: the commit where the row's text names one, otherwise `n/a` (rows are added after the change, before it is committed; write the SHA here once it is known).
 - Columns *Commit*, *Output diff* and *Validation* were added on 2026-12-08 and filled from the text of each row only; no date, `goto` value or test count was changed when the table moved here from `FINDINGS.md`.
@@ -132,6 +131,7 @@ row; a row is only added when all of its columns were measured on the same tree.
 | 2026-12-08 | n/a | documentation only: F-304 rewritten into the entry template (heading, field table, Problem, Same family, dated investigation log, current state); text of the log unchanged; the index reads heading entries | n/a | n/a | n/a | 1665 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-08 | n/a | documentation only: 19 entries whose title says `fixed` (F-379, F-380, F-381, F-382, F-385, F-387, F-388, F-389, F-392 to F-402) moved verbatim from `FINDINGS.md` to the archive's entry list; the index counts follow | n/a | n/a | n/a | 1665 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-08 | n/a | documentation only: F-383 (20 KB, one line) rewritten into the entry template (field table, Problem, 29 dated log steps as `#####` headings, current state); the text of every step unchanged | n/a | n/a | n/a | 1665 passed, 2 skipped, 1 xfailed | n/a | Not run |
+| 2026-12-09 | n/a | documentation only: the measurement protocol no longer says every row has a full bundle run; Validation gains `Tests only` and `Partial` (new rows only); `FINDINGS.md` says a missing `goto` is not a correct output; two tests | n/a | n/a | n/a | 1667 passed, 2 skipped, 1 xfailed | n/a | Not run |
 
 ## Notes
 
