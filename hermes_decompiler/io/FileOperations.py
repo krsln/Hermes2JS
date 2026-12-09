@@ -24,8 +24,9 @@ class FileOperations:
     phases itself.
     """
 
-    #: `function_<number>_<name>.hasm`  (e.g. function_15042_runAllTests.hasm)
-    _FUNCTION_FILENAME_RE = re.compile(r'function_(\d+)_.+\.hasm')
+    #: `function_<number>_<name>.hasm`  (e.g. function_15042_runAllTests.hasm); the name is optional, a
+    #: function without one (`_`) is written `function_<number>.hasm` by the section splitter (F-390).
+    _FUNCTION_FILENAME_RE = re.compile(r'function_(\d+)(?:_.*)?\.hasm')
 
     @classmethod
     def get_section_files(
@@ -37,7 +38,7 @@ class FileOperations:
     ) -> list[tuple[str, int]]:
         """
         Retrieve and sort .hasm files from input_dir that match the
-        function_<number>_<name>.hasm pattern and fall within the
+        function_<number>[_<name>].hasm pattern and fall within the
         specified range [start, end].
 
         Returns list of (filename, function_index) tuples, sorted by index.

@@ -134,7 +134,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-09 | 58f840f2 | documentation only: the measurement protocol no longer says every row has a full bundle run; Validation gains `Tests only` and `Partial` (new rows only); `FINDINGS.md` says a missing `goto` is not a correct output; two tests | n/a | n/a | n/a | 1667 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-09 | 4655c287 | documentation only: field tables of F-304 and F-383 split into Status, Phase and Progress; allowed Status, Priority and Category values live in `scripts/findings_index.py` and a test checks every heading entry; three tests | n/a | n/a | n/a | 1670 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-09 | 0a3d7d45 | documentation only: consistency checks for the findings documents (no open entry says `fixed`, no broken local link, new metrics rows agree with their Validation); six tests | n/a | n/a | n/a | 1675 passed, 2 skipped, 1 xfailed | n/a | Not run |
-| 2026-12-09 | n/a | documentation only: the Commit column filled for 80 older rows from `git log -S` (only that cell changed in them); protocol says how the SHA is filled; one test | n/a | n/a | n/a | 1676 passed, 2 skipped, 1 xfailed | n/a | Not run |
+| 2026-12-09 | 8f9c973b | documentation only: the Commit column filled for 80 older rows from `git log -S` (only that cell changed in them); protocol says how the SHA is filled; one test | n/a | n/a | n/a | 1676 passed, 2 skipped, 1 xfailed | n/a | Not run |
+| 2026-12-09 | n/a | F-390: sections named `function_<n>.hasm` (functions named `_`) were skipped by `get_section_files`; the name part of the pattern is optional (8 sections: 96 has 4, 98 and 99 have 2 each, 16 new output files; 14 existing functions print resolved environment names; test fails before) | 1 | 0 | 0 | 1677 passed, 2 skipped, 1 xfailed | 28 | Full |
 
 ## Notes
 
