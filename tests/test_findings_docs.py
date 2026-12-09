@@ -76,3 +76,15 @@ def test_rows_since_2026_12_09_agree_with_their_validation():
             assert set(gotos) == {"n/a"} and output_diff == "n/a", row
         elif validation == "Full":
             assert all(goto.isdigit() for goto in gotos) and output_diff.isdigit(), row
+
+
+def test_the_commit_cell_is_n_a_or_a_short_sha_and_a_row_does_not_share_one_widely():
+    from collections import Counter
+
+    rows = _rows()
+    for row in rows:
+        assert row[1] == "n/a" or re.fullmatch(r"[0-9a-f]{7,40}", row[1]), row
+
+    # One commit that added many rows (0b18a8f3, 2026-12-01) says nothing about any of them.
+    shared = Counter(row[1] for row in rows if row[1] != "n/a")
+    assert max(shared.values()) <= 3, shared.most_common(3)
