@@ -411,6 +411,48 @@ class ArrayDestructuringCfgPass:
 
         return removed, list(chain.values())
 
+    def _parse_plain_store_target(
+            self, ctx: "_Ctx", w: "_Walk", insts: list[Any], prev_tmp: int | None,
+    ) -> tuple[list[Any], int | None]:
+        """`[..., slot] = src`: an element stored into a slot that needs no evaluation (its constant key load and
+        environment creation are dead or hoisted). Returns `(insts, prev_tmp)` after the store, unchanged when none."""
+        assert prev_tmp is not None
+
+        # A constant key loaded just for the store is inlined into it, so its load is dead.
+        lead = 0
+
+        creates: list[Any] = []
+
+        while lead < len(insts) and (
+                (insts[lead].handler in _KEY_LOADS and insts[lead].definition_used)
+                or (insts[lead].handler in _ENV_CREATES and not ctx.hoist and not creates
+                    and _is_env_creation(insts[lead]))
+        ):
+            if insts[lead].handler in _ENV_CREATES:
+                creates.append(insts[lead])
+
+            lead += 1
+
+        if lead < len(insts) and (store := _plain_store(insts[lead], prev_tmp, w.first_value)) is not None \
+                and not any(_reads_name(insts[lead], f"r{c.dest_reg}") for c in creates):
+            # The environment the slot belongs to is created right before its first store; it moves
+            # in front of the pattern (an allocation: nothing observable runs in between).
+            ctx.hoist.extend(creates)
+            # `[..., slot] = src`: the element is stored into a slot that needs no evaluation.
+            w.items[-1] = _Elem("target", items=None, default=store, temp=prev_tmp)
+
+            stored = insts[lead].value
+            assert isinstance(stored, AssignmentExpression)
+
+            if isinstance(stored.right, Identifier) and stored.right.name == f"r{w.first_value}" \
+                    and w.first_value is not None:
+                ctx.fetched.append((w.first_value, store))
+
+            insts = insts[lead + 1:]
+            prev_tmp = None
+
+        return insts, prev_tmp
+
     def _parse_object_target(
             self, ctx: "_Ctx", w: "_Walk", cur_block: BasicBlock, insts: list[Any], prev_tmp: int | None,
             peeled: Any,
@@ -506,38 +548,7 @@ class ArrayDestructuringCfgPass:
             if matched_rest is not None:
                 w.items[-1].rest, insts = matched_rest
         elif peeled is None:
-            # A constant key loaded just for the store is inlined into it, so its load is dead.
-            lead = 0
-
-            creates: list[Any] = []
-
-            while lead < len(insts) and (
-                    (insts[lead].handler in _KEY_LOADS and insts[lead].definition_used)
-                    or (insts[lead].handler in _ENV_CREATES and not ctx.hoist and not creates
-                        and _is_env_creation(insts[lead]))
-            ):
-                if insts[lead].handler in _ENV_CREATES:
-                    creates.append(insts[lead])
-
-                lead += 1
-
-            if lead < len(insts) and (store := _plain_store(insts[lead], prev_tmp, w.first_value)) is not None \
-                    and not any(_reads_name(insts[lead], f"r{c.dest_reg}") for c in creates):
-                # The environment the slot belongs to is created right before its first store; it moves
-                # in front of the pattern (an allocation: nothing observable runs in between).
-                ctx.hoist.extend(creates)
-                # `[..., slot] = src`: the element is stored into a slot that needs no evaluation.
-                w.items[-1] = _Elem("target", items=None, default=store, temp=prev_tmp)
-
-                stored = insts[lead].value
-                assert isinstance(stored, AssignmentExpression)
-
-                if isinstance(stored.right, Identifier) and stored.right.name == f"r{w.first_value}" \
-                        and w.first_value is not None:
-                    ctx.fetched.append((w.first_value, store))
-
-                insts = insts[lead + 1:]
-                prev_tmp = None
+            insts, prev_tmp = self._parse_plain_store_target(ctx, w, insts, prev_tmp)
 
         return cur_block, insts, prev_tmp
 
