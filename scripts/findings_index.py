@@ -144,6 +144,29 @@ def repeated_without_part(entries: list[Entry]) -> list[Entry]:
     return bad
 
 
+def fixed_but_open(entries: list[Entry]) -> list[Entry]:
+    """Open entries whose title says `fixed` (not `partly fixed`): a fixed finding moves to the archive."""
+
+    return [
+        e for e in entries
+        if e.status == "Open" and re.search(r"\((?:[^)]*, )?fixed\b", e.title) and "partly" not in e.title
+    ]
+
+
+def broken_links(docs: Path) -> list[str]:
+    """`file -> target` for every Markdown link to a local `.md` file that does not exist (links in code spans
+    and web links are not checked)."""
+
+    broken = []
+    for doc in sorted(docs.glob("*.md")):
+        text = re.sub(r"`[^`\n]*`", "", doc.read_text())
+        for target in re.findall(r"\]\(([^)\s#]+\.md)(?:#[^)]*)?\)", text):
+            if not target.startswith("http") and not (doc.parent / target).exists():
+                broken.append(f"{doc.name} -> {target}")
+
+    return broken
+
+
 def render(entries: list[Entry]) -> str:
     def cell(text: str) -> str:
         return text.replace("|", "\\|")

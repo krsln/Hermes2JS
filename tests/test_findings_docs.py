@@ -64,3 +64,15 @@ def test_a_missing_goto_is_not_presented_as_correct_output():
     section = text.split("## Open: `goto` remains")[1].split("\n## ")[0]
 
     assert "does not mean" in section
+
+
+def test_rows_since_2026_12_09_agree_with_their_validation():
+    """Older rows carry `goto` values over from the last full run; a new row measures them or says `n/a`."""
+    for row in _rows():
+        if row[0] < "2026-12-09":
+            continue
+        gotos, output_diff, validation = row[3:6], row[7], row[8]
+        if validation in {"Not run", "Tests only"}:
+            assert set(gotos) == {"n/a"} and output_diff == "n/a", row
+        elif validation == "Full":
+            assert all(goto.isdigit() for goto in gotos) and output_diff.isdigit(), row
