@@ -5,7 +5,7 @@ from pathlib import Path
 
 _DOCS = Path(__file__).resolve().parent.parent / "docs"
 _COLUMNS = ["Date", "Commit", "Change", "goto 96", "goto 98", "goto 99", "Tests", "Output diff", "Validation"]
-_VALIDATION = {"Full", "Not run", "Not recorded"}
+_VALIDATION = {"Full", "Tests only", "Partial", "Not run", "Not recorded"}
 _ROW = re.compile(r"^\| (\d{4}-\d{2}-\d{2}) \| (\S+) \| (.*) \| (\S+) \| (\S+) \| (\S+) \| (.*) \| (\S+) \| (.*) \|$")
 
 
@@ -47,3 +47,20 @@ def test_findings_md_no_longer_holds_the_measurement_rows():
 
     assert not re.search(r"(?m)^\| 20\d\d-", text)
     assert "FINDINGS-metrics.md" in text
+
+
+def test_the_protocol_does_not_claim_every_row_has_a_full_bundle_run():
+    """A row can be `Not run`, so the protocol must say a full run is recorded only when it happened."""
+    protocol = (_DOCS / "FINDINGS-metrics.md").read_text()
+
+    assert "decompiled in full for every" not in protocol
+    assert "single source-tree state" in protocol
+    for level in ("Full", "Tests only", "Partial", "Not run", "Not recorded"):
+        assert f"`{level}`" in protocol, level
+
+
+def test_a_missing_goto_is_not_presented_as_correct_output():
+    text = (_DOCS / "FINDINGS.md").read_text()
+    section = text.split("## Open: `goto` remains")[1].split("\n## ")[0]
+
+    assert "does not mean" in section
