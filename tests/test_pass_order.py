@@ -171,3 +171,14 @@ def test_bottom_tested_classification_is_split_into_steps():
     assert size("_classify_bottom_tested") <= 110
     assert size("_settle_as_for") <= 50
     assert size("_demote_to_do_while") <= 20
+
+
+def test_array_destructuring_parse_is_split_into_steps():
+    """F-383: `ArrayDestructuringCfgPass._parse` was 212 lines; the opening (head shape checks and element 1)
+    is `_parse_opening`, and the element loop stays in `_parse`."""
+    from hermes_decompiler.backend.transforms.cfg_passes.ArrayDestructuringCfgPass import (
+        ArrayDestructuringCfgPass,
+    )
+
+    for name in ("_parse", "_parse_opening"):
+        assert len(inspect.getsource(getattr(ArrayDestructuringCfgPass, name)).splitlines()) <= 125, name

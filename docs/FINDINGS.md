@@ -290,6 +290,10 @@ five blocks left the `_parse` loop as methods, each with the side effects in the
 
 `LoopConditionRegionPass._classify_bottom_tested` (156 lines, 77 of them docstring) is 103: `_settle_as_for` (the induction-register and boundary safety checks; True when the loop stays a `for`) and `_demote_to_do_while` (the same condition checked after the body) are methods; the order of the checks is unchanged. A test bounds the three. 96, 98 and 99 byte-identical to the 2026-12-08 output (30494, 28534, 30752 files, 0 differ). 4 functions are still over 120 lines: `get_register_expression` (226), `ArrayDestructuringCfgPass._parse` (212) and `_parse_object_target` (129), `maybe_reinterpret_as_finally` (121).
 
+##### 2026-12-09 (second)
+
+`ArrayDestructuringCfgPass._parse` (212 lines) is 119: `_parse_opening` (106 lines) holds the `IteratorBegin` head checks and element 1 (register, register with default, or hole) and returns the walk state; the element loop stays in `_parse`. Code moved unchanged, a size test bounds both. 96, 98 and 99 byte-identical to the 2026-12-08 output (30494, 28534, 30752 files, 0 differ). 3 functions are still over 120 lines: `get_register_expression` (226, an ordered guard list), `_parse_object_target` (129) and `maybe_reinterpret_as_finally` (121, 52 of them docstring).
+
 #### Current state and next step
 
 Summary of the log above (written 2026-12-08). The last note counts 8 functions still over 120 lines (docstrings counted); some of them are mostly docstring (`_classify_bottom_tested`: 37 lines of code) or an ordered list of guards that only the tests pin (`get_register_expression`). The remaining splits are one function per step, each checked on 96, 98 and 99 (output byte-identical) with a test that bounds the new sizes.
