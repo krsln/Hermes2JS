@@ -138,7 +138,7 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-09 | dd1c5b0d | F-390: sections named `function_<n>.hasm` (functions named `_`) were skipped by `get_section_files`; the name part of the pattern is optional (8 sections: 96 has 4, 98 and 99 have 2 each, 16 new output files; 14 existing functions print resolved environment names; test fails before) | 1 | 0 | 0 | 1677 passed, 2 skipped, 1 xfailed | 28 | Full |
 | 2026-12-09 | 89ec6805 | F-307 rescanned on all three bundles with the new `scripts/audit/syntax_scan.js` (V8 parse in one process; 96: 0 fail, 98: 163, 99: 167, all `Private field`); the scan read the output of the F-390 run, no bundle was decompiled for this row; one test | n/a | n/a | n/a | 1678 passed, 2 skipped, 1 xfailed | n/a | Partial |
 | 2026-12-09 | 8d55df5e | F-312 rescanned with `grep 'await yield'` over the printed `.js` files of all three bundles (the output of the F-390 run; 96: 0, 98: 0, 99: 0 files); no code change and no bundle was decompiled for this row | n/a | n/a | n/a | 1678 passed, 2 skipped, 1 xfailed | n/a | Partial |
-| 2026-12-09 | n/a | documentation only: F-386 and F-390 moved verbatim from `FINDINGS.md` to the archive's entry list (asked and confirmed); the index counts follow | n/a | n/a | n/a | 1678 passed, 2 skipped, 1 xfailed | n/a | Not run |
+| 2026-12-09 | 2bd706e1 | documentation only: F-386 and F-390 moved verbatim from `FINDINGS.md` to the archive's entry list (asked and confirmed); the index counts follow | n/a | n/a | n/a | 1678 passed, 2 skipped, 1 xfailed | n/a | Not run |
 
 ## Notes
 
