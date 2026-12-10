@@ -8,8 +8,8 @@ Next free id: **F-403**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 19 | `FINDINGS.md` |
-| Resolved | 153 | `FINDINGS-archive.md` |
+| Open | 18 | `FINDINGS.md` |
+| Resolved | 154 | `FINDINGS-archive.md` |
 | Non-reproducible | 11 | `FINDINGS-archive.md` |
 
 ## Open
@@ -32,7 +32,6 @@ Next free id: **F-403**.
 | F-312 | wrong or misleading output | The resume placeholder `await yield` after F-311, F-313, F-315 and F-325: none left in 96 or 98 (checked 20... |
 | F-320 | wrong or misleading output | (remainder) 98 still renders slower than 96 because of a few functions that run the whole retry ladder (98/... |
 | F-378 | wrong or misleading output | `if` over a literal (`if (0)`, `if (!0)`, `if ("Back")`, `if (false)`) (2026-12-01): `ConstantConditionRegi... |
-| F-383 | code structure and tooling (scan of 2026-12-02) | Oversized functions and files |
 | F-384 | code structure and tooling (scan of 2026-12-02) | Pass order lives in code, not in data (the order is checked since 2026-12-05) |
 | F-391 | code structure and tooling (scan of 2026-12-02) | `NewTypedObjectWithBuffer` (new in 99) has no handler (open) |
 
@@ -176,6 +175,7 @@ Next free id: **F-403**.
 | F-380 |  | No automated gate (fixed 2026-12-05) |
 | F-381 |  | Types are not checked and do not hold (fixed 2026-12-05: `make types` reports 0 errors in 296 files) |
 | F-382 |  | Layer inversion (fixed 2026-12-06) |
+| F-383 |  | Oversized functions and files |
 | F-385 |  | Seven star imports (fixed 2026-12-05) |
 | F-386 |  | Tests (10 of 10 passes named since 2026-12-07; the eleventh was removed) |
 | F-387 |  | The declared Python floor was wrong (fixed 2026-12-02) |

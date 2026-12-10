@@ -141,7 +141,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-09 | 2bd706e1 | documentation only: F-386 and F-390 moved verbatim from `FINDINGS.md` to the archive's entry list (asked and confirmed); the index counts follow | n/a | n/a | n/a | 1678 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-09 | b8529e40 | F-383: `LoopConditionRegionPass._classify_bottom_tested` (156 lines) split into `_settle_as_for` and `_demote_to_do_while` (103 lines); behavior-preserving, one size test; 96, 98 and 99 byte-identical (30494, 28534, 30752 files, 0 differ) | 1 | 0 | 0 | 1679 passed, 2 skipped, 1 xfailed | 0 | Full |
 | 2026-12-09 | 91196d38 | F-383: `ArrayDestructuringCfgPass._parse` (212 lines) split into `_parse_opening` and the element loop (119 lines); behavior-preserving, one size test; 96, 98 and 99 byte-identical (30494, 28534, 30752 files, 0 differ) | 1 | 0 | 0 | 1680 passed, 2 skipped, 1 xfailed | 0 | Full |
-| 2026-12-09 | n/a | F-383: `ArrayDestructuringCfgPass._parse_object_target` (129 lines) split: `_parse_plain_store_target` is a method (98 lines left); behavior-preserving, one size test; 96, 98 and 99 byte-identical (30494, 28534, 30752 files, 0 differ) | 1 | 0 | 0 | 1681 passed, 2 skipped, 1 xfailed | 0 | Full |
+| 2026-12-09 | 279986f3 | F-383: `ArrayDestructuringCfgPass._parse_object_target` (129 lines) split: `_parse_plain_store_target` is a method (98 lines left); behavior-preserving, one size test; 96, 98 and 99 byte-identical (30494, 28534, 30752 files, 0 differ) | 1 | 0 | 0 | 1681 passed, 2 skipped, 1 xfailed | 0 | Full |
+| 2026-12-10 | n/a | documentation only: F-383 closed on request and moved verbatim to the archive's entry list (Status Resolved, a closing note for the two functions left over 120 lines); no code change; the index counts follow; one test line adjusted | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
 
 ## Notes
 

@@ -54,7 +54,7 @@ def test_a_heading_entry_is_parsed(tmp_path):
 def test_a_heading_entry_has_valid_status_priority_and_category():
     tables = findings_index.field_tables(findings_index.DOCS / "FINDINGS.md")
 
-    assert {"F-304", "F-383"} <= set(tables)
+    assert "F-304" in set(tables)
     for entry_id, fields in tables.items():
         assert fields["Status"] in findings_index.STATUSES, (entry_id, fields["Status"])
         assert fields["Priority"].split(" ")[0] in findings_index.PRIORITIES, (entry_id, fields["Priority"])
