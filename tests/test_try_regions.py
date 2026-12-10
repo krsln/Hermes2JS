@@ -974,3 +974,20 @@ def test_iterator_close_finally_copies_print_no_goto():
     hasm = (Path(__file__).parent / "data" / "iterator_close_finally_copies_96_775.hasm").read_text()
     out = Decompiler.render(Decompiler.build_context(hasm, 775, strict=False), verbose=False, raw=False)
     assert "goto" not in out.replace("`goto", "")
+
+
+@pytest.mark.xfail(strict=True, reason="F-304: the three copies of the cleanup are printed three times and read registers never assigned")
+def test_iterator_close_finally_copies_print_one_cleanup_and_no_unassigned_register():
+    """96/775 target shape (F-304, the decision of 2026-12-10: the post-`catch` copy stays the printed `finally`).
+
+    Babel's `for ... of` close is `try { loop } catch (e) { _d = true; _e = e } finally { try { if (!_n &&
+    it.return != null) it.return() } finally { if (_d) throw _e } }`: the cleanup's `.return()` call is printed
+    once (it is three times now, one per copy), and neither `throw r0` (a register that holds the iterator
+    result) nor `return r3` (never assigned) remains.
+    """
+    hasm = (Path(__file__).parent / "data" / "iterator_close_finally_copies_96_775.hasm").read_text()
+    out = Decompiler.render(Decompiler.build_context(hasm, 775, strict=False), verbose=False, raw=False)
+
+    assert out.count(".return()") == 1
+    assert "throw r0" not in out
+    assert "return r3" not in out
