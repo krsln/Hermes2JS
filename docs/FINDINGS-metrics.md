@@ -150,7 +150,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-10 | 176802c0 | documentation only: F-304 part (2) re-read before wiring; the matcher input needs a CFG-level extent, recorded as the next probe; no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-10 | f33db43e | documentation only: F-304 part (2) probed on 96/775 (the dominated sets of the handlers do not hold the cleanup copies, no pair is alpha-equivalent); probe script only, no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-10 | 3f3c9957 | documentation only: F-304 part (2) second probe on 96/775 (the exception copy at `0x1ed` and the post-`catch` copy at `0x196` are the only alpha-equivalent cleanup blocks; their handler bodies differ); probe script only, no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
-| 2026-12-10 | n/a | F-304 part (2): the decision (post-`catch` copy stays the `finally`) recorded and a second strict `xfail` test pins the target shape of 96/775 (one `.return()`, no `throw r0`, no `return r3`); no code change in `hermes_decompiler` | n/a | n/a | n/a | 1681 passed, 2 skipped, 2 xfailed | n/a | Tests only |
+| 2026-12-10 | 6861ccaf | F-304 part (2): the decision (post-`catch` copy stays the `finally`) recorded and a second strict `xfail` test pins the target shape of 96/775 (one `.return()`, no `throw r0`, no `return r3`); no code change in `hermes_decompiler` | n/a | n/a | n/a | 1681 passed, 2 skipped, 2 xfailed | n/a | Tests only |
+| 2026-12-10 | n/a | F-304 part (2), step 3: `find_duplicate_cleanup_pairs` in `_duplicate_cleanup.py` (not wired, finds `(0x1cd, 0x224)` on 96/775), one test | n/a | n/a | n/a | 1682 passed, 2 skipped, 2 xfailed | n/a | Tests only |
 
 ## Notes
 
