@@ -147,7 +147,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-10 | 0fecbf11 | documentation only: F-15 re-read against the 2026-12-09 output of 96/10216 (12 lines, no `goto`); no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-10 | 7ab8d194 | documentation only: F-14 re-read; it names no function, so no example could be rerun; a `.done` search of the 2026-12-09 output is recorded; no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-10 | 212ce027 | documentation only: F-15 moved verbatim from `FINDINGS.md` to the archive's `Entries that no longer reproduce` (asked by the maintainer); the index counts follow; no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
-| 2026-12-10 | n/a | documentation only: F-304 part (2) re-read before wiring; the matcher input needs a CFG-level extent, recorded as the next probe; no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
+| 2026-12-10 | 176802c0 | documentation only: F-304 part (2) re-read before wiring; the matcher input needs a CFG-level extent, recorded as the next probe; no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
+| 2026-12-10 | n/a | documentation only: F-304 part (2) probed on 96/775 (the dominated sets of the handlers do not hold the cleanup copies, no pair is alpha-equivalent); probe script only, no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
 
 ## Notes
 
