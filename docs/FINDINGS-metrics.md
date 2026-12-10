@@ -144,7 +144,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-09 | 279986f3 | F-383: `ArrayDestructuringCfgPass._parse_object_target` (129 lines) split: `_parse_plain_store_target` is a method (98 lines left); behavior-preserving, one size test; 96, 98 and 99 byte-identical (30494, 28534, 30752 files, 0 differ) | 1 | 0 | 0 | 1681 passed, 2 skipped, 1 xfailed | 0 | Full |
 | 2026-12-10 | ac68dc8d | documentation only: F-383 closed on request and moved verbatim to the archive's entry list (Status Resolved, a closing note for the two functions left over 120 lines); no code change; the index counts follow; one test line adjusted | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
 | 2026-12-10 | c6ecdf1b | F-13: the `expected exactly one latch` warnings counted from a `--log-level WARNING` run of 96 and 98 (13 and 14 warnings; 99 not counted); no code change, the bundle output was not compared | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
-| 2026-12-10 | n/a | documentation only: F-15 re-read against the 2026-12-09 output of 96/10216 (12 lines, no `goto`); no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
+| 2026-12-10 | 0fecbf11 | documentation only: F-15 re-read against the 2026-12-09 output of 96/10216 (12 lines, no `goto`); no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
+| 2026-12-10 | n/a | documentation only: F-14 re-read; it names no function, so no example could be rerun; a `.done` search of the 2026-12-09 output is recorded; no code change | n/a | n/a | n/a | 1681 passed, 2 skipped, 1 xfailed | n/a | Not run |
 
 ## Notes
 
