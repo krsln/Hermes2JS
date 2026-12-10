@@ -991,6 +991,7 @@ Every example function of these open `goto` entries printed no `goto` in the 202
   `return` block (examples: 96/2019 `mountDeferredValueImpl`, part of 98/11891). Partly resolved
   (F-113, F-114, F-115, F-117, F-119, and (a) below). Left: (b) jumps whose target is not a `return`
   (sibling region, `none` terminator); the shared-`throw` size part is F-174 (archive). (a) 96/11046 `areDependenciesEqual` is done: see the archive. (b) F-206 (archive) did the part where the target is the function's closing `return` and a `try` body or a `catch` falls or jumps to it (98/14166, 98/13178, 96/2100). Still open: a `try` body whose jump leaves the `try` for a join that is not a `return` (98/2629 `safelyDetachRef` is done by F-208).
+- **F-15 Shared tail returns.** 96/10216. **2026-12-10:** the current output of 96/10216 (the 2026-12-09 full run) is 12 lines, no `goto` and no label: `if (r2 && typeof param2 === "number") { return param1[param2]; } else { ... return r2; }`. The example no longer shows the problem; no other function was named, so nothing else is known to be open here. Moved here on 2026-12-10 at the maintainer's request.
 
 ## F-12 notes (generator and async state machines, 2026-11-10 to 2026-11-27)
 
