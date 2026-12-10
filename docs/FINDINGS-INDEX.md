@@ -8,9 +8,9 @@ Next free id: **F-403**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 18 | `FINDINGS.md` |
+| Open | 17 | `FINDINGS.md` |
 | Resolved | 154 | `FINDINGS-archive.md` |
-| Non-reproducible | 11 | `FINDINGS-archive.md` |
+| Non-reproducible | 12 | `FINDINGS-archive.md` |
 
 ## Open
 
@@ -19,7 +19,6 @@ Next free id: **F-403**.
 | F-12 | `goto` remains | `await`/`yield` dispatch and generator state machines (partly fixed; checked 2026-12-01) |
 | F-13 | wrong or misleading output | Loops with two latches |
 | F-14 | wrong or misleading output | `for-of` generator unrolling |
-| F-15 | wrong or misleading output | Shared tail returns |
 | F-30 | readability | Loop condition `i < r8; r8 = r8.length` |
 | F-31 | readability | Redundant copies (partly fixed) |
 | F-139 | wrong or misleading output | Messy `for-in` (partly fixed) |
@@ -198,6 +197,7 @@ Next free id: **F-403**.
 
 | Id | Group | Title |
 |---|---|---|
+| F-15 |  | Shared tail returns |
 | F-16 |  | A constant set-up read by `Ret` (96/150 `ve`) |
 | F-17 |  | `getStateForAction` |
 | F-18 |  | Long tail of "different region" gotos |
