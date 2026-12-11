@@ -156,7 +156,7 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-10 | a329edc | documentation only: F-304 option (a) read before coding; the rebuilt nest would still print `throw r0` (part (3)), so part (3) is the next probe; no code change | n/a | n/a | n/a | 1682 passed, 2 skipped, 2 xfailed | n/a | Not run |
 | 2026-12-11 | 3db7dd2 | F-304 part (3): `_HandlerBuilder._exception_read_after_catch` keeps `rN = caughtException;` when a path out of the handler reads the register before a write; 96/775 prints `r0 = caughtException;`, 99/841 gets `r3 = caughtException;`; two fixtures, three tests; 96, 98 and 99 otherwise byte-identical to the 2026-12-09 output (30494, 28534, 30752 files, 2 differ) | 1 | 0 | 0 | 1685 passed, 2 skipped, 2 xfailed | 2 | Full |
 | 2026-12-11 | 6600bb0e | documentation only: F-304 part (3), the read of a never-written register counted on the 2026-12-11 output (1 function in 96, none in 98 and 99); no pass for it; no code change | n/a | n/a | n/a | 1685 passed, 2 skipped, 2 xfailed | n/a | Not run |
-| 2026-12-11 | n/a | documentation only: F-304 Progress and Pinned by fields brought up to date (the finder, the catch binding, the second `xfail` test); no code change | n/a | n/a | n/a | 1685 passed, 2 skipped, 2 xfailed | n/a | Not run |
+| 2026-12-11 | ca2c998b | documentation only: F-304 Progress and Pinned by fields brought up to date (the finder, the catch binding, the second `xfail` test); no code change | n/a | n/a | n/a | 1685 passed, 2 skipped, 2 xfailed | n/a | Not run |
 
 ## Notes
 
