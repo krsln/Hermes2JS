@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import dataclasses
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.ir.terminators import TerminatorJump
 from hermes_decompiler.backend.regions import CatchRegion, IfRegion, LoopRegion, SequenceRegion, TryRegion
@@ -461,7 +463,8 @@ class _HandlerBuilder:
         )
 
         catch_region = CatchRegion()
-        catch_region.exception, catch_region.exception_reg = self._extract_catch_param(handler_block)
+        catch_region.exception, catch_region.exception_reg = self._extract_catch_param(
+            handler_block, keep_binding=self._exception_read_after_catch(handler_block, catch_items))
         catch_region.body = catch_body
         catch_body.parent = catch_region
 
@@ -899,8 +902,54 @@ class _HandlerBuilder:
 
     # -------------------------------------------------------------
 
+    def _exception_read_after_catch(self, handler_block: BasicBlock, catch_items: list) -> bool:
+        """True when, on some path out of the handler, a block outside the catch body reads the register the
+        `Catch` bound by name before anything writes it: Babel's `for ... of` close reads `_e` (`if (_d) throw _e`)
+        in the copies of its cleanup that the `catch` falls out into (96/775). The binding then stays as
+        `rN = caughtException`; it is the only assignment of that register. A write on every path first (the
+        join value `r1 = r2 || []` after `catch (e) {}`) is not a read."""
+        first = handler_block.instructions[0] if handler_block.instructions else None
+
+        if first is None or first.dest_reg is None or not isinstance(first.value, Identifier):
+            return False
+
+        inside: set = {handler_block}
+
+        for item in catch_items:
+            inside |= {item} if isinstance(item, BasicBlock) else item.covered_blocks
+
+        name = f"r{first.dest_reg}"
+        pending = [handler_block]
+        seen: set[int] = set()
+
+        while pending:
+            block = pending.pop()
+
+            if id(block) in seen:
+                continue
+
+            seen.add(id(block))
+            killed = False
+
+            for instr in block.instructions:
+                if instr is first:
+                    continue
+
+                if block not in inside and any(
+                        _holds_name(node, name) for node in (instr.value, instr.statement, instr.terminator)):
+                    return True
+
+                if instr.dest_reg == first.dest_reg:
+                    killed = True
+                    break
+
+            if not killed:
+                pending.extend(block.successors)
+
+        return False
+
     @staticmethod
-    def _extract_catch_param(handler_block: BasicBlock) -> tuple[str, int | None]:
+    def _extract_catch_param(handler_block: BasicBlock, keep_binding: bool = False) -> tuple[str, int | None]:
 
         if not handler_block.instructions:
             return "e", None
@@ -918,6 +967,7 @@ class _HandlerBuilder:
         if (
                 first.dest_reg is not None
                 and isinstance(first.value, Expression)
+                and not keep_binding
         ):
             handler_block.instructions.pop(0)
 
@@ -954,3 +1004,21 @@ class _HandlerBuilder:
             index += 1
 
         return index
+
+
+def _holds_name(node: object, name: str) -> bool:
+    """Whether the expression tree `node` refers to the identifier `name`."""
+    if isinstance(node, Identifier):
+        return node.name == name
+
+    if not dataclasses.is_dataclass(node) or isinstance(node, type):
+        return False
+
+    for field in dataclasses.fields(node):
+        value = getattr(node, field.name)
+
+        for child in (value if isinstance(value, tuple) else (value,)):
+            if child is not None and not isinstance(child, (str, int, float, bool)) and _holds_name(child, name):
+                return True
+
+    return False
