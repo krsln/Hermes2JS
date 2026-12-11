@@ -8,8 +8,8 @@ Next free id: **F-403**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 16 | `FINDINGS.md` |
-| Resolved | 154 | `FINDINGS-archive.md` |
+| Open | 15 | `FINDINGS.md` |
+| Resolved | 155 | `FINDINGS-archive.md` |
 | Non-reproducible | 13 | `FINDINGS-archive.md` |
 
 ## Open
@@ -29,7 +29,6 @@ Next free id: **F-403**.
 | F-307 | wrong or misleading output | Output without a `goto` that still fails `node --check` (rescanned 2026-11-23, after F-319: 165 of the non-... |
 | F-312 | wrong or misleading output | The resume placeholder `await yield` after F-311, F-313, F-315 and F-325: none left in 96 or 98 (checked 20... |
 | F-320 | wrong or misleading output | (remainder) 98 still renders slower than 96 because of a few functions that run the whole retry ladder (98/... |
-| F-378 | wrong or misleading output | `if` over a literal (`if (0)`, `if (!0)`, `if ("Back")`, `if (false)`) (2026-12-01): `ConstantConditionRegi... |
 | F-384 | code structure and tooling (scan of 2026-12-02) | Pass order lives in code, not in data (the order is checked since 2026-12-05) |
 | F-391 | code structure and tooling (scan of 2026-12-02) | `NewTypedObjectWithBuffer` (new in 99) has no handler (open) |
 
@@ -169,6 +168,7 @@ Next free id: **F-403**.
 | F-375 |  | A branch test of a nullish default printed the constant (96/6201 and 98/4651 `InternalTextInput`: `r5 = pro... |
 | F-376 |  | `rA = E; rB = rA;` with a dead `rA` printed two statements (96/10585 `r1 = Array.from(param1.children); r3... |
 | F-377 |  | `rA = E; rB = rA;` pairs at the end of an arm or function stayed (3950 over 96 and 98: `r2 = { "default": r... |
+| F-378 |  | `if` over a literal (`if (0)`, `if (!0)`, `if ("Back")`, `if (false)`) (2026-12-01): `ConstantConditionRegi... |
 | F-379 |  | A zero that one path wrote read by a jump test as the literal (fixed 2026-12-02, 98/3523 `parseURL`): `r71... |
 | F-380 |  | No automated gate (fixed 2026-12-05) |
 | F-381 |  | Types are not checked and do not hold (fixed 2026-12-05: `make types` reports 0 errors in 296 files) |
