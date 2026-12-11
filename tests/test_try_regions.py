@@ -976,18 +976,44 @@ def test_iterator_close_finally_copies_print_no_goto():
     assert "goto" not in out.replace("`goto", "")
 
 
-@pytest.mark.xfail(strict=True, reason="F-304: the three copies of the cleanup are printed three times and read registers never assigned")
+@pytest.mark.xfail(strict=True, reason="F-304: the three copies of the cleanup are printed three times")
 def test_iterator_close_finally_copies_print_one_cleanup_and_no_unassigned_register():
     """96/775 target shape (F-304, the decision of 2026-12-10: the post-`catch` copy stays the printed `finally`).
 
     Babel's `for ... of` close is `try { loop } catch (e) { _d = true; _e = e } finally { try { if (!_n &&
     it.return != null) it.return() } finally { if (_d) throw _e } }`: the cleanup's `.return()` call is printed
-    once (it is three times now, one per copy), and neither `throw r0` (a register that holds the iterator
-    result) nor `return r3` (never assigned) remains.
+    once (it is three times now, one per copy), and `return r3` (a register nothing assigns) does not remain.
     """
     hasm = (Path(__file__).parent / "data" / "iterator_close_finally_copies_96_775.hasm").read_text()
     out = Decompiler.render(Decompiler.build_context(hasm, 775, strict=False), verbose=False, raw=False)
 
     assert out.count(".return()") == 1
-    assert "throw r0" not in out
     assert "return r3" not in out
+
+
+def test_a_catch_binding_that_code_after_the_catch_reads_stays_an_assignment():
+    """96/775 (F-304 part 3): `Catch r0` is `_e = err` of Babel's `for ... of` close and the copies of the cleanup
+    that the `catch` falls out into read `r0` (`if (_d) throw _e`). The binding was dropped, so `throw r0` read a
+    register nothing assigned; it is `r0 = caughtException;` in the catch now."""
+    hasm = (Path(__file__).parent / "data" / "iterator_close_finally_copies_96_775.hasm").read_text()
+    out = Decompiler.render(Decompiler.build_context(hasm, 775, strict=False), verbose=False, raw=False)
+
+    assert "r0 = caughtException;" in out
+
+
+def _render_fixture(name: str, index: int) -> str:
+    hasm = (Path(__file__).parent / "data" / name).read_text()
+
+    return Decompiler.render(Decompiler.build_context(hasm, index, strict=False), verbose=False, raw=False)
+
+
+def test_a_catch_register_that_the_join_reads_is_assigned_from_the_exception():
+    """99/841: `try { MaskedView = require(..).default } catch {}`, then `r3 != null` reads `r3`, which is the
+    register `Catch r3` bound on the catch path, so the binding stays."""
+    assert "r3 = caughtException;" in _render_fixture("catch_register_read_after_catch_99_841.hasm", 841)
+
+
+def test_a_catch_register_that_every_path_writes_first_gets_no_binding():
+    """96/7575 `decode`: `catch (e) {}` falls into `r1 = r2 || []`, which writes `r1` before anything reads it, so
+    the exception is not bound to `r1`."""
+    assert "= caughtException" not in _render_fixture("catch_register_written_after_catch_96_7575.hasm", 7575)

@@ -153,7 +153,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-10 | 6861ccaf | F-304 part (2): the decision (post-`catch` copy stays the `finally`) recorded and a second strict `xfail` test pins the target shape of 96/775 (one `.return()`, no `throw r0`, no `return r3`); no code change in `hermes_decompiler` | n/a | n/a | n/a | 1681 passed, 2 skipped, 2 xfailed | n/a | Tests only |
 | 2026-12-10 | 8ae6843 | F-304 part (2), step 3: `find_duplicate_cleanup_pairs` in `_duplicate_cleanup.py` (not wired, finds `(0x1cd, 0x224)` on 96/775), one test | n/a | n/a | n/a | 1682 passed, 2 skipped, 2 xfailed | n/a | Tests only |
 | 2026-12-10 | 0c68671 | documentation only: F-304 part (2) region tree of 96/775 after `TryStructurer.run` read; dropping the duplicate is a rebuild of the nest, not a use of `attach`; two options recorded; probe script only, no code change | n/a | n/a | n/a | 1682 passed, 2 skipped, 2 xfailed | n/a | Not run |
-| 2026-12-10 | n/a | documentation only: F-304 option (a) read before coding; the rebuilt nest would still print `throw r0` (part (3)), so part (3) is the next probe; no code change | n/a | n/a | n/a | 1682 passed, 2 skipped, 2 xfailed | n/a | Not run |
+| 2026-12-10 | a329edc | documentation only: F-304 option (a) read before coding; the rebuilt nest would still print `throw r0` (part (3)), so part (3) is the next probe; no code change | n/a | n/a | n/a | 1682 passed, 2 skipped, 2 xfailed | n/a | Not run |
+| 2026-12-11 | n/a | F-304 part (3): `_HandlerBuilder._exception_read_after_catch` keeps `rN = caughtException;` when a path out of the handler reads the register before a write; 96/775 prints `r0 = caughtException;`, 99/841 gets `r3 = caughtException;`; two fixtures, three tests; 96, 98 and 99 otherwise byte-identical to the 2026-12-09 output (30494, 28534, 30752 files, 2 differ) | 1 | 0 | 0 | 1685 passed, 2 skipped, 2 xfailed | 2 | Full |
 
 ## Notes
 
