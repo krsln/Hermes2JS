@@ -8,8 +8,8 @@ Next free id: **F-403**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 15 | `FINDINGS.md` |
-| Resolved | 155 | `FINDINGS-archive.md` |
+| Open | 13 | `FINDINGS.md` |
+| Resolved | 157 | `FINDINGS-archive.md` |
 | Non-reproducible | 13 | `FINDINGS-archive.md` |
 
 ## Open
@@ -26,8 +26,6 @@ Next free id: **F-403**.
 | F-215 | wrong or misleading output | Iterator destructuring that still stays open-coded (partly fixed; F-272 adds an object element with `...res... |
 | F-263 | `goto` remains | Async bodies and loops the structurer still cannot shape (96/14867 and 8059 `_anon_0`, 98/2474 `describeNat... |
 | F-304 | wrong or misleading output | Babel's `for (... of ...)` helper compiles to overlapping handler ranges |
-| F-307 | wrong or misleading output | Output without a `goto` that still fails `node --check` (rescanned 2026-11-23, after F-319: 165 of the non-... |
-| F-312 | wrong or misleading output | The resume placeholder `await yield` after F-311, F-313, F-315 and F-325: none left in 96 or 98 (checked 20... |
 | F-320 | wrong or misleading output | (remainder) 98 still renders slower than 96 because of a few functions that run the whole retry ladder (98/... |
 | F-384 | code structure and tooling (scan of 2026-12-02) | Pass order lives in code, not in data (the order is checked since 2026-12-05) |
 | F-391 | code structure and tooling (scan of 2026-12-02) | `NewTypedObjectWithBuffer` (new in 99) has no handler (open) |
@@ -104,6 +102,8 @@ Next free id: **F-403**.
 | F-162 |  | A closing `return` the paths disagree on is copied for the jumpers that set the value themselves |
 | F-163 |  | An `if` arm's trailing jump to the code after the whole `if` printed as a `goto` |
 | F-164 |  | A `try` body's jump to the finally copy it ends in printed as a `goto` |
+| F-307 |  | Output without a `goto` that still fails `node --check` (fixed; rescanned 2026-12-11: 0 parse errors in 96,... |
+| F-312 |  | The resume placeholder `await yield` after F-311, F-313, F-315 and F-325: none left in 96, 98 or 99 (fixed;... |
 | F-314 |  | A jump from one arm of an `if` onto the first block of the other arm left `goto`s (98/2775 and 96/2273 `per... |
 | F-314 |  | remainder A jump onto one arm of a LATER sibling `if` left a `goto` (96/2141, 2645 `renderRootConcurrent`;... |
 | F-315 |  | A resumed value copied into an object literal printed as `await yield` (96/12207; solved 2026-11-23) |
