@@ -56,14 +56,14 @@ The output contains no `goto` (so it does not show in the `goto` count), but it 
 |---|---|
 | Status | Investigating |
 | Phase | Round 1 |
-| Progress | Part (1) done; part (2) in progress; part (3) not started |
+| Progress | Part (1) done; part (2) in progress (the finder exists, the rebuild of the `try` nest does not); part (3) done for the catch binding, `return r3` left to part (2) |
 | Priority | P1 (wrong code, not only a `goto`; one function: 96/775) |
 | Category | Exception Handling |
 | First identified | 2026-11-22 |
 | Affected bundles | 96 (98 and 99: no `goto` left) |
 | Primary example | 96/775 `_iterableToArrayLimit` |
 | Related findings | F-325, F-400 |
-| Pinned by | `tests/data/iterator_close_finally_copies_96_775.hasm`, strict `xfail` test `test_iterator_close_finally_copies_print_no_goto` (`tests/test_try_regions.py`) |
+| Pinned by | `tests/data/iterator_close_finally_copies_96_775.hasm`, strict `xfail` tests `test_iterator_close_finally_copies_print_no_goto` and `test_iterator_close_finally_copies_print_one_cleanup_and_no_unassigned_register` (`tests/test_try_regions.py`) |
 
 The *Priority* is a judgement made when this entry was put into the template (2026-12-08); every other field is taken from the text below.
 
