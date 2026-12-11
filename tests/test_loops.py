@@ -1161,3 +1161,16 @@ def test_a_copy_of_a_loop_temporary_is_read_by_its_own_name_after_the_loop():
 
     assert "r7 = r4;" in out
     assert "r7 = r11;" not in out
+
+
+def test_a_for_in_whose_header_carries_loop_variables_is_a_for_in():
+    """F-139, 96/1339 `parseDropShadow`: the header holds four copies of the variables the body assigns
+    (`r23 = r6; r22 = r5; r3 = r23; r2 = r22`) in front of `.next()`. The loop is `for (const r13 in r16)` and
+    all four copies stay at the top of the body (code after the loop can read them)."""
+    hasm = (Path(__file__).parent / "data" / "for_in_loop_carried_copies_96_1339.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 1339, strict=False), verbose=False, raw=False)
+
+    assert "for (const r13 in r16) {" in code
+    assert "HermesPropertyIterator(r16);\n    if (r17 !== undefined) {\n        for (" in code
+    assert "r23 = r6;\n            r22 = r5;\n            r3 = r23;\n            r2 = r22;" in code
+    assert ".next()" not in code

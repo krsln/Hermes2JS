@@ -505,7 +505,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         if loop.loop_kind is not LoopKind.WHILE:
             return
 
-        next_call, next_instr, header_block = self._match_header_call(loop, "next")
+        next_call, next_instr, header_block = self._match_header_call(loop, "next", max_copies=8)
 
         if next_call is None:
             return
@@ -521,7 +521,12 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         loop.iterable = obj
         loop.loop_binding = next_instr.dest_reg
 
-        self._strip_next_call_scaffold(header_block, next_instr, keep_read_copy=lambda copy: self._copy_is_read(copy, loop))
+        # More than the one priming copy: the others are the loop-carried variables of the body, and what code after
+        # the loop reads from them cannot be told apart from scaffolding here, so none of them goes.
+        carried = header_block.instructions.index(next_instr) > 1
+
+        self._strip_next_call_scaffold(
+            header_block, next_instr, keep_read_copy=lambda copy: carried or self._copy_is_read(copy, loop))
         self._for_in_loops.append(loop)
 
     def _copy_is_read(self, copy, loop) -> bool:
@@ -642,7 +647,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         return None
 
     @staticmethod
-    def _match_header_call(loop: LoopRegion, method_name: str) -> tuple[Any, Any, Any]:
+    def _match_header_call(loop: LoopRegion, method_name: str, max_copies: int = 1) -> tuple[Any, Any, Any]:
         """Match the header against `<x>.method_name()`, tolerating one
         priming `Mov` immediately before it.
 
@@ -660,8 +665,9 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         is what recognizes hbc98's for-of/for-in at all; see
         `_strip_next_call_scaffold` for removing it once recognized.
 
-        Deliberately tolerates AT MOST one such leading instruction,
-        and only when it's a plain register-to-register copy: scanning
+        Deliberately tolerates AT MOST `max_copies` such leading
+        instructions (1 for for-of, up to 8 for for-in, whose header
+        carries loop variables), and only when it's a plain register-to-register copy: scanning
         further, or accepting anything else there, risks matching a
         `.next()` call that isn't this scaffold at all - e.g. one that
         genuinely runs after real loop-body content on a prior
@@ -681,13 +687,16 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         if call is not None:
             return call, instructions[0], header
 
-        if (
-                len(instructions) > 1
-                and _is_plain_register_copy(instructions[0])
-        ):
-            call = ForEachRegionPass._match_next_call_instr(instructions[1], method_name)
+        # A `for-in` whose body assigns variables carries them through copies at the top of the header (`r23 = r6;
+        # r22 = r5; r3 = r23; ...`, 96/1339 `parseDropShadow`): any run of plain copies up to `max_copies` before the
+        # call. They stay in the loop (the body reads them); only the call's own scaffold is removed.
+        for index in range(min(max_copies, len(instructions) - 1)):
+            if not _is_plain_register_copy(instructions[index]):
+                break
+
+            call = ForEachRegionPass._match_next_call_instr(instructions[index + 1], method_name)
             if call is not None:
-                return call, instructions[1], header
+                return call, instructions[index + 1], header
 
         return None, None, None
 
