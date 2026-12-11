@@ -158,7 +158,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-11 | 6600bb0e | documentation only: F-304 part (3), the read of a never-written register counted on the 2026-12-11 output (1 function in 96, none in 98 and 99); no pass for it; no code change | n/a | n/a | n/a | 1685 passed, 2 skipped, 2 xfailed | n/a | Not run |
 | 2026-12-11 | ca2c998b | documentation only: F-304 Progress and Pinned by fields brought up to date (the finder, the catch binding, the second `xfail` test); no code change | n/a | n/a | n/a | 1685 passed, 2 skipped, 2 xfailed | n/a | Not run |
 | 2026-12-11 | 72f03673 | documentation only: F-14 moved verbatim from `FINDINGS.md` to the archive's `Entries that no longer reproduce` (asked by the maintainer); the index counts follow; no code change | n/a | n/a | n/a | 1685 passed, 2 skipped, 2 xfailed | n/a | Not run |
-| 2026-12-11 | n/a | documentation only: F-378 re-measured on the 2026-12-11 output (no `if` over a literal left in 96, 98 and 99); no code change | n/a | n/a | n/a | 1685 passed, 2 skipped, 2 xfailed | n/a | Not run |
+| 2026-12-11 | 98e708b4 | documentation only: F-378 re-measured on the 2026-12-11 output (no `if` over a literal left in 96, 98 and 99); no code change | n/a | n/a | n/a | 1685 passed, 2 skipped, 2 xfailed | n/a | Not run |
+| 2026-12-11 | n/a | documentation only: general check of the open entries (F-12, F-30, F-139, F-140, F-215, F-263, F-312, F-378) against the 2026-12-11 output of 96, 98 and 99; no entry is resolved except F-378 (archive candidate); counts recorded; no code change | n/a | n/a | n/a | 1685 passed, 2 skipped, 2 xfailed | n/a | Not run |
 
 ## Notes
 
