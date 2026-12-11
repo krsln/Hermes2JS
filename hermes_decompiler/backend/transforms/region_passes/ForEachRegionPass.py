@@ -25,6 +25,7 @@ from hermes_decompiler.ir.expressions import (
     ArrayExpression, AssignmentExpression, BinaryExpression, CallExpression, Identifier, MemberExpression,
     UnaryExpression, UndefinedLiteral,
 )
+from hermes_decompiler.ir.expressions import NullLiteral
 from hermes_decompiler.ir.expressions.Collections import SpreadElement
 from hermes_decompiler.ir.statements import BreakStatement, ContinueStatement
 from hermes_decompiler.ir.terminators import TerminatorReturn, TerminatorThrow
@@ -555,7 +556,8 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         such an object runs zero times anyway, so once the loop is a for-in the
         guard and the list's own definition say nothing the loop does not.
         Only when the loop is the guard's whole `then` arm, the guard has no
-        `else`, and no later code names the list register.
+        `else`, and no later code names the list register. When other code
+        shares the arm, the guard stays but tests `obj != null` instead.
         """
         arm = loop.parent
         guard = getattr(arm, "parent", None)
@@ -566,9 +568,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         if guard.then_body is not arm or guard.else_body is not None:
             return
 
-        if [c for c in arm.children if not (isinstance(c, BasicBlock) and not c.instructions)] != [loop]:
-            return
-
+        whole_arm = [c for c in arm.children if not (isinstance(c, BasicBlock) and not c.instructions)] == [loop]
         condition = guard.condition
 
         if not (
@@ -584,7 +584,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         register = int(condition.left.name[1:])
         outer = guard.parent
 
-        if not isinstance(outer, SequenceRegion) or guard not in outer.children:
+        if whole_arm and (not isinstance(outer, SequenceRegion) or guard not in outer.children):
             return
 
         definition = None
@@ -616,6 +616,25 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
             guard.condition = condition
 
         if read_later:
+            return
+
+        if not whole_arm:
+            # Code after the loop shares the guard's arm, so the guard still
+            # decides whether that code runs: keep it, but test the object
+            # itself (`GetPNameList` is `undefined` exactly for null/undefined).
+            if not (isinstance(loop.iterable, Identifier)):
+                return
+
+            later = block.instructions[block.instructions.index(instr) + 1:]
+
+            if any(i.dest_reg is not None and f"r{i.dest_reg}" == loop.iterable.name for i in later):
+                return
+
+            guard.condition = BinaryExpression(loop.iterable, BinaryOperator.NOT_EQUAL, NullLiteral())
+            block.instructions.remove(instr)
+            return
+
+        if not isinstance(outer, SequenceRegion):
             return
 
         index = outer.children.index(guard)
