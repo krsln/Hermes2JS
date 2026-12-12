@@ -1,0 +1,153 @@
+
+=> [Function #9279 "validateVersion" of 525 bytes]: 2 params, frame size=31, strict=1, exc handler=1, debug info=0  @ offset 0x001d95f4
+  [Exception handlers: [start=0xf, end=0x31, target=0x1bc] [start=0xdc, end=0xec, target=0xfc] [start=0xee, end=0xf7, target=0xfc] ]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 1, UInt8: 1>
+==> 00000003: <LoadConstUndefined>: <Reg8: 8>
+==> 00000005: <LoadConstUndefined>: <Reg8: 2>
+==> 00000007: <LoadConstUndefined>: <Reg8: 6>
+==> 00000009: <LoadConstUndefined>: <Reg8: 13>
+==> 0000000b: <LoadConstUndefined>: <Reg8: 3>
+==> 0000000d: <LoadConstUndefined>: <Reg8: 0>
+==> 0000000f: <GetEnvironment>: <Reg8: 4, UInt8: 0>
+==> 00000012: <LoadFromEnvironment>: <Reg8: 9, Reg8: 4, UInt8: 0>
+==> 00000016: <LoadFromEnvironment>: <Reg8: 7, Reg8: 4, UInt8: 1>
+==> 0000001a: <LoadConstUInt8>: <Reg8: 5, UInt8: 5>
+==> 0000001d: <GetByVal>: <Reg8: 7, Reg8: 7, Reg8: 5>
+==> 00000021: <LoadConstString>: <Reg8: 5, string_id: 5611>  # String: 'react-native-worklets/package.json' (String)
+==> 00000025: <Call3>: <Reg8: 5, Reg8: 9, Reg8: 8, Reg8: 7, Reg8: 5>
+==> 0000002b: <GetById>: <Reg8: 2, Reg8: 5, UInt8: 1, string_id: 8051>  # String: 'version' (Identifier)
+==> 00000031: <LoadFromEnvironment>: <Reg8: 7, Reg8: 4, UInt8: 3>
+==> 00000035: <Mov>: <Reg8: 5, Reg8: 2>
+==> 00000038: <Call2>: <Reg8: 5, Reg8: 7, Reg8: 8, Reg8: 5>
+==> 0000003d: <JmpTrueLong>: <Addr32: 372, Reg8: 5>  # Address: 000001b1
+==> 00000043: <NewArray>: <Reg8: 6, UInt16: 0>
+==> 00000047: <LoadFromEnvironment>: <Reg8: 7, Reg8: 4, UInt8: 6>
+==> 0000004b: <LoadFromEnvironment>: <Reg8: 5, Reg8: 4, UInt8: 7>
+==> 0000004f: <GetByVal>: <Reg8: 11, Reg8: 7, Reg8: 5>
+==> 00000053: <LoadConstZero>: <Reg8: 5>
+==> 00000055: <GetPNameList>: <Reg8: 12, Reg8: 11, Reg8: 10, Reg8: 9>
+==> 0000005a: <JmpUndefined>: <Addr8: 95, Reg8: 12>  # Address: 000000b9
+==> 0000005d: <GetNextPName>: <Reg8: 7, Reg8: 12, Reg8: 11, Reg8: 10, Reg8: 9>
+==> 00000063: <JmpUndefined>: <Addr8: 86, Reg8: 7>  # Address: 000000b9
+==> 00000066: <Mov>: <Reg8: 16, Reg8: 7>
+==> 00000069: <Mov>: <Reg8: 13, Reg8: 16>
+==> 0000006c: <LoadFromEnvironment>: <Reg8: 15, Reg8: 4, UInt8: 2>
+==> 00000070: <Mov>: <Reg8: 14, Reg8: 1>
+==> 00000073: <Call3>: <Reg8: 14, Reg8: 15, Reg8: 8, Reg8: 14, Reg8: 16>
+==> 00000079: <JmpFalse>: <Addr8: -28, Reg8: 14>  # Address: 0000005d
+==> 0000007c: <Mov>: <Reg8: 16, Reg8: 6>
+==> 0000007f: <GetByIdShort>: <Reg8: 15, Reg8: 16, UInt8: 2, string_id: 207>  # String: 'push' (Identifier)
+==> 00000084: <LoadFromEnvironment>: <Reg8: 17, Reg8: 4, UInt8: 6>
+==> 00000088: <LoadFromEnvironment>: <Reg8: 14, Reg8: 4, UInt8: 7>
+==> 0000008c: <GetByVal>: <Reg8: 17, Reg8: 17, Reg8: 14>
+==> 00000090: <Mov>: <Reg8: 14, Reg8: 13>
+==> 00000093: <GetByVal>: <Reg8: 14, Reg8: 17, Reg8: 14>
+==> 00000097: <GetById>: <Reg8: 22, Reg8: 14, UInt8: 3, string_id: 8119>  # String: 'react-native-worklets' (Identifier)
+==> 0000009d: <NewArray>: <Reg8: 14, UInt16: 0>
+==> 000000a1: <Mov>: <Reg8: 23, Reg8: 14>
+==> 000000a4: <LoadConstZero>: <Reg8: 21>
+==> 000000a6: <CallBuiltin>: <Reg8: 17, UInt8: 46, UInt8: 4>  # Built-in function: [#46 arraySpread]
+==> 000000aa: <Mov>: <Reg8: 23, Reg8: 15>
+==> 000000ad: <Mov>: <Reg8: 22, Reg8: 14>
+==> 000000b0: <Mov>: <Reg8: 21, Reg8: 16>
+==> 000000b3: <CallBuiltin>: <Reg8: 14, UInt8: 47, UInt8: 4>  # Built-in function: [#47 apply]
+==> 000000b7: <Jmp>: <Addr8: -90>  # Address: 0000005d
+==> 000000b9: <Mov>: <Reg8: 7, Reg8: 6>
+==> 000000bc: <GetByIdShort>: <Reg8: 7, Reg8: 7, UInt8: 4, string_id: 169>  # String: 'length' (Identifier)
+==> 000000c1: <JStrictEqualLong>: <Addr32: 229, Reg8: 7, Reg8: 5>  # Address: 000001a6
+==> 000000c8: <Mov>: <Reg8: 10, Reg8: 6>
+==> 000000cb: <Mov>: <Reg8: 7, Reg8: 10>
+==> 000000ce: <IteratorBegin>: <Reg8: 9, Reg8: 7>
+==> 000000d1: <IteratorNext>: <Reg8: 12, Reg8: 9, Reg8: 7>
+==> 000000d5: <Mov>: <Reg8: 10, Reg8: 9>
+==> 000000d8: <JStrictEqual>: <Addr8: 43, Reg8: 10, Reg8: 8>  # Address: 00000103
+==> 000000dc: <LoadFromEnvironment>: <Reg8: 11, Reg8: 4, UInt8: 2>
+==> 000000e0: <Mov>: <Reg8: 10, Reg8: 2>
+==> 000000e3: <Call3>: <Reg8: 10, Reg8: 11, Reg8: 8, Reg8: 10, Reg8: 12>
+==> 000000e9: <JmpTrue>: <Addr8: 5, Reg8: 10>  # Address: 000000ee
+==> 000000ec: <Jmp>: <Addr8: -27>  # Address: 000000d1
+==> 000000ee: <NewObject>: <Reg8: 7>
+==> 000000f0: <LoadConstTrue>: <Reg8: 10>
+==> 000000f2: <PutNewOwnById>: <Reg8: 7, Reg8: 10, string_id: 7458>  # String: 'ok' (Identifier)
+==> 000000f7: <IteratorClose>: <Reg8: 9, UInt8: 0>
+==> 000000fa: <Ret>: <Reg8: 7>
+==> 000000fc: <Catch>: <Reg8: 7>
+==> 000000fe: <IteratorClose>: <Reg8: 9, UInt8: 1>
+==> 00000101: <Throw>: <Reg8: 7>
+==> 00000103: <GetByVal>: <Reg8: 3, Reg8: 6, Reg8: 5>
+==> 00000107: <GetByIdShort>: <Reg8: 7, Reg8: 6, UInt8: 4, string_id: 169>  # String: 'length' (Identifier)
+==> 0000010c: <LoadConstUInt8>: <Reg8: 5, UInt8: 1>
+==> 0000010f: <Sub>: <Reg8: 5, Reg8: 7, Reg8: 5>
+==> 00000113: <GetByVal>: <Reg8: 7, Reg8: 6, Reg8: 5>
+==> 00000117: <Mov>: <Reg8: 0, Reg8: 7>
+==> 0000011a: <LoadFromEnvironment>: <Reg8: 6, Reg8: 4, UInt8: 4>
+==> 0000011e: <Mov>: <Reg8: 5, Reg8: 2>
+==> 00000121: <LoadConstString>: <Reg8: 4, string_id: 875>  # String: '>' (String)
+==> 00000125: <Call4>: <Reg8: 4, Reg8: 6, Reg8: 8, Reg8: 5, Reg8: 7, Reg8: 4>
+==> 0000012c: <JmpTrue>: <Addr8: 35, Reg8: 4>  # Address: 0000014f
+==> 0000012f: <Mov>: <Reg8: 6, Reg8: 3>
+==> 00000132: <GetGlobalObject>: <Reg8: 3>
+==> 00000134: <TryGetById>: <Reg8: 3, Reg8: 3, UInt8: 5, string_id: 14>  # String: 'HermesInternal' (Identifier)
+==> 0000013a: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 6, string_id: 96>  # String: 'concat' (Identifier)
+==> 0000013f: <LoadConstString>: <Reg8: 4, string_id: 3722>  # String: 'Please install Worklets ' (String)
+==> 00000143: <LoadConstString>: <Reg8: 3, string_id: 1419>  # String: ' or newer' (String)
+==> 00000147: <Call3>: <Reg8: 9, Reg8: 5, Reg8: 4, Reg8: 6, Reg8: 3>
+==> 0000014d: <Jmp>: <Addr8: 32>  # Address: 0000016d
+==> 0000014f: <Mov>: <Reg8: 5, Reg8: 0>
+==> 00000152: <GetGlobalObject>: <Reg8: 0>
+==> 00000154: <TryGetById>: <Reg8: 0, Reg8: 0, UInt8: 5, string_id: 14>  # String: 'HermesInternal' (Identifier)
+==> 0000015a: <GetByIdShort>: <Reg8: 4, Reg8: 0, UInt8: 6, string_id: 96>  # String: 'concat' (Identifier)
+==> 0000015f: <LoadConstString>: <Reg8: 3, string_id: 3724>  # String: 'Please install the latest supported version of Worklets ' (String)
+==> 00000163: <LoadConstString>: <Reg8: 0, string_id: 1421>  # String: ' or older' (String)
+==> 00000167: <Call3>: <Reg8: 9, Reg8: 4, Reg8: 3, Reg8: 5, Reg8: 0>
+==> 0000016d: <NewObject>: <Reg8: 0>
+==> 0000016f: <LoadConstFalse>: <Reg8: 3>
+==> 00000171: <PutNewOwnById>: <Reg8: 0, Reg8: 3, string_id: 7458>  # String: 'ok' (Identifier)
+==> 00000176: <Mov>: <Reg8: 23, Reg8: 2>
+==> 00000179: <Mov>: <Reg8: 21, Reg8: 1>
+==> 0000017c: <GetGlobalObject>: <Reg8: 2>
+==> 0000017e: <TryGetById>: <Reg8: 2, Reg8: 2, UInt8: 5, string_id: 14>  # String: 'HermesInternal' (Identifier)
+==> 00000184: <GetByIdShort>: <Reg8: 6, Reg8: 2, UInt8: 6, string_id: 96>  # String: 'concat' (Identifier)
+==> 00000189: <LoadConstString>: <Reg8: 24, string_id: 1928>  # String: 'Your installed version of Worklets (' (String)
+==> 0000018d: <LoadConstString>: <Reg8: 22, string_id: 1106>  # String: ') is not compatible with installed version of Reanimated (' (String)
+==> 00000191: <LoadConstString>: <Reg8: 20, string_id: 1353>  # String: '). ' (String)
+==> 00000195: <LoadConstString>: <Reg8: 18, string_id: 1076>  # String: '. See the documentation for the list of supported versions: https://docs.swmansion.com/react-native-reanimated/docs/guides/compatibility/#supported-react-native-worklets-versions' (String)
+==> 00000199: <Mov>: <Reg8: 19, Reg8: 9>
+==> 0000019c: <Call>: <Reg8: 2, Reg8: 6, UInt8: 7>
+==> 000001a0: <PutNewOwnByIdShort>: <Reg8: 0, Reg8: 2, string_id: 174>  # String: 'message' (Identifier)
+==> 000001a4: <Ret>: <Reg8: 0>
+==> 000001a6: <NewObject>: <Reg8: 0>
+==> 000001a8: <LoadConstTrue>: <Reg8: 2>
+==> 000001aa: <PutNewOwnById>: <Reg8: 0, Reg8: 2, string_id: 7458>  # String: 'ok' (Identifier)
+==> 000001af: <Ret>: <Reg8: 0>
+==> 000001b1: <NewObject>: <Reg8: 0>
+==> 000001b3: <LoadConstTrue>: <Reg8: 2>
+==> 000001b5: <PutNewOwnById>: <Reg8: 0, Reg8: 2, string_id: 7458>  # String: 'ok' (Identifier)
+==> 000001ba: <Ret>: <Reg8: 0>
+==> 000001bc: <Catch>: <Reg8: 0>
+==> 000001be: <NewObject>: <Reg8: 0>
+==> 000001c0: <LoadConstFalse>: <Reg8: 2>
+==> 000001c2: <PutNewOwnById>: <Reg8: 0, Reg8: 2, string_id: 7458>  # String: 'ok' (Identifier)
+==> 000001c7: <GetEnvironment>: <Reg8: 2, UInt8: 0>
+==> 000001ca: <LoadFromEnvironment>: <Reg8: 3, Reg8: 2, UInt8: 5>
+==> 000001ce: <GetByIdShort>: <Reg8: 4, Reg8: 3, UInt8: 7, string_id: 113>  # String: 'min' (Identifier)
+==> 000001d3: <LoadConstString>: <Reg8: 3, string_id: 6793>  # String: "react-native-worklets package isn't installed. Please install a version between " (String)
+==> 000001d7: <Add>: <Reg8: 4, Reg8: 3, Reg8: 4>
+==> 000001db: <LoadFromEnvironment>: <Reg8: 2, Reg8: 2, UInt8: 5>
+==> 000001df: <GetByIdShort>: <Reg8: 3, Reg8: 2, UInt8: 8, string_id: 126>  # String: 'max' (Identifier)
+==> 000001e4: <LoadConstString>: <Reg8: 2, string_id: 777>  # String: ' and ' (String)
+==> 000001e8: <Add>: <Reg8: 2, Reg8: 4, Reg8: 2>
+==> 000001ec: <Add>: <Reg8: 3, Reg8: 2, Reg8: 3>
+==> 000001f0: <Mov>: <Reg8: 2, Reg8: 1>
+==> 000001f3: <LoadConstString>: <Reg8: 1, string_id: 1181>  # String: ' to use Reanimated ' (String)
+==> 000001f7: <Add>: <Reg8: 1, Reg8: 3, Reg8: 1>
+==> 000001fb: <Add>: <Reg8: 2, Reg8: 1, Reg8: 2>
+==> 000001ff: <LoadConstString>: <Reg8: 1, string_id: 826>  # String: '.' (String)
+==> 00000203: <Add>: <Reg8: 1, Reg8: 2, Reg8: 1>
+==> 00000207: <PutNewOwnByIdShort>: <Reg8: 0, Reg8: 1, string_id: 174>  # String: 'message' (Identifier)
+==> 0000020b: <Ret>: <Reg8: 0>
+
+
