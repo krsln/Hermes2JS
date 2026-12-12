@@ -37,7 +37,7 @@ def test_the_found_tail_of_a_for_of_is_the_body_of_its_if():
     out = _render("guard_exit_loop_tail_98_5429.hasm", 5429)
 
     assert "goto" not in out
-    assert "if (r10) {\n                r1 = r3;" in out
+    assert "if (r10) {\n                r4 = r3.initialRouteName;" in out
     assert out.rstrip().endswith("}\n        }\n    }\n}")
 
 

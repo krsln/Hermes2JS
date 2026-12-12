@@ -95,10 +95,8 @@ function callDestructuringTests() {
     // ──────────────── Block 8 ──────────────── 
     // CODE → addr:242 | <NewArrayWithBuffer>: <Reg8: 7, UInt16: 2, UInt16: 2, UInt16: 48486>  # Array: [9, 10]
     r7 = [9, 10];
-    // CODE → addr:250 | <Mov>: <Reg8: 6, Reg8: 7>
-    r6 = r7;
     // CODE → addr:253 | <IteratorBegin>: <Reg8: 5, Reg8: 6>
-    [r8, r7] = r6;
+    [r8, r7] = r7;
     // CODE → addr:275 | <Mov>: <Reg8: 8, Reg8: 7>
     // CODE → addr:302 | <Mov>: <Reg8: 7, Reg8: 6>
     // ──────────────── Block 15 ──────────────── 
@@ -122,10 +120,8 @@ function callDestructuringTests() {
     r14 = r9;
     // CODE → addr:354 | <Mov>: <Reg8: 13, Reg8: 8>
     r13 = r8;
-    // CODE → addr:357 | <Mov>: <Reg8: 12, Reg8: 7>
-    r12 = r7;
     // CODE → addr:360 | <Call>: <Reg8: 5, Reg8: 5, UInt8: 5>
-    console.log(r16, r15, r14, r13, r12);
+    console.log(r16, r15, r14, r13, r7);
     // CODE → addr:364 | <TryGetById>: <Reg8: 7, Reg8: 4, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r7 = console;
     // CODE → addr:370 | <GetByIdShort>: <Reg8: 6, Reg8: 7, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -152,10 +148,8 @@ function callDestructuringTests() {
     // USED → r0 = 1;
     // CODE → addr:418 | <DefineOwnInDenseArray>: <Reg8: 7, Reg8: 0, UInt8: 1>
     r7 = [2, 1];
-    // CODE → addr:422 | <Mov>: <Reg8: 6, Reg8: 7>
-    r6 = r7;
     // CODE → addr:425 | <IteratorBegin>: <Reg8: 5, Reg8: 6>
-    [r8, r7] = r6;
+    [r8, r7] = r7;
     // CODE → addr:447 | <Mov>: <Reg8: 8, Reg8: 7>
     // CODE → addr:474 | <Mov>: <Reg8: 7, Reg8: 6>
     // ──────────────── Block 22 ──────────────── 

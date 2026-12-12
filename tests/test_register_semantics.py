@@ -120,7 +120,7 @@ def test_callbuiltin_this_slot_is_not_an_argument():
     # -> copyDataProperties(target=r7, source=r6); the third slot is `this`.
     out = decompile("96", 15119)
 
-    assert "copyDataProperties(r7, r6)" in out
+    assert "copyDataProperties(r4, r6)" in out  # the `r7 = r4` copy folds into the call
     assert dangling_registers(out) == []
 
 
@@ -129,7 +129,7 @@ def test_callbuiltin_window_top_is_not_the_highest_register_seen_so_far():
     # arguments are r10 (target), r9 (source), r8 (index 0).
     out = decompile("96", 15124)
 
-    assert "arraySpread(r10, r9, 0)" in out
+    assert "arraySpread(r10, r3, 0)" in out  # the `r9 = r3` copy folds into the call
     assert dangling_registers(out) == []
 
 

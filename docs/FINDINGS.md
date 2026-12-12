@@ -173,7 +173,7 @@ Summary of the log above (written 2026-12-08). Part (1), the extent of a handler
   line is dead and a write to the same register (`r10 = r14` in 96/4846) must stay. Also left: copies that
   are read once (`r1 = {...}; r0 = r1`), which need copy propagation (with F-139). F-376 and F-377 (archive) fold the
   neighbour pair `rA = E; rB = rA;` when `rA` is dead afterwards (raw-CFG liveness); 2374 pairs remain on 2026-12-01
-  (3950 before), where `rA` is read later or a region expression or `catch` names it.
+  (3950 before), where `rA` is read later or a region expression or `catch` names it. **2026-12-12 (copy read by the next instruction):** `FreshValueCopyFoldPass` now also folds `rB = rA; <instruction reading rB once>` when `rB` is dead afterwards (backward liveness as before): the copy goes and the reader names `rA` (`r0 = {  }; r9 = r0; r6 = copyDataProperties(r9, r8)` is `r6 = copyDataProperties(r0, r8)`; chains `r8 = r4; r6 = r8` become `r6 = r4`). 2852 files changed (96: 762, 98: 921, 99: 1169; 4922 copy lines removed); a script over both outputs checked that every changed hunk only removes `rB = rA;` lines and replaces one read of `rB` by `rA` in the next line (one exception, 99/13054: a loop variable that is no longer reassigned prints `const` instead of `let`). Lines of the form `rN = rM;` in the output: 96: 20558 -> 19321, 98: 22712 -> 21103, 99: 25870 -> 23791. 23 golden files and 14 test expectations (register names in `copyDataProperties(...)`, `arraySpread(...)` and destructuring sources) follow the new text. Left: copies read more than once or by a statement (a store), and the `LoadParam` lines.
 
 ## Open: code structure and tooling (scan of 2026-12-02)
 

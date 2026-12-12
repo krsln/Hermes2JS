@@ -181,7 +181,7 @@ def test_flat_array_destructuring_is_one_statement():
     # IteratorBegin/Next/Close diamonds; every guard was printed.
     out = _render_98(9489, "swapViaDestructureTest")
 
-    assert "[r8, r7] = r6" in out
+    assert "[r8, r7] = r7" in out  # `r6 = r7` folds into the pattern: the source is read before r7 is written
     assert "GetIterator" not in out and ".next()" not in out and ".return()" not in out
     assert "console.log(r8, r7)" in out
 
@@ -241,7 +241,7 @@ def test_nested_pattern_with_holes_is_one_statement():
     # nested pattern. It is ONE destructuring statement.
     out = _render_98(9487, "nestedArrayDestructureTest")
 
-    assert "[[r8, r7], , [, r0]] = r6" in out
+    assert "[[r8, r7], , [, r0]] = r2" in out
     assert "GetIterator(r6)" not in out
     assert "r1.next()" not in out and "r1.return()" not in out
     assert "label_544" not in out
@@ -371,7 +371,7 @@ def test_rest_element_is_part_of_the_destructuring_pattern():
     # with a cleanup handler. The loop was even misread as a for-of over `arr`.
     out = _render_98(9492, "spreadArrayTest")
 
-    assert "[r5, ...r4] = r7" in out
+    assert "[r5, ...r4] = r0" in out
     assert "GetIterator" not in out and "for (const" not in out and "caughtException" not in out
 
 
@@ -380,7 +380,7 @@ def test_entry_undefined_stores_of_destructured_bindings_are_dropped():
     # bindings to `undefined`, the pattern then writes every one of them.
     out = _render_98(9487, "nestedArrayDestructureTest")
 
-    assert "[[r8, r7], , [, r0]] = r6" in out
+    assert "[[r8, r7], , [, r0]] = r2" in out
     for reg in ("r8", "r7", "r0"):
         assert f"{reg} = undefined" not in out
 
@@ -413,7 +413,7 @@ def test_every_statement_line_is_terminated():
     # the previous line (`a = b\n[x] = y` parses as `a = b[x] = y`).
     out = _render_98(9487, "nestedArrayDestructureTest")
 
-    assert "[[r8, r7], , [, r0]] = r6;" in out
+    assert "[[r8, r7], , [, r0]] = r2;" in out
 
     for line in out.splitlines():
         text = line.strip()
