@@ -68,10 +68,8 @@ function setTest() {
     r4 = [];
     // CODE → addr:165 | <LoadConstZero>: <Reg8: 8>
     // USED → r8 = 0;
-    // CODE → addr:167 | <Mov>: <Reg8: 10, Reg8: 4>
-    r10 = r4;
     // CODE → addr:173 | <CallBuiltin>: <Reg8: 2, UInt8: 48, UInt8: 4>  # Built-in function: [#48 arraySpread]
-    r2 = arraySpread(r10, r3, 0);
+    r2 = arraySpread(r4, r3, 0);
     // CODE → addr:177 | <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
     // USED → r3 = console;
     // CODE → addr:183 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)

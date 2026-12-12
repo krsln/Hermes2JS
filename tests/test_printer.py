@@ -148,7 +148,7 @@ def test_the_read_keeps_its_register():
     out = _render()
 
     assert "r3 = console.log;" in out
-    assert "r9 = r3;" in out
+    assert "apply(r3, r2, r4)" in out  # the copy `r9 = r3` folds into the call
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

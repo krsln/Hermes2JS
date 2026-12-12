@@ -129,7 +129,7 @@ def test_callbuiltin_window_top_is_not_the_highest_register_seen_so_far():
     # arguments are r10 (target), r9 (source), r8 (index 0).
     out = decompile("96", 15124)
 
-    assert "arraySpread(r10, r3, 0)" in out  # the `r9 = r3` copy folds into the call
+    assert "arraySpread(r4, r3, 0)" in out  # the window copies `r10 = r4`, `r9 = r3` fold into the call
     assert dangling_registers(out) == []
 
 

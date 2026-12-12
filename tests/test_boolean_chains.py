@@ -470,7 +470,7 @@ def test_the_second_call_is_part_of_the_condition_and_its_result_is_kept():
 
     assert "goto" not in out
     assert "if (r20 != null && (r19 = " in out
-    assert "r31, r19);" in out  # the copy `r30 = r19` folds into the call that reads it
+    assert "r20, r19);" in out  # the copies `r30 = r19`, `r31 = r20` fold into the call that reads them
 
 
 # ----------------------------------------------------------------------------------------------------
@@ -745,7 +745,7 @@ def test_the_break_condition_is_one_test():
 
     assert "goto label" not in out
     assert "if (!(r8 && r2[4].deepEqual.call(undefined, param1.settings[r7], param2.settings[r7]))) {" in out
-    assert "r9.settings = r8;\n                break;" in out
+    assert "r0.settings = r8;\n                break;" in out  # the copy `r9 = r0` folds into the store
 
 
 # ----------------------------------------------------------------------------------------------------

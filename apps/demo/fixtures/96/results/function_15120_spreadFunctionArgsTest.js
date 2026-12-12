@@ -28,12 +28,10 @@ function spreadFunctionArgsTest() {
     // USED → r8 = sum;
     // CODE → addr: 61 | <LoadConstUndefined>: <Reg8: 0>
     // USED → r0 = undefined;
-    // CODE → addr: 63 | <Mov>: <Reg8: 7, Reg8: 5>
-    r7 = r5;
     // CODE → addr: 66 | <LoadConstUndefined>: <Reg8: 6>
     r6 = undefined;
     // CODE → addr: 68 | <CallBuiltin>: <Reg8: 2, UInt8: 47, UInt8: 4>  # Built-in function: [#47 apply]
-    r2 = apply(sum, r7, r6);
+    r2 = apply(sum, r5, r6);
     // CODE → addr: 72 | <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
     console.log(r2);
     // CODE → addr: 77 | <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)

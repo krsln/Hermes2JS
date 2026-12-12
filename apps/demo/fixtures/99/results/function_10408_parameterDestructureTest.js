@@ -32,14 +32,10 @@ function parameterDestructureTest(param1, param2) {
     // USED → r4 = console.log;
     // CODE → addr:120 | <Mov>: <Reg8: 15, Reg8: 5>
     r15 = console;
-    // CODE → addr:123 | <Mov>: <Reg8: 14, Reg8: 9>
-    r14 = r9;
     // CODE → addr:126 | <Mov>: <Reg8: 13, Reg8: 8>
     r13 = param1.name !== undefined ? param1.name : "anon";
-    // CODE → addr:129 | <Mov>: <Reg8: 12, Reg8: 7>
-    r12 = r7;
     // CODE → addr:135 | <Call>: <Reg8: 4, Reg8: 4, UInt8: 5>
-    console.log(r15, r14, r13, r12, r6);
+    console.log(r15, r9, r13, r7, r6);
     // CODE → addr:139 | <TryGetById>: <Reg8: 5, Reg8: 3, UInt8: 2, string_id: 109>  # String: 'console' (Identifier)
     // USED → r5 = console;
     // CODE → addr:145 | <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 3, string_id: 146>  # String: 'log' (Identifier)

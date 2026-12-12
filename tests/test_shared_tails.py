@@ -1174,7 +1174,7 @@ def test_the_transform_check_that_fails_keeps_the_plain_assignment():
     out = _render_10("shared_tail_inside_try_98_8837.hasm", 8837)
 
     assert "goto" not in out
-    assert out.count("r3[r11] = r10;") == 1
+    assert out.count("r3[r9] = r10;") == 1
     # the copy of the first test's operand folds into the condition (F-225)
     assert 'if (!r10 && (r9 !== "transform" || !r0[5].call(0, r8))) {' in out
 

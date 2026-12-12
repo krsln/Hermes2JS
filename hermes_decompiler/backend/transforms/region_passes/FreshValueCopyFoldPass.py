@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor
+from hermes_decompiler.backend.transforms.shared import has_side_effects
 from hermes_decompiler.ir import Node
 from hermes_decompiler.ir.expressions import Identifier
 from .DeadMovEliminationPass import DeadMovEliminationPass, _LoopConditionRegisterCollector
@@ -82,6 +83,9 @@ class _RegionHeldRegisters(RegionVisitor):
             self.registers |= _registers_in(node.terminator)
 
 
+_MAX_COPY_DISTANCE = 8
+
+
 class FreshValueCopyFoldPass(DeadMovEliminationPass):
     """`rA = E; rB = rA;` with `rA` dead afterwards becomes `rB = E;`.
 
@@ -123,28 +127,49 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
         """`rB = rA; <reads rB>` with `rB` dead afterwards reads `rA` itself and the copy goes.
 
         The mirror of the fold above (`r0 = {  }; r9 = r0; copyDataProperties(r9, r8)`: `rA` stays live, the copy
-        is the dead one). Only the NEXT instruction is rewritten, so nothing can write `rA` in between.
+        is the dead one). The reader is the next instruction, or the first one after pure assignments that touch neither name
+        (a call window being filled), so nothing can write `rA` in between.
         """
-        if index + 1 >= len(block.instructions):
-            return False
-
-        copy, user = block.instructions[index], block.instructions[index + 1]
-
+        copy = block.instructions[index]
         if (
-                copy.terminator is not None or user.terminator is not None
-                or copy.statement is not None or user.statement is not None
-                or copy.dest_reg is None or user.value is None
+                copy.terminator is not None or copy.statement is not None or copy.dest_reg is None
                 or not isinstance(copy.value, Identifier)
                 or not (copy.value.name.startswith("r") and copy.value.name[1:].isdigit())
                 or int(copy.value.name[1:]) == copy.dest_reg
+        ):
+            return False
+
+        source, target = copy.value.name, f"r{copy.dest_reg}"
+        user_index = index + 1
+
+        # Plain pure assignments in between (a call window being filled) neither read the target nor write either name.
+        while user_index < min(len(block.instructions), index + _MAX_COPY_DISTANCE):
+            between = block.instructions[user_index]
+
+            if not (
+                    between.terminator is None and between.statement is None and between.dest_reg is not None
+                    and between.value is not None and not has_side_effects(between.value)
+                    and f"r{between.dest_reg}" not in (source, target)
+                    and not any(isinstance(n, Identifier) and n.name == target for n in between.value.walk())
+            ):
+                break
+
+            user_index += 1
+
+        if user_index >= len(block.instructions):
+            return False
+
+        user = block.instructions[user_index]
+
+        if (
+                user.terminator is not None or user.statement is not None or user.value is None
                 or user.dest_reg == copy.dest_reg
         ):
             return False
 
-        target = f"r{copy.dest_reg}"
         reads = [n for n in user.value.walk() if isinstance(n, Identifier) and n.name == target]
 
-        if len(reads) != 1 or not self._dead_by_liveness(block, index + 1, copy.dest_reg):
+        if len(reads) != 1 or not self._dead_by_liveness(block, user_index, copy.dest_reg):
             return False
 
         user.value = self._rewrite_reads(user.value, reads[0], copy.value)
