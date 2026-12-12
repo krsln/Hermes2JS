@@ -168,7 +168,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-12 | 8d18367b | F-139: `_unwrap_property_list_guard` ignores reads inside a later for-of/for-in that binds the same register as the property list; 3 files changed (96/9279, 98/8142, 99/9022 `validateVersion`); `HermesPropertyIterator` left outside `.raw.js`: 96: 5, 98: 9, 99: 11; `syntax_scan.js` unchanged; one fixture, one test | 1 | 0 | 0 | 1687 passed, 2 skipped, 2 xfailed | 3 | Full |
 | 2026-12-12 | e27bcfbe | documentation only: F-139 note on the remaining `HermesPropertyIterator` shape (96/1132); no code change, bundles not re-run | n/a | n/a | n/a | not re-run | n/a | Not run |
 | 2026-12-12 | b3b2ace3 | F-30: new `LoopUpdateFoldPass` folds the last write of a loop body into a `rN = rN.length` update (no `continue` in the loop); 3 files changed (96/174, 98/9602, 99/10524 `xe`); `syntax_scan.js` unchanged; one fixture, one test | 1 | 0 | 0 | 1688 passed, 2 skipped, 2 xfailed | 3 | Full |
-| 2026-12-12 | n/a | documentation only: F-30 note on why 96/10223-10225 are left; no code change, bundles not re-run | n/a | n/a | n/a | not re-run | n/a | Not run |
+| 2026-12-12 | 7861704b | documentation only: F-30 note on why 96/10223-10225 are left; no code change, bundles not re-run | n/a | n/a | n/a | not re-run | n/a | Not run |
+| 2026-12-12 | n/a | documentation only: F-30 note corrected after reading the 96/10223 bytecode; no code change, bundles not re-run | n/a | n/a | n/a | not re-run | n/a | Not run |
 
 ## Notes
 
