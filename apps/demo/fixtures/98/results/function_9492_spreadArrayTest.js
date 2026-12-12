@@ -14,14 +14,10 @@ function spreadArrayTest() {
     r3 = [1, 2, 3];
     // CODE → addr: 30 | <NewArray>: <Reg8: 0, UInt16: 0>
     r0 = [];
-    // CODE → addr: 34 | <Mov>: <Reg8: 13, Reg8: 0>
-    r13 = r0;
-    // CODE → addr: 37 | <Mov>: <Reg8: 12, Reg8: 3>
-    r12 = r3;
     // CODE → addr: 40 | <LoadConstZero>: <Reg8: 11>
     // USED → r11 = 0;
     // CODE → addr: 42 | <CallBuiltin>: <Reg8: 11, UInt8: 48, UInt8: 4>  # Built-in function: [#48 arraySpread]
-    r11 = arraySpread(r13, r12, 0);
+    r11 = arraySpread(r0, r3, 0);
     // CODE → addr: 46 | <NewArrayWithBuffer>: <Reg8: 12, UInt16: 3, UInt16: 3, UInt16: 11325>  # Array: [4, 5, 6]
     r12 = [4, 5, 6];
     // CODE → addr: 57 | <CallBuiltin>: <Reg8: 4, UInt8: 48, UInt8: 4>  # Built-in function: [#48 arraySpread]
@@ -36,14 +32,10 @@ function spreadArrayTest() {
     r5 = [0];
     // CODE → addr: 85 | <LoadConstUInt8>: <Reg8: 8, UInt8: 1>
     // USED → r8 = 1;
-    // CODE → addr: 88 | <Mov>: <Reg8: 13, Reg8: 5>
-    r13 = r5;
-    // CODE → addr: 91 | <Mov>: <Reg8: 12, Reg8: 3>
-    r12 = r3;
     // CODE → addr: 94 | <Mov>: <Reg8: 11, Reg8: 8>
     r11 = 1;
     // CODE → addr: 97 | <CallBuiltin>: <Reg8: 4, UInt8: 48, UInt8: 4>  # Built-in function: [#48 arraySpread]
-    r4 = arraySpread(r13, r12, r11);
+    r4 = arraySpread(r5, r3, r11);
     // CODE → addr:101 | <LoadConstUInt8>: <Reg8: 3, UInt8: 99>
     // USED → r3 = 99;
     // CODE → addr:104 | <DefineOwnByVal>: <Reg8: 5, Reg8: 3, Reg8: 4, UInt8: 1>

@@ -557,12 +557,12 @@ Bytecode listing:
 
 def test_chain_result_read_by_name_after_a_redefinition_is_still_assigned():
     # `r4 = a && a[k]` is read again by `Mov r9, r4` after `r2` was
-    # reassigned, so the read stays `r9 = r4` and r4 needs its statement.
+    # reassigned, so r4 needs its statement (the call reads it directly).
     out = Decompiler.render(Decompiler.build_context(_OPTIONAL_CHAIN_ARGS_HASM, 13659), verbose=False)
     code = "\n".join(line for line in out.splitlines() if not line.strip().startswith("//"))
 
     assert "r4 = r2[2] && r2[2][param2];" in code
-    assert code.index("r4 = r2[2] &&") < code.index("r9 = r4;")
+    assert code.index("r4 = r2[2] &&") < code.index("r6(r12, r5, param1, r4, r8)")  # `r9 = r4` folds into the call
 
 
 def test_value_is_not_inlined_across_a_conditional_redefinition_of_its_operand():

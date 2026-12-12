@@ -34,14 +34,10 @@ function arrayTest() {
     r7 = [];
     // CODE → addr: 77 | <LoadConstZero>: <Reg8: 0>
     // USED → r0 = 0;
-    // CODE → addr: 79 | <Mov>: <Reg8: 10, Reg8: 7>
-    r10 = r7;
-    // CODE → addr: 82 | <Mov>: <Reg8: 9, Reg8: 5>
-    r9 = r5;
     // CODE → addr: 85 | <LoadConstZero>: <Reg8: 8>
     // USED → r8 = 0;
     // CODE → addr: 87 | <CallBuiltin>: <Reg8: 1, UInt8: 48, UInt8: 4>  # Built-in function: [#48 arraySpread]
-    r1 = arraySpread(r10, r9, 0);
+    r1 = arraySpread(r7, r5, 0);
     // CODE → addr: 91 | <GetById>: <Reg8: 6, Reg8: 7, UInt8: 5, string_id: 7752>  # String: 'sort' (Identifier)
     // USED → r6 = r7.sort;
     // CODE → addr: 97 | <LoadConstUndefined>: <Reg8: 2>
