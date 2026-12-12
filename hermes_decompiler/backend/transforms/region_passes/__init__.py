@@ -19,6 +19,7 @@ from .LoopConditionRegionPass import LoopConditionRegionPass
 from .LoopGuardInitializerPass import LoopGuardInitializerPass
 from .LoopInductionAliasPass import LoopInductionAliasPass
 from .LoopContinueRegionPass import LoopContinueRegionPass
+from .LoopUpdateFoldPass import LoopUpdateFoldPass
 from .NullishAssignmentRegionPass import NullishAssignmentRegionPass
 from .RedundantJumpRegionPass import RedundantJumpRegionPass
 from .ReturnValueResolutionPass import ReturnValueResolutionPass
@@ -47,6 +48,7 @@ __all__ = [
     "InductionVariableNamingPass",
     "LoopConditionRegionPass",
     "LoopGuardInitializerPass",
+    "LoopUpdateFoldPass",
     "LoopInductionAliasPass",
     "LoopContinueRegionPass",
     "NestedIfMergeRegionPass",

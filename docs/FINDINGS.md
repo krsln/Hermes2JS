@@ -165,7 +165,7 @@ Summary of the log above (written 2026-12-08). Part (1), the extent of a handler
 
 ## Open: readability
 
-- **F-30** Loop condition `i < r8; r8 = r8.length`. **2026-12-11 (general check of the open entries against the 2026-12-11 output of 96, 98 and 99, `.raw.js` files aside):** files whose `for` header ends in `rN = rN.length`: 96: 6, 98: 5, 99: 6. Still open; the entry names no example, so these counts are the only measure.
+- **F-30** Loop condition `i < r8; r8 = r8.length`. **2026-12-11 (general check of the open entries against the 2026-12-11 output of 96, 98 and 99, `.raw.js` files aside):** files whose `for` header ends in `rN = rN.length`: 96: 6, 98: 5, 99: 6. Still open; the entry names no example, so these counts are the only measure. **2026-12-12 (partly fixed):** new `LoopUpdateFoldPass` (after `LoopContinueRegionPass`) folds the body's last write into a `rN = rN.length` update when the body has no `continue`: `for (; r3 > 0; r3 = r8._readRequests.length)` (96/174, 98/9602, 99/10524 `xe`). Left: the `onFrame`/`onStart`/`callback` family (96/10223-10225) and the forms `rN = X.length` with another register, which need the entry value of `rN` proved equal to `X.length`; files whose header still ends in `rN = rN.length`: 96: 3, 98: 0, 99: 0.
 - **F-31 Redundant copies (partly fixed).** `r2 = r3`, `r1 = {...}; r0 = r1`. Copies of a register or a
   parameter that nothing reads are now removed on every path (see the archive). The loop-carried parameter copies that were really wrong output are F-175 (archive). Left: about 620 (96) / 376
   (98) lines `rN = <reg/param>` that no read names, almost all of them the `LoadParam` line itself
