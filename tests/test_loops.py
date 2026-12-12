@@ -1177,3 +1177,14 @@ def test_a_for_in_whose_header_carries_loop_variables_is_a_for_in():
     assert "    if (r16 != null) {\n        for (const r13 in r16) {" in code
     assert "r23 = r6;\n            r22 = r5;\n            r3 = r23;\n            r2 = r22;" in code
     assert ".next()" not in code
+
+
+def test_a_for_in_guard_is_dropped_when_a_later_loop_rebinds_the_list_register():
+    """F-139, 96/9279 `validateVersion`: the list register `r12` is the binding of a LATER `for (const r12 of r7)`,
+    whose reads are of that binding, not of the property list. The guard and `HermesPropertyIterator` go."""
+    hasm = (Path(__file__).parent / "data" / "for_in_list_register_rebound_96_9279.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 9279, strict=False), verbose=False, raw=False)
+
+    assert "HermesPropertyIterator" not in code
+    assert "for (const r7 in r11) {" in code
+    assert "for (const r12 of r7) {" in code

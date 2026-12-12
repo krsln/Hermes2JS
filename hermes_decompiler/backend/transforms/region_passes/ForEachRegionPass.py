@@ -610,8 +610,22 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
 
         guard.condition = None
 
+        # A later for-of/for-in that binds the same register name re-writes it
+        # at the start of every iteration, so reads inside it are of the
+        # binding, not of the list.
+        rebound = [
+            b for other in self._loops
+            if other is not loop
+            and other.loop_binding == register
+            and other.covered_blocks
+            and min(b.address for b in other.covered_blocks) > instr.address
+            for b in other.covered_blocks
+        ]
+
         try:
-            read_later = _reads_register_by_name(live, register, instr.address, root=self.graph.root)
+            read_later = _reads_register_by_name(
+                live, register, instr.address, root=self.graph.root, ignore_blocks=rebound
+            )
         finally:
             guard.condition = condition
 
