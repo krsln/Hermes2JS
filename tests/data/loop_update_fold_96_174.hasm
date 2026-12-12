@@ -1,0 +1,134 @@
+
+=> [Function #174 "xe" of 543 bytes]: 3 params, frame size=23, strict=1, exc handler=0, debug info=0  @ offset 0x000fbe3f
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 2, UInt8: 1>
+==> 00000003: <LoadParam>: <Reg8: 0, UInt8: 2>
+==> 00000006: <GetById>: <Reg8: 9, Reg8: 2, UInt8: 1, string_id: 10311>  # String: '_controlledReadableByteStream' (Identifier)
+==> 0000000c: <GetById>: <Reg8: 1, Reg8: 2, UInt8: 2, string_id: 15387>  # String: '_closeRequested' (Identifier)
+==> 00000012: <JmpTrueLong>: <Addr32: 521, Reg8: 1>  # Address: 0000021b
+==> 00000018: <GetByIdShort>: <Reg8: 3, Reg8: 9, UInt8: 3, string_id: 2>  # String: '_state' (Identifier)
+==> 0000001d: <LoadConstString>: <Reg8: 1, string_id: 7339>  # String: 'readable' (Identifier)
+==> 00000021: <JStrictNotEqualLong>: <Addr32: 506, Reg8: 1, Reg8: 3>  # Address: 0000021b
+==> 00000028: <GetByIdShort>: <Reg8: 4, Reg8: 0, UInt8: 4, string_id: 78>  # String: 'buffer' (Identifier)
+==> 0000002d: <GetById>: <Reg8: 6, Reg8: 0, UInt8: 5, string_id: 13102>  # String: 'byteOffset' (Identifier)
+==> 00000033: <GetByIdShort>: <Reg8: 5, Reg8: 0, UInt8: 6, string_id: 80>  # String: 'byteLength' (Identifier)
+==> 00000038: <GetEnvironment>: <Reg8: 1, UInt8: 0>
+==> 0000003b: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 16>
+==> 0000003f: <LoadConstUndefined>: <Reg8: 0>
+==> 00000041: <Call2>: <Reg8: 3, Reg8: 3, Reg8: 0, Reg8: 4>
+==> 00000046: <JmpTrueLong>: <Addr32: 435, Reg8: 3>  # Address: 000001f9
+==> 0000004c: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 15>
+==> 00000050: <Call2>: <Reg8: 4, Reg8: 3, Reg8: 0, Reg8: 4>
+==> 00000055: <GetById>: <Reg8: 3, Reg8: 2, UInt8: 7, string_id: 15689>  # String: '_pendingPullIntos' (Identifier)
+==> 0000005b: <GetByIdShort>: <Reg8: 3, Reg8: 3, UInt8: 8, string_id: 169>  # String: 'length' (Identifier)
+==> 00000060: <LoadConstZero>: <Reg8: 7>
+==> 00000062: <JNotGreater>: <Addr8: 93, Reg8: 3, Reg8: 7>  # Address: 000000bf
+==> 00000066: <GetById>: <Reg8: 8, Reg8: 2, UInt8: 7, string_id: 15689>  # String: '_pendingPullIntos' (Identifier)
+==> 0000006c: <GetById>: <Reg8: 3, Reg8: 8, UInt8: 9, string_id: 9276>  # String: 'peek' (Identifier)
+==> 00000072: <Call1>: <Reg8: 8, Reg8: 3, Reg8: 8>
+==> 00000076: <LoadFromEnvironment>: <Reg8: 10, Reg8: 1, UInt8: 16>
+==> 0000007a: <GetByIdShort>: <Reg8: 3, Reg8: 8, UInt8: 4, string_id: 78>  # String: 'buffer' (Identifier)
+==> 0000007f: <Call2>: <Reg8: 3, Reg8: 10, Reg8: 0, Reg8: 3>
+==> 00000084: <JmpTrueLong>: <Addr32: 339, Reg8: 3>  # Address: 000001d7
+==> 0000008a: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 105>
+==> 0000008e: <Call2>: <Reg8: 3, Reg8: 3, Reg8: 0, Reg8: 2>
+==> 00000093: <LoadFromEnvironment>: <Reg8: 10, Reg8: 1, UInt8: 15>
+==> 00000097: <GetByIdShort>: <Reg8: 3, Reg8: 8, UInt8: 4, string_id: 78>  # String: 'buffer' (Identifier)
+==> 0000009c: <Call2>: <Reg8: 3, Reg8: 10, Reg8: 0, Reg8: 3>
+==> 000000a1: <PutById>: <Reg8: 8, Reg8: 3, UInt8: 1, string_id: 78>  # String: 'buffer' (Identifier)
+==> 000000a7: <GetById>: <Reg8: 10, Reg8: 8, UInt8: 10, string_id: 7791>  # String: 'readerType' (Identifier)
+==> 000000ad: <LoadConstString>: <Reg8: 3, string_id: 7424>  # String: 'none' (Identifier)
+==> 000000b1: <JStrictNotEqual>: <Addr8: 14, Reg8: 3, Reg8: 10>  # Address: 000000bf
+==> 000000b5: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 101>
+==> 000000b9: <Call3>: <Reg8: 3, Reg8: 3, Reg8: 0, Reg8: 2, Reg8: 8>
+==> 000000bf: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 73>
+==> 000000c3: <Call2>: <Reg8: 3, Reg8: 3, Reg8: 0, Reg8: 9>
+==> 000000c8: <JmpTrue>: <Addr8: 72, Reg8: 3>  # Address: 00000110
+==> 000000cb: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 125>
+==> 000000cf: <Call2>: <Reg8: 3, Reg8: 3, Reg8: 0, Reg8: 9>
+==> 000000d4: <LoadFromEnvironment>: <Reg8: 8, Reg8: 1, UInt8: 99>
+==> 000000d8: <LoadConstUndefined>: <Reg8: 16>
+==> 000000da: <Mov>: <Reg8: 15, Reg8: 2>
+==> 000000dd: <Mov>: <Reg8: 14, Reg8: 4>
+==> 000000e0: <Mov>: <Reg8: 13, Reg8: 6>
+==> 000000e3: <Mov>: <Reg8: 12, Reg8: 5>
+==> 000000e6: <Call>: <Reg8: 8, Reg8: 8, UInt8: 5>
+==> 000000ea: <JmpTrue>: <Addr8: 8, Reg8: 3>  # Address: 000000f2
+==> 000000ed: <JmpLong>: <Addr32: 223>  # Address: 000001cc
+==> 000000f2: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 106>
+==> 000000f6: <Call2>: <Reg8: 10, Reg8: 3, Reg8: 0, Reg8: 2>
+==> 000000fb: <LoadFromEnvironment>: <Reg8: 8, Reg8: 1, UInt8: 97>
+==> 000000ff: <GetById>: <Reg8: 3, Reg8: 2, UInt8: 1, string_id: 10311>  # String: '_controlledReadableByteStream' (Identifier)
+==> 00000105: <Call3>: <Reg8: 3, Reg8: 8, Reg8: 0, Reg8: 3, Reg8: 10>
+==> 0000010b: <JmpLong>: <Addr32: 193>  # Address: 000001cc
+==> 00000110: <GetById>: <Reg8: 3, Reg8: 2, UInt8: 1, string_id: 10311>  # String: '_controlledReadableByteStream' (Identifier)
+==> 00000116: <GetById>: <Reg8: 8, Reg8: 3, UInt8: 11, string_id: 11512>  # String: '_reader' (Identifier)
+==> 0000011c: <GetById>: <Reg8: 3, Reg8: 8, UInt8: 12, string_id: 15712>  # String: '_readRequests' (Identifier)
+==> 00000122: <GetByIdShort>: <Reg8: 3, Reg8: 3, UInt8: 8, string_id: 169>  # String: 'length' (Identifier)
+==> 00000127: <JNotGreater>: <Addr8: 54, Reg8: 3, Reg8: 7>  # Address: 0000015d
+==> 0000012b: <GetById>: <Reg8: 3, Reg8: 2, UInt8: 13, string_id: 10209>  # String: '_queueTotalSize' (Identifier)
+==> 00000131: <JStrictEqual>: <Addr8: 44, Reg8: 7, Reg8: 3>  # Address: 0000015d
+==> 00000135: <LoadFromEnvironment>: <Reg8: 10, Reg8: 1, UInt8: 113>
+==> 00000139: <GetById>: <Reg8: 11, Reg8: 8, UInt8: 12, string_id: 15712>  # String: '_readRequests' (Identifier)
+==> 0000013f: <GetByIdShort>: <Reg8: 3, Reg8: 11, UInt8: 14, string_id: 224>  # String: 'shift' (Identifier)
+==> 00000144: <Call1>: <Reg8: 3, Reg8: 3, Reg8: 11>
+==> 00000148: <Call3>: <Reg8: 3, Reg8: 10, Reg8: 0, Reg8: 2, Reg8: 3>
+==> 0000014e: <GetById>: <Reg8: 3, Reg8: 8, UInt8: 12, string_id: 15712>  # String: '_readRequests' (Identifier)
+==> 00000154: <GetByIdShort>: <Reg8: 3, Reg8: 3, UInt8: 8, string_id: 169>  # String: 'length' (Identifier)
+==> 00000159: <JGreater>: <Addr8: -46, Reg8: 3, Reg8: 7>  # Address: 0000012b
+==> 0000015d: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 72>
+==> 00000161: <Call2>: <Reg8: 3, Reg8: 3, Reg8: 0, Reg8: 9>
+==> 00000166: <JStrictEqual>: <Addr8: 80, Reg8: 7, Reg8: 3>  # Address: 000001b6
+==> 0000016a: <GetById>: <Reg8: 3, Reg8: 2, UInt8: 7, string_id: 15689>  # String: '_pendingPullIntos' (Identifier)
+==> 00000170: <GetByIdShort>: <Reg8: 3, Reg8: 3, UInt8: 8, string_id: 169>  # String: 'length' (Identifier)
+==> 00000175: <JNotGreater>: <Addr8: 13, Reg8: 3, Reg8: 7>  # Address: 00000182
+==> 00000179: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 108>
+==> 0000017d: <Call2>: <Reg8: 3, Reg8: 3, Reg8: 0, Reg8: 2>
+==> 00000182: <LoadFromEnvironment>: <Reg8: 8, Reg8: 1, UInt8: 71>
+==> 00000186: <GetGlobalObject>: <Reg8: 3>
+==> 00000188: <TryGetById>: <Reg8: 3, Reg8: 3, UInt8: 15, string_id: 10749>  # String: 'Uint8Array' (Identifier)
+==> 0000018e: <GetByIdShort>: <Reg8: 7, Reg8: 3, UInt8: 16, string_id: 206>  # String: 'prototype' (Identifier)
+==> 00000193: <CreateThis>: <Reg8: 7, Reg8: 7, Reg8: 3>
+==> 00000197: <Mov>: <Reg8: 16, Reg8: 7>
+==> 0000019a: <Mov>: <Reg8: 15, Reg8: 4>
+==> 0000019d: <Mov>: <Reg8: 14, Reg8: 6>
+==> 000001a0: <Mov>: <Reg8: 13, Reg8: 5>
+==> 000001a3: <Construct>: <Reg8: 3, Reg8: 3, UInt8: 4>
+==> 000001a7: <SelectObject>: <Reg8: 7, Reg8: 7, Reg8: 3>
+==> 000001ab: <LoadConstFalse>: <Reg8: 3>
+==> 000001ad: <Call4>: <Reg8: 3, Reg8: 8, Reg8: 0, Reg8: 9, Reg8: 7, Reg8: 3>
+==> 000001b4: <Jmp>: <Addr8: 24>  # Address: 000001cc
+==> 000001b6: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 99>
+==> 000001ba: <LoadConstUndefined>: <Reg8: 16>
+==> 000001bc: <Mov>: <Reg8: 15, Reg8: 2>
+==> 000001bf: <Mov>: <Reg8: 14, Reg8: 4>
+==> 000001c2: <Mov>: <Reg8: 13, Reg8: 6>
+==> 000001c5: <Mov>: <Reg8: 12, Reg8: 5>
+==> 000001c8: <Call>: <Reg8: 3, Reg8: 3, UInt8: 5>
+==> 000001cc: <LoadFromEnvironment>: <Reg8: 1, Reg8: 1, UInt8: 94>
+==> 000001d0: <Call2>: <Reg8: 1, Reg8: 1, Reg8: 0, Reg8: 2>
+==> 000001d5: <Ret>: <Reg8: 0>
+==> 000001d7: <GetGlobalObject>: <Reg8: 0>
+==> 000001d9: <TryGetById>: <Reg8: 2, Reg8: 0, UInt8: 17, string_id: 42>  # String: 'TypeError' (Identifier)
+==> 000001df: <GetByIdShort>: <Reg8: 0, Reg8: 2, UInt8: 16, string_id: 206>  # String: 'prototype' (Identifier)
+==> 000001e4: <CreateThis>: <Reg8: 1, Reg8: 0, Reg8: 2>
+==> 000001e8: <LoadConstString>: <Reg8: 15, string_id: 4020>  # String: "The BYOB request's buffer has been detached and so cannot be filled with an enqueued chunk" (String)
+==> 000001ec: <Mov>: <Reg8: 16, Reg8: 1>
+==> 000001ef: <Construct>: <Reg8: 0, Reg8: 2, UInt8: 2>
+==> 000001f3: <SelectObject>: <Reg8: 0, Reg8: 1, Reg8: 0>
+==> 000001f7: <Throw>: <Reg8: 0>
+==> 000001f9: <GetGlobalObject>: <Reg8: 0>
+==> 000001fb: <TryGetById>: <Reg8: 2, Reg8: 0, UInt8: 17, string_id: 42>  # String: 'TypeError' (Identifier)
+==> 00000201: <GetByIdShort>: <Reg8: 0, Reg8: 2, UInt8: 16, string_id: 206>  # String: 'prototype' (Identifier)
+==> 00000206: <CreateThis>: <Reg8: 1, Reg8: 0, Reg8: 2>
+==> 0000020a: <LoadConstString>: <Reg8: 15, string_id: 5308>  # String: "chunk's buffer is detached and so cannot be enqueued" (String)
+==> 0000020e: <Mov>: <Reg8: 16, Reg8: 1>
+==> 00000211: <Construct>: <Reg8: 0, Reg8: 2, UInt8: 2>
+==> 00000215: <SelectObject>: <Reg8: 0, Reg8: 1, Reg8: 0>
+==> 00000219: <Throw>: <Reg8: 0>
+==> 0000021b: <LoadConstUndefined>: <Reg8: 0>
+==> 0000021d: <Ret>: <Reg8: 0>
+
+

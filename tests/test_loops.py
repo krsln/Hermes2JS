@@ -1188,3 +1188,13 @@ def test_a_for_in_guard_is_dropped_when_a_later_loop_rebinds_the_list_register()
     assert "HermesPropertyIterator" not in code
     assert "for (const r7 in r11) {" in code
     assert "for (const r12 of r7) {" in code
+
+
+def test_a_length_update_takes_the_last_write_of_the_body():
+    """F-30, 96/174 `xe`: `for (; r3 > 0; r3 = r3.length) { ...; r3 = r8._readRequests; }` - the last write of the
+    body only feeds the update, so the header reads `r3 = r8._readRequests.length` and the body ends one line sooner."""
+    hasm = (Path(__file__).parent / "data" / "loop_update_fold_96_174.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 174, strict=False), verbose=False, raw=False)
+
+    assert "for (; r3 > 0; r3 = r8._readRequests.length) {" in code
+    assert "r3 = r8._readRequests;\n                    }" not in code

@@ -34,6 +34,7 @@ from hermes_decompiler.backend.transforms.region_passes import (
     LoopContinueRegionPass,
     LoopGuardInitializerPass,
     LoopInductionAliasPass,
+    LoopUpdateFoldPass,
     NullishAssignmentRegionPass,
     RedundantJumpRegionPass,
     ReturnValueResolutionPass,
@@ -77,6 +78,7 @@ PASS_ORDER: tuple[tuple[str, str, str], ...] = (
     ("IfStructurer", "LoopConditionRegionPass", "inner conditions are clean IfRegion conditions only after it"),
     ("SwitchStructurer", "LoopConditionRegionPass", "inner conditions are clean SwitchRegion conditions only after it"),
     ("LoopConditionRegionPass", "LoopGuardInitializerPass", "needs loop.update/initializer populated"),
+    ("LoopContinueRegionPass", "LoopUpdateFoldPass", "the fold is only sound for a body without a `continue`"),
     ("LoopConditionRegionPass", "LoopInductionAliasPass", "needs loop.update/initializer populated"),
     ("LoopInductionAliasPass", "ForEachRegionPass", "unaliased registers keep its register walk on the right candidate"),
     ("LoopGuardInitializerPass", "ForEachRegionPass", "unaliased registers keep its register walk on the right candidate"),
@@ -314,6 +316,9 @@ class StructuralAnalyzer:
         # Converts residual unconditional jumps to the loop latch into
         # a `continue` statement. This requires the final If/Loop nesting.
         LoopContinueRegionPass(graph, self.cfg).run()
+
+        # After the `continue`s exist: the fold is only sound for a body without one.
+        LoopUpdateFoldPass(graph, self.cfg).run()
 
         # `while (true) { try { ...; break } catch { } }`: the way out of the body is a jump to the code after the loop.
         LoopExitBreakRegionPass(graph, self.cfg).run()
