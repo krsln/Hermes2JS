@@ -114,7 +114,49 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
                     block.instructions.remove(first)
                     continue
 
+                if self._try_forward_copy(block, index):
+                    continue
+
                 index += 1
+
+    def _try_forward_copy(self, block: BasicBlock, index: int) -> bool:
+        """`rB = rA; <reads rB>` with `rB` dead afterwards reads `rA` itself and the copy goes.
+
+        The mirror of the fold above (`r0 = {  }; r9 = r0; copyDataProperties(r9, r8)`: `rA` stays live, the copy
+        is the dead one). Only the NEXT instruction is rewritten, so nothing can write `rA` in between.
+        """
+        if index + 1 >= len(block.instructions):
+            return False
+
+        copy, user = block.instructions[index], block.instructions[index + 1]
+
+        if (
+                copy.terminator is not None or user.terminator is not None
+                or copy.statement is not None or user.statement is not None
+                or copy.dest_reg is None or user.value is None
+                or not isinstance(copy.value, Identifier)
+                or not (copy.value.name.startswith("r") and copy.value.name[1:].isdigit())
+                or int(copy.value.name[1:]) == copy.dest_reg
+                or user.dest_reg == copy.dest_reg
+        ):
+            return False
+
+        target = f"r{copy.dest_reg}"
+        reads = [n for n in user.value.walk() if isinstance(n, Identifier) and n.name == target]
+
+        if len(reads) != 1 or not self._dead_by_liveness(block, index + 1, copy.dest_reg):
+            return False
+
+        user.value = self._rewrite_reads(user.value, reads[0], copy.value)
+        block.instructions.remove(copy)
+
+        return True
+
+    @staticmethod
+    def _rewrite_reads(node, old, new):
+        from hermes_decompiler.backend.transforms.shared._repoint import repoint_node
+
+        return repoint_node(node, old, new, structural=False)[0]
 
     @staticmethod
     def _can_fold(first, second) -> bool:

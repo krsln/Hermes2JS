@@ -943,3 +943,17 @@ def test_a_copied_temporary_that_ends_an_arm_is_folded():
 
     assert 'r0 = { "default": param1 };' in out
     assert "r1 = { " not in out
+
+
+def test_a_copy_read_once_by_the_next_instruction_is_folded_into_the_read():
+    """F-31, 96/12859 `Background`: `r0 = {  }; r9 = r0; r6 = copyDataProperties(r9, r8);` with `r9` dead afterwards
+    and `r0` still live. The copy goes and the call reads `r0`."""
+    from pathlib import Path
+
+    from hermes_decompiler.Decompiler import Decompiler
+
+    hasm = (Path(__file__).parent / "data" / "copy_forward_96_12859.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 12859, strict=False), verbose=False, raw=False)
+
+    assert "r6 = copyDataProperties(r0, r8);" in code
+    assert "r9" not in code

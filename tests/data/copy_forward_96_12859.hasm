@@ -1,0 +1,39 @@
+
+=> [Function #12859 "Background" of 132 bytes]: 2 params, frame size=17, strict=1, exc handler=0, debug info=0  @ offset 0x0023001b
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 5, UInt8: 1>
+==> 00000003: <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 1, string_id: 172>  # String: 'style' (Identifier)
+==> 00000008: <GetEnvironment>: <Reg8: 0, UInt8: 0>
+==> 0000000b: <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 1>
+==> 0000000f: <GetByIdShort>: <Reg8: 2, Reg8: 1, UInt8: 2, string_id: 107>  # String: 'default' (Identifier)
+==> 00000014: <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 0>
+==> 00000018: <LoadConstUndefined>: <Reg8: 3>
+==> 0000001a: <Call3>: <Reg8: 8, Reg8: 2, Reg8: 3, Reg8: 5, Reg8: 1>
+==> 00000020: <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 2>
+==> 00000024: <GetById>: <Reg8: 1, Reg8: 1, UInt8: 3, string_id: 15138>  # String: 'useTheme' (Identifier)
+==> 0000002a: <Call1>: <Reg8: 1, Reg8: 1, Reg8: 3>
+==> 0000002e: <GetById>: <Reg8: 5, Reg8: 1, UInt8: 4, string_id: 7462>  # String: 'colors' (Identifier)
+==> 00000034: <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 4>
+==> 00000038: <GetByIdShort>: <Reg8: 2, Reg8: 1, UInt8: 5, string_id: 122>  # String: 'jsx' (Identifier)
+==> 0000003d: <LoadFromEnvironment>: <Reg8: 0, Reg8: 0, UInt8: 3>
+==> 00000041: <GetByIdShort>: <Reg8: 0, Reg8: 0, UInt8: 6, string_id: 4>  # String: 'Animated' (Identifier)
+==> 00000046: <GetByIdShort>: <Reg8: 1, Reg8: 0, UInt8: 7, string_id: 44>  # String: 'View' (Identifier)
+==> 0000004b: <NewObject>: <Reg8: 0>
+==> 0000004d: <Mov>: <Reg8: 9, Reg8: 0>
+==> 00000050: <CallBuiltin>: <Reg8: 6, UInt8: 44, UInt8: 3>  # Built-in function: [#44 copyDataProperties]
+==> 00000054: <NewObject>: <Reg8: 6>
+==> 00000056: <LoadConstUInt8>: <Reg8: 7, UInt8: 1>
+==> 00000059: <PutNewOwnByIdShort>: <Reg8: 6, Reg8: 7, string_id: 140>  # String: 'flex' (Identifier)
+==> 0000005d: <GetById>: <Reg8: 5, Reg8: 5, UInt8: 8, string_id: 7397>  # String: 'background' (Identifier)
+==> 00000063: <PutNewOwnByIdShort>: <Reg8: 6, Reg8: 5, string_id: 67>  # String: 'backgroundColor' (Identifier)
+==> 00000067: <NewArray>: <Reg8: 5, UInt16: 2>
+==> 0000006b: <PutOwnByIndex>: <Reg8: 5, Reg8: 6, UInt8: 0>
+==> 0000006f: <PutOwnByIndex>: <Reg8: 5, Reg8: 4, UInt8: 1>
+==> 00000073: <LoadConstString>: <Reg8: 4, string_id: 172>  # String: 'style' (Identifier)
+==> 00000077: <PutOwnByVal>: <Reg8: 0, Reg8: 5, Reg8: 4, UInt8: 1>
+==> 0000007c: <Call3>: <Reg8: 0, Reg8: 2, Reg8: 3, Reg8: 1, Reg8: 0>
+==> 00000082: <Ret>: <Reg8: 0>
+
+

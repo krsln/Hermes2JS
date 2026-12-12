@@ -723,4 +723,4 @@ def test_a_for_in_completion_copy_that_the_body_reads_stays():
     out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=False), verbose=False, raw=False)
 
     assert "r15 = r1;" in out
-    assert "r20 = r15;" in out
+    assert "r16 = r15;" in out  # the body reads r15 (the copy `r20 = r15` folds into its reader)

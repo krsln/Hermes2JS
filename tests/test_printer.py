@@ -89,7 +89,7 @@ def _js(hasm: str, function_id: int) -> str:
 def test_hbc96_window_top_follows_frame_size():
     js = _js(_HASM_96, 2877)
 
-    assert "copyDataProperties(r10, r9)" in js
+    assert "copyDataProperties(r0, r9)" in js  # the `r10 = r0` copy folds into the call
 
 
 def test_hbc98_window_top_ignores_unrelated_recent_write_above_it():

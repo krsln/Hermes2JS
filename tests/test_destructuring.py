@@ -99,8 +99,8 @@ def test_all_three_patterns_are_printed():
     out = _render()
 
     assert "[__environment__[0]] = r3;" in out
-    assert "[r2, __environment__[2]] = r9;" in out
-    assert "[__environment__[3]] = r5;" in out
+    assert "[r2, __environment__[2]] = r2;" in out  # the copy `r9 = r2` folds into the pattern
+    assert "[__environment__[3]] = r2;" in out  # `r5 = r2`: the second pattern wrote r2 first
     assert "GetIterator" not in out
     assert ".return()" not in out
 
@@ -323,7 +323,7 @@ def test_the_default_value_pattern_is_one_destructuring():
     code = "\n".join(line for line in out.split("\n") if not line.strip().startswith("//"))
 
     assert "goto" not in code
-    assert '[r14, r13 = ""] = r19;' in code
+    assert '[r14, r13 = ""] = r17;' in code
     assert "GetIterator" not in code
 
 
@@ -409,7 +409,7 @@ def test_no_source_copy_and_the_undefined_loaded_inside_the_check():
     # LoadConstUndefined; JmpTrue` (the shape of F-234 with the `undefined` loaded in the middle of the check).
     code = _code("destructuring_no_copy_late_undefined_98_10001.hasm", 10001)
 
-    assert "[r2] = r1;" in code
+    assert "[r2] = r2;" in code
     assert ".next()" not in code
 
 

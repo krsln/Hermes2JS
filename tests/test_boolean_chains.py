@@ -470,7 +470,7 @@ def test_the_second_call_is_part_of_the_condition_and_its_result_is_kept():
 
     assert "goto" not in out
     assert "if (r20 != null && (r19 = " in out
-    assert "r30 = r19;" in out
+    assert "r31, r19);" in out  # the copy `r30 = r19` folds into the call that reads it
 
 
 # ----------------------------------------------------------------------------------------------------

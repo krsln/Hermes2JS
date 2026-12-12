@@ -26,10 +26,8 @@ function spreadArrayTest() {
     r7 = arraySpread(r9, r8, 0);
     // CODE → addr: 48 | <NewArrayWithBuffer>: <Reg8: 8, UInt16: 3, UInt16: 3, UInt16: 23671>  # Array: [4, 5, 6]
     r8 = [4, 5, 6];
-    // CODE → addr: 56 | <Mov>: <Reg8: 9, Reg8: 3>
-    r9 = r3;
     // CODE → addr: 59 | <CallBuiltin>: <Reg8: 4, UInt8: 46, UInt8: 4>  # Built-in function: [#46 arraySpread]
-    r4 = arraySpread(r9, r8, r7);
+    r4 = arraySpread(r3, r8, r7);
     // CODE → addr: 63 | <TryGetById>: <Reg8: 5, Reg8: 1, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
     // USED → r5 = console;
     // CODE → addr: 69 | <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)

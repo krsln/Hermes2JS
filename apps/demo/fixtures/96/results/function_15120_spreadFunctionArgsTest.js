@@ -20,10 +20,8 @@ function spreadFunctionArgsTest() {
     r7 = [1, 2, 3];
     // CODE → addr: 45 | <LoadConstZero>: <Reg8: 6>
     // USED → r6 = 0;
-    // CODE → addr: 47 | <Mov>: <Reg8: 8, Reg8: 5>
-    r8 = r5;
     // CODE → addr: 50 | <CallBuiltin>: <Reg8: 0, UInt8: 46, UInt8: 4>  # Built-in function: [#46 arraySpread]
-    r0 = arraySpread(r8, r7, 0);
+    r0 = arraySpread(r5, r7, 0);
     // CODE → addr: 54 | <CreateEnvironment>: <Reg8: 0>
     r0 = createEnvironment();
     // CODE → addr: 56 | <CreateClosure>: <Reg8: 8, Reg8: 0, function_id: 15121>  # Function: [#15121 sum of 19 bytes]: 4 params @ offset 0x00269ebf

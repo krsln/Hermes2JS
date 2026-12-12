@@ -83,10 +83,8 @@ function tryCatchInsideLoopTest(param1) {
             // ──────────────── Block 5 ──────────────── 
             // CODE → addr:149 | <AddN>: <Reg8: 4, Reg8: 2, Reg8: 8>
             r4 = r2 + 1;
-            // CODE → addr:158 | <Mov>: <Reg8: 3, Reg8: 12>
-            r3 = r12;
             // CODE → addr:161 | <Mov>: <Reg8: 0, Reg8: 3>
-            r0 = r3;
+            r0 = r12;
         } while (r4 < param1.length);
         // LOOP → END
     }

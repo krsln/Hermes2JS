@@ -26,10 +26,8 @@ function nestedArrayDestructureTest() {
     r1 = [5, 6];
     // CODE → addr: 66 | <DefineOwnInDenseArray>: <Reg8: 2, Reg8: 1, UInt8: 2>
     r2[2] = r1;
-    // CODE → addr: 70 | <Mov>: <Reg8: 6, Reg8: 2>
-    r6 = r2;
     // CODE → addr: 73 | <IteratorBegin>: <Reg8: 1, Reg8: 6>
-    [[r8, r7], , [, r0]] = r6;
+    [[r8, r7], , [, r0]] = r2;
     // CODE → addr:126 | <Mov>: <Reg8: 8, Reg8: 9>
     // CODE → addr:159 | <Mov>: <Reg8: 7, Reg8: 9>
     // CODE → addr:271 | <Mov>: <Reg8: 0, Reg8: 11>
