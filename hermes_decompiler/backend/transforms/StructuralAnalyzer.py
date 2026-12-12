@@ -6,6 +6,7 @@ from hermes_decompiler.backend.analysis.flow_audit import count_lost_edges
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionGraph
 from hermes_decompiler.backend.transforms.cfg_passes import (
+    RedundantRestoreCfgPass,
     ShortCircuitConditionCfgPass,
     ValueConditionFoldCfgPass,
 )
@@ -60,6 +61,7 @@ logger = get_logger(__name__)
 # pair is in this order, so moving or renaming a pass fails a test instead of changing output silently (F-384).
 # Passes without a pair here have no dependency their comments name.
 PASS_ORDER: tuple[tuple[str, str, str], ...] = (
+    ("RedundantRestoreCfgPass", "ValueConditionFoldCfgPass", "reads the bytecode before any fold takes a register write out of a block"),
     ("ValueConditionFoldCfgPass", "SequenceStructurer", "CFG passes run first, before any region exists"),
     ("ShortCircuitConditionCfgPass", "SequenceStructurer", "CFG passes run first, before any region exists"),
     ("LoopStructurer", "LoopBreakStructurer", "the break structurer reads the loops the first one built"),
@@ -173,6 +175,9 @@ class StructuralAnalyzer:
         # A value diamond that is only tested becomes one test block first.
         # Counted BEFORE the fold: it removes blocks too, and the analyses below must be redone for them.
         blocks_before = len(self.cfg.blocks)
+
+        # FIRST, on the bytecode as it is: a restore `rA = rB` that changes nothing goes (its save dies later).
+        RedundantRestoreCfgPass(self.cfg).run()
         ValueConditionFoldCfgPass(self.cfg).run()
         ShortCircuitConditionCfgPass(self.cfg).run()
 
@@ -402,6 +407,7 @@ class StructuralAnalyzer:
         # to find in place.
         DeadMovEliminationPass(graph, self.cfg).run()
         FreshValueCopyFoldPass(graph, self.cfg).run()
+
 
         # Removes the function-entry `rN = undefined;` of a binding whose real
         # value is assigned later (Hermes initialises every local). Needs real
