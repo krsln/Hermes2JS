@@ -971,3 +971,17 @@ def test_a_window_copy_is_folded_past_the_other_copies_that_fill_the_window():
 
     assert "r6 = arraySpread(r0, r7, 0);" in code
     assert "r13 = r0;" not in code and "r12 = r7;" not in code
+
+
+def test_a_restore_that_changes_nothing_is_removed():
+    """F-31, 96/2645 `renderRootConcurrent`: `r12 = r16; if (null !== r16) { r16 = r12; ... }` - `r16` is not written
+    between the save and the restore, so the restore is a no-op. The save stays because `r12` is read elsewhere."""
+    from pathlib import Path
+
+    from hermes_decompiler.Decompiler import Decompiler
+
+    hasm = (Path(__file__).parent / "data" / "redundant_restore_96_2645.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2645, strict=False), verbose=False, raw=False)
+
+    assert "r16 = r12;" not in code
+    assert "r12 = r16;" in code

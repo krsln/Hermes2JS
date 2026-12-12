@@ -49,7 +49,7 @@ def test_the_run_sequence_is_read_from_build():
     sequence = _run_sequence()
 
     assert len(sequence) >= 35
-    assert sequence[0] == "ValueConditionFoldCfgPass"
+    assert sequence[:2] == ["RedundantRestoreCfgPass", "ValueConditionFoldCfgPass"]
     assert len(set(sequence)) == len(sequence), "a pass runs twice"
 
 
