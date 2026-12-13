@@ -37,6 +37,10 @@ class _RegionHeldRegisters(RegionVisitor):
 
     def __init__(self) -> None:
         self.registers: set[int] = set()
+        # An `if` condition is evaluated at the end of the block whose branch the region replaced (`source_block`):
+        # its registers are read THERE, not live everywhere (what that block writes itself stays global: a condition
+        # merged from several tests cannot be told apart from the value the test saw).
+        self.at_block_end: dict[BasicBlock, set[int]] = {}
         self._handler_depth = 0
 
     def _collect(self, node) -> None:
@@ -53,8 +57,29 @@ class _RegionHeldRegisters(RegionVisitor):
         super().visit_LoopRegion(node)
 
     def visit_IfRegion(self, node) -> None:
-        self._collect(node)
+        self._collect_if(node)
         super().visit_IfRegion(node)
+
+    def _collect_if(self, node) -> None:
+        block = node.source_block
+
+        if self._handler_depth or block is None or node.condition is None:
+            self._collect(node)
+            return
+
+        read = _registers_in(node.condition)
+        written = {instr.dest_reg for instr in block.instructions if instr.dest_reg is not None}
+
+        self.at_block_end.setdefault(block, set()).update(read - written)
+        self.registers |= read & written
+
+        for name, value in vars(node).items():
+            if name == "condition":
+                continue
+
+            for item in value if isinstance(value, (list, tuple)) else (value,):
+                if isinstance(item, Node):
+                    self.registers |= _registers_in(item)
 
     def visit_SwitchRegion(self, node) -> None:
         self._collect(node)
@@ -103,6 +128,7 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
         held = _RegionHeldRegisters()
         held.visit(self.graph.root)
         self._always_live = held.registers.union(*collector.by_block.values()) if collector.by_block else held.registers
+        self._at_block_end = held.at_block_end
         self._live_out = self._compute_live_out()
 
         for block in list(self.graph.blocks()):
@@ -214,6 +240,9 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
             if instr.dest_reg == reg:
                 return True
 
+        if reg in self._at_block_end.get(block, ()):
+            return False
+
         return reg not in self._live_out.get(block, set())
 
     @staticmethod
@@ -254,6 +283,7 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
                     written.add(instr.dest_reg)
 
             used |= _registers_in(block.terminator) - written
+            used |= self._at_block_end.get(block, set()) - written
             gen[block], kill[block] = used, written
 
         live_in: dict[BasicBlock, set[int]] = {block: set() for block in blocks}
