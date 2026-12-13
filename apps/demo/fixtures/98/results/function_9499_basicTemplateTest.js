@@ -20,10 +20,6 @@ function basicTemplateTest(param1, param2) {
     r10 = "! You are ";
     // CODE → addr: 41 | <LoadConstString>: <Reg8: 12, string_id: 1294>  # String: 'Hello, ' (String)
     r12 = "Hello, ";
-    // CODE → addr: 45 | <LoadParam>: <Reg8: 9, UInt8: 2>
-    r9 = param2;
-    // CODE → addr: 48 | <LoadParam>: <Reg8: 11, UInt8: 1>
-    r11 = param1;
     // CODE → addr: 51 | <Call>: <Reg8: 4, Reg8: 7, UInt8: 5>
     r4 = HermesInternal.concat(r12, param1, r10, param2, r8);
     // CODE → addr: 55 | <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)

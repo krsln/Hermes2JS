@@ -1,9 +1,5 @@
 function ifElseChainTest(param1, param2) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 2, UInt8: 1>
-    // USED → r2 = param1;
-    // CODE → addr:  3 | <LoadParam>: <Reg8: 3, UInt8: 2>
-    // USED → r3 = param2;
     // CODE → addr:  6 | <GetGlobalObject>: <Reg8: 1>
     // USED → r1 = globalThis;
     // CODE → addr:  8 | <TryGetById>: <Reg8: 6, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)

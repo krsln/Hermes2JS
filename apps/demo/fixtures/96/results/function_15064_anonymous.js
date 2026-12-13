@@ -2,8 +2,6 @@ function function_15064(param1, param2, param3, param4, param5, param6, param7) 
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateEnvironment>: <Reg8: 0>
     r0 = createEnvironment();
-    // CODE → addr:  2 | <LoadParam>: <Reg8: 1, UInt8: 6>
-    // USED → r1 = param6;
     // CODE → addr:  5 | <GetGlobalObject>: <Reg8: 2>
     // USED → r2 = globalThis;
     // CODE → addr:  7 | <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)

@@ -2,8 +2,6 @@ function function_15122(param1, param2, param3, param4, param5, param6, param7) 
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateEnvironment>: <Reg8: 2>
     r2 = createEnvironment();
-    // CODE → addr:  2 | <LoadParam>: <Reg8: 1, UInt8: 6>
-    // USED → r1 = param6;
     // CODE → addr:  5 | <CreateClosure>: <Reg8: 4, Reg8: 2, function_id: 15123>  # Function: [#15123 mapTest of 311 bytes]: 1 params @ offset 0x00269f5f
     // USED → r4 = mapTest;
     // CODE → addr: 10 | <StoreToEnvironment>: <Reg8: 2, UInt8: 1, Reg8: 4>
@@ -42,8 +40,6 @@ function function_15122(param1, param2, param3, param4, param5, param6, param7) 
     // USED → r0 = callMapSetTests;
     // CODE → addr: 87 | <PutById>: <Reg8: 1, Reg8: 0, UInt8: 4, string_id: 7228>  # String: 'callMapSetTests' (Identifier)
     param6.callMapSetTests = callMapSetTests;
-    // CODE → addr: 93 | <LoadParam>: <Reg8: 1, UInt8: 7>
-    // USED → r1 = param7;
     // CODE → addr: 96 | <LoadConstZero>: <Reg8: 0>
     r0 = 0;
     // CODE → addr: 98 | <GetByVal>: <Reg8: 3, Reg8: 1, Reg8: 0>

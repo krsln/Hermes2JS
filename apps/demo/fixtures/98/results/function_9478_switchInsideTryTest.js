@@ -12,8 +12,6 @@ function switchInsideTryTest(param1) {
     console.log("__BC:Exceptions/ExceptionTests/switchInsideTryTest/start");
     try {
         // ──────────────── Block 0 ──────────────── 
-        // CODE → addr: 22 | <LoadParam>: <Reg8: 2, UInt8: 1>
-        // USED → r2 = param1;
         // CODE → addr: 25 | <LoadConstZero>: <Reg8: 0>
         // USED → r0 = 0;
         // Switch → START

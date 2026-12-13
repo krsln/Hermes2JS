@@ -14,8 +14,6 @@ function tryFinallyLoopBreakTest(param1) {
     console.log("__BC:Exceptions/ExceptionTests/tryFinallyLoopBreakTest/start");
     try {
         // ──────────────── Block 0 ──────────────── 
-        // CODE → addr: 26 | <LoadParam>: <Reg8: 6, UInt8: 1>
-        // USED → r6 = param1;
         // CODE → addr: 29 | <LoadConstZero>: <Reg8: 5>
         // USED → r5 = 0;
         // CODE → addr: 31 | <LoadConstZero>: <Reg8: 7>

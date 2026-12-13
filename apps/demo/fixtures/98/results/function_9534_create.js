@@ -22,8 +22,6 @@ function create(param1) {
         r2 = throwTypeError("Trying to call a non-function");
     }
     // ──────────────── Block 2 ──────────────── 
-    // CODE → addr: 49 | <LoadParam>: <Reg8: 7, UInt8: 1>
-    // USED → r7 = param1;
     // CODE → addr: 52 | <LoadFromEnvironment>: <Reg8: 0, Reg8: 0, UInt8: 4>
     r0 = r0[4];
     // CODE → addr: 56 | <LoadParentNoTraps>: <Reg8: 3, Reg8: 0>

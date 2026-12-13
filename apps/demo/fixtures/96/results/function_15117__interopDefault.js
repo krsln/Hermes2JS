@@ -1,7 +1,5 @@
 function _interopDefault(param1) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 2, UInt8: 1>
-    // USED → r2 = param1;
     if (param1 && param1.__esModule) {
         // ──────────────── Block 4 ──────────────── 
         // CODE → addr: 11 | <Mov>: <Reg8: 0, Reg8: 2>

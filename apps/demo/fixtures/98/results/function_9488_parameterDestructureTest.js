@@ -1,7 +1,5 @@
 function parameterDestructureTest(param1, param2) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 3, UInt8: 1>
-    // USED → r3 = param1;
     // CODE → addr:  3 | <GetByIdShort>: <Reg8: 9, Reg8: 3, UInt8: 0, string_id: 28>  # String: 'id' (Identifier)
     r9 = param1.id;
     // CODE → addr:  8 | <GetByIdShort>: <Reg8: 8, Reg8: 3, UInt8: 1, string_id: 187>  # String: 'name' (Identifier)
@@ -9,8 +7,6 @@ function parameterDestructureTest(param1, param2) {
     // CODE → addr: 13 | <LoadConstUndefined>: <Reg8: 1>
     // USED → r1 = undefined;
     // ──────────────── Block 2 ──────────────── 
-    // CODE → addr: 23 | <LoadParam>: <Reg8: 4, UInt8: 2>
-    r4 = param2;
     // CODE → addr: 26 | <IteratorBegin>: <Reg8: 3, Reg8: 4>
     [r7, r6] = param2;
     // CODE → addr: 48 | <Mov>: <Reg8: 7, Reg8: 5>

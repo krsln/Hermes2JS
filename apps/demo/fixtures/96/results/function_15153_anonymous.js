@@ -2,8 +2,6 @@ function function_15153(param1, param2, param3, param4, param5, param6, param7) 
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateEnvironment>: <Reg8: 0>
     r0 = createEnvironment();
-    // CODE → addr:  2 | <LoadParam>: <Reg8: 1, UInt8: 6>
-    // USED → r1 = param6;
     // CODE → addr:  5 | <CreateClosure>: <Reg8: 3, Reg8: 0, function_id: 15154>  # Function: [#15154 defaultParameterTest of 121 bytes]: 2 params @ offset 0x0026aa9c
     // USED → r3 = defaultParameterTest;
     // CODE → addr: 10 | <StoreToEnvironment>: <Reg8: 0, UInt8: 0, Reg8: 3>

@@ -12,8 +12,6 @@ function Dog(param1, param2) {
     // USED → r1 = CreateThisForSuper(r3);
     // CODE → addr: 17 | <LoadConstString>: <Reg8: 5, string_id: 5660>  # String: 'Woof' (String)
     // USED → r5 = "Woof";
-    // CODE → addr: 21 | <LoadParam>: <Reg8: 6, UInt8: 1>
-    // USED → r6 = param1;
     // CODE → addr: 24 | <Mov>: <Reg8: 7, Reg8: 1>
     // USED → r7 = CreateThisForSuper(r3);
     // CODE → addr: 27 | <CallWithNewTarget>: <Reg8: 0, Reg8: 3, Reg8: 4, UInt8: 3>
@@ -33,8 +31,6 @@ function Dog(param1, param2) {
     // USED → r1 = "__BC:Classes/ClassTests/Dog/constructor";
     // CODE → addr: 57 | <Call2>: <Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 1>
     console.log("__BC:Classes/ClassTests/Dog/constructor");
-    // CODE → addr: 62 | <LoadParam>: <Reg8: 1, UInt8: 2>
-    // USED → r1 = param2;
     // CODE → addr: 65 | <PutByIdStrict>: <Reg8: 0, Reg8: 1, UInt8: 0, string_id: 17665>  # String: 'breed' (Identifier)
     r0.breed = param2;
     // CODE → addr: 71 | <Ret>: <Reg8: 0>

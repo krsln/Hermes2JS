@@ -1,7 +1,5 @@
 function ternaryTest(param1) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 3, UInt8: 1>
-    // USED → r3 = param1;
     // CODE → addr:  3 | <GetGlobalObject>: <Reg8: 1>
     // USED → r1 = globalThis;
     // CODE → addr:  5 | <TryGetById>: <Reg8: 5, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
