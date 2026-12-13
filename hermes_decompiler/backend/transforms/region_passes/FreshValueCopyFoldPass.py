@@ -138,7 +138,17 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
         self._protected_registers = collector.by_block
         held = _RegionHeldRegisters()
         held.visit(self.graph.root)
-        self._always_live = held.registers.union(*collector.by_block.values()) if collector.by_block else held.registers
+        self._always_live = set(held.registers).union(*collector.by_block.values()) if collector.by_block else set(held.registers)
+
+        # A block the CFG edges no longer reach is still printed where the regions put it (96/7616: the `push` call
+        # that closes a loop body), so the liveness cannot see what it reads: those registers are global.
+        reachable = self._reachable_blocks()
+
+        for block in self.graph.blocks():
+            if block not in reachable:
+                for instr in block.instructions:
+                    if not instr.definition_used:
+                        self._always_live |= _registers_in(instr.value) | _registers_in(instr.terminator)
         self._at_block_end = held.at_block_end
         self._live_out = self._compute_live_out()
 
@@ -271,6 +281,19 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
             found |= _registers_in(part)
 
         return found
+
+    def _reachable_blocks(self) -> set[BasicBlock]:
+        blocks = list(self.graph.blocks())
+        seen: set[BasicBlock] = set(blocks[:1])
+        stack = list(seen)
+
+        while stack:
+            for successor in stack.pop().successors:
+                if successor not in seen:
+                    seen.add(successor)
+                    stack.append(successor)
+
+        return seen
 
     def _compute_live_out(self) -> dict:
         blocks: list[BasicBlock] = []

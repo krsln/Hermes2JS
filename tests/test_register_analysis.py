@@ -1005,3 +1005,13 @@ def test_a_default_parameter_ternary_reads_the_argument_not_a_copy():
 
     assert "r6 = arguments[0] === undefined ? 0 : arguments[0];" in code
     assert "r3 = arguments[0];" not in code
+
+
+def test_a_copy_read_by_a_block_no_edge_reaches_is_kept():
+    """F-403, 98/2462 `dispatchResponderEvent`: `r16 = r13` feeds `new r7(..., r16, ...)`, a block the CFG successor
+    edges no longer reach. The fold removed the copy and the `new` kept naming `r16` (never assigned)."""
+    hasm = (Path(__file__).parent / "data" / "unreached_block_reads_copy_98_2462.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2462, strict=False), verbose=False, raw=False)
+
+    assert "new r7(r19, r18, param3, r16, r2.touchHistory)" in code
+    assert "r16 = r13;" in code

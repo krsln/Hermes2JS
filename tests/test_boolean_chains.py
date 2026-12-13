@@ -36,7 +36,7 @@ def test_the_value_tests_become_one_condition_with_an_else():
     out = _render("and_chain_value_ternary_96_12624.hasm", 12624)
 
     assert "goto label" not in out
-    assert 'if ("params" in r2 && typeof r2.params === "object" && r4.params) {\n        r1 = r4.params;\n    } else {\n        r1 = {  };\n    }' in out
+    assert 'if ("params" in r2 && typeof r2.params === "object" && r4.params) {\n        r2 = r4;\n        r1 = r2.params;\n    } else {\n        r1 = {  };\n    }' in out
 
 
 # ----------------------------------------------------------------------------------------------------

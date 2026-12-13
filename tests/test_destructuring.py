@@ -409,7 +409,8 @@ def test_no_source_copy_and_the_undefined_loaded_inside_the_check():
     # LoadConstUndefined; JmpTrue` (the shape of F-234 with the `undefined` loaded in the middle of the check).
     code = _code("destructuring_no_copy_late_undefined_98_10001.hasm", 10001)
 
-    assert "[r2] = r2;" in code
+    # The copy `r1 = r2` stays: a block no CFG edge reaches may still read it (F-31, liveness).
+    assert "r1 = r2;\n    [r2] = r1;" in code
     assert ".next()" not in code
 
 
