@@ -179,7 +179,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-12 | 109ec2a4 | F-13: `_settle_as_for` ignores a pre-loop counter definition laid out after the loop header (96/2131, 2635 print `do { } while`); 1691 -> 1692 tests (+1), 305 files mypy | 1 | 0 | 0 | 1692 passed | 2 | Full |
 | 2026-12-13 | a7b00f12 | F-31: `DeadMovEliminationPass` removes `rN = paramK;` when `rN` is named nowhere else (1182 lines in 861 files); 1692 -> 1693 tests (+1), 143 golden files | 1 | 0 | 0 | 1693 passed | 861 | Full |
 | 2026-12-13 | a52e3416 | documentation only: F-140 note, folding `arguments[N]` into its ternary stops at the per-register `_always_live` set; code change reverted, bundles not re-run | n/a | n/a | n/a | not re-run | n/a | Not run |
-| 2026-12-13 | n/a | F-31: an `if` condition's registers are reads at its source block, not live everywhere (`FreshValueCopyFoldPass`; 326 copy lines in 183 files); 1693 tests, 2 expectations updated | 1 | 0 | 0 | 1693 passed | 183 | Full |
+| 2026-12-13 | 89abf2f8 | F-31: an `if` condition's registers are reads at its source block, not live everywhere (`FreshValueCopyFoldPass`; 326 copy lines in 183 files); 1693 tests, 2 expectations updated | 1 | 0 | 0 | 1693 passed | 183 | Full |
+| 2026-12-13 | n/a | F-140: `FreshValueCopyFoldPass` folds a copy of `arguments[N]` into its single reader (37 lines in 35 files); 1693 -> 1694 tests (+1) | 1 | 0 | 0 | 1694 passed | 35 | Full |
 
 ## Notes
 

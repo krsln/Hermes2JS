@@ -4,7 +4,7 @@ from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor
 from hermes_decompiler.backend.transforms.shared import has_side_effects
 from hermes_decompiler.ir import Node
-from hermes_decompiler.ir.expressions import Identifier
+from hermes_decompiler.ir.expressions import Identifier, MemberExpression, NumericLiteral
 from .DeadMovEliminationPass import DeadMovEliminationPass, _LoopConditionRegisterCollector
 
 
@@ -28,6 +28,17 @@ def _registers_in(node) -> set[int]:
 
     walk(node)
     return found
+
+
+def _is_argument_read(value) -> bool:
+    """`arguments[N]` with a literal index (pure, and no instruction writes it)."""
+    return (
+        isinstance(value, MemberExpression)
+        and value.computed
+        and isinstance(value.obj, Identifier)
+        and value.obj.name == "arguments"
+        and isinstance(value.prop, NumericLiteral)
+    )
 
 
 class _RegionHeldRegisters(RegionVisitor):
@@ -157,15 +168,22 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
         (a call window being filled), so nothing can write `rA` in between.
         """
         copy = block.instructions[index]
-        if (
-                copy.terminator is not None or copy.statement is not None or copy.dest_reg is None
-                or not isinstance(copy.value, Identifier)
-                or not (copy.value.name.startswith("r") and copy.value.name[1:].isdigit())
-                or int(copy.value.name[1:]) == copy.dest_reg
-        ):
+        if copy.terminator is not None or copy.statement is not None or copy.dest_reg is None:
             return False
 
-        source, target = copy.value.name, f"r{copy.dest_reg}"
+        if _is_argument_read(copy.value):
+            # `r5 = arguments[2]`: nothing writes `arguments[N]` in between, so there is no source register to guard.
+            source = ""
+        elif (
+                isinstance(copy.value, Identifier)
+                and copy.value.name.startswith("r") and copy.value.name[1:].isdigit()
+                and int(copy.value.name[1:]) != copy.dest_reg
+        ):
+            source = copy.value.name
+        else:
+            return False
+
+        target = f"r{copy.dest_reg}"
         user_index = index + 1
 
         # Plain pure assignments in between (a call window being filled) neither read the target nor write either name.
