@@ -1198,3 +1198,14 @@ def test_a_length_update_takes_the_last_write_of_the_body():
 
     assert "for (; r3 > 0; r3 = r8._readRequests.length) {" in code
     assert "r3 = r8._readRequests;\n                    }" not in code
+
+
+def test_a_loop_counter_defined_only_below_the_loop_makes_a_do_while():
+    """F-13, 96/2131 `isRenderConsistentWithExternalStores`: the only definition of `r15` before the inner loop is
+    laid out AFTER it (reached over the outer loop's back edge), so `for (; r15 < r13; )` would test an unassigned
+    register on entry. The loop prints as `do { ... } while (r15 < ...)` inside its guard."""
+    hasm = (Path(__file__).parent / "data" / "loop_induction_later_def_96_2131.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2131, strict=False), verbose=False, raw=False)
+
+    assert "for (; r15 < r13; )" not in code
+    assert "} while (r15 < r13.length);" in code

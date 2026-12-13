@@ -175,7 +175,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-12 | 467dfc74 | documentation only: F-31 note on the shapes that remain (counted on the 96 output); no code change, bundles not re-run | n/a | n/a | n/a | not re-run | n/a | Not run |
 | 2026-12-12 | 60b29ef9 | F-31: new `RedundantRestoreCfgPass` (first CFG pass) removes `rA = rB;` after the reverse copy `rB = rA` when neither register was written in between; 41 files changed (96: 19, 98: 10, 99: 12), 58 copy lines removed, all pure deletions; `syntax_scan.js` unchanged; one fixture, one test | 1 | 0 | 0 | 1691 passed, 2 skipped, 2 xfailed | 41 | Full |
 | 2026-12-12 | 35103e68 | documentation only: F-13 note with the latch-count shapes of the 96 warnings; no code change, bundles not re-run | n/a | n/a | n/a | not re-run | n/a | Not run |
-| 2026-12-12 | n/a | documentation only: F-13 warnings mapped to 14 functions (96, INFO log); 2131/2635 print a wrong `for` header; no code change, bundles not re-run | n/a | n/a | n/a | not re-run | n/a | Not run |
+| 2026-12-12 | b8585f5b | documentation only: F-13 warnings mapped to 14 functions (96, INFO log); 2131/2635 print a wrong `for` header; no code change, bundles not re-run | n/a | n/a | n/a | not re-run | n/a | Not run |
+| 2026-12-12 | n/a | F-13: `_settle_as_for` ignores a pre-loop counter definition laid out after the loop header (96/2131, 2635 print `do { } while`); 1691 -> 1692 tests (+1), 305 files mypy | 1 | 0 | 0 | 1692 passed | 2 | Full |
 
 ## Notes
 
