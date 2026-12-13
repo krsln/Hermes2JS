@@ -1,7 +1,5 @@
 function function_15054(param1, param2) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 3, UInt8: 2>
-    // USED → r3 = param2;
     // CODE → addr:  3 | <LoadConstUInt8>: <Reg8: 0, UInt8: 2>
     // USED → r0 = 2;
     if (param2 === 2) {
@@ -32,8 +30,6 @@ function function_15054(param1, param2) {
     // USED → r2 = console;
     // CODE → addr: 60 | <GetByIdShort>: <Reg8: 1, Reg8: 2, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)
     // USED → r1 = console.log;
-    // CODE → addr: 65 | <LoadParam>: <Reg8: 0, UInt8: 1>
-    // USED → r0 = param1;
     // CODE → addr: 68 | <Call3>: <Reg8: 0, Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 0>
     console.log(param2, param1);
     // CODE → addr: 74 | <LoadConstUndefined>: <Reg8: 0>

@@ -2,8 +2,6 @@ function tag(param1) {
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateFunctionEnvironment>: <Reg8: 1, UInt8: 1>
     // USED → r1 = __environment__;
-    // CODE → addr:  3 | <LoadParam>: <Reg8: 4, UInt8: 1>
-    // USED → r4 = param1;
     // CODE → addr:  6 | <LoadConstUInt8>: <Reg8: 7, UInt8: 1>
     // USED → r7 = 1;
     // CODE → addr:  9 | <CallBuiltin>: <Reg8: 2, UInt8: 47, UInt8: 2>  # Built-in function: [#47 copyRestArgs]

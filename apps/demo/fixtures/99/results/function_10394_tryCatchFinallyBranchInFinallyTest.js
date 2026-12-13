@@ -1,7 +1,5 @@
 function tryCatchFinallyBranchInFinallyTest(param1) {
     // ──────────────── Block 9 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 1, UInt8: 1>
-    // USED → r1 = param1;
     try {
         // ──────────────── Block 0 ──────────────── 
         // CODE → addr:  3 | <GetGlobalObject>: <Reg8: 0>

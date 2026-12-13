@@ -14,8 +14,6 @@ function tryCatchFinallyImplicitThrowTest(param1) {
         // ──────────────── Block 0 ──────────────── 
         // CODE → addr: 22 | <GetParentEnvironment>: <Reg8: 0, UInt8: 0>
         r0 = getParentEnvironment(0);
-        // CODE → addr: 25 | <LoadParam>: <Reg8: 3, UInt8: 1>
-        // USED → r3 = param1;
         // CODE → addr: 28 | <LoadFromEnvironment>: <Reg8: 2, Reg8: 0, UInt8: 0>
         r2 = r0[0];
         // CODE → addr: 32 | <LoadConstZero>: <Reg8: 0>

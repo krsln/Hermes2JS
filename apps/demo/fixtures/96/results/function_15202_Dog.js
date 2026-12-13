@@ -20,8 +20,6 @@ function Dog(param1, param2) {
     r1 = r0.default;
     // CODE → addr: 39 | <NewArray>: <Reg8: 0, UInt16: 2>
     // USED → r0 = [];
-    // CODE → addr: 43 | <LoadParam>: <Reg8: 5, UInt8: 1>
-    // USED → r5 = param1;
     // CODE → addr: 46 | <PutOwnByIndex>: <Reg8: 0, Reg8: 5, UInt8: 0>
     // USED → r0 = [param1];
     // CODE → addr: 50 | <LoadConstString>: <Reg8: 5, string_id: 4300>  # String: 'Woof' (String)

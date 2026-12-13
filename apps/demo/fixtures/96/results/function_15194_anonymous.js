@@ -2,12 +2,6 @@ function function_15194(param1, param2, param3, param4, param5, param6, param7) 
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateEnvironment>: <Reg8: 2>
     r2 = createEnvironment();
-    // CODE → addr:  2 | <LoadParam>: <Reg8: 4, UInt8: 2>
-    // USED → r4 = param2;
-    // CODE → addr:  5 | <LoadParam>: <Reg8: 1, UInt8: 6>
-    // USED → r1 = param6;
-    // CODE → addr:  8 | <LoadParam>: <Reg8: 5, UInt8: 7>
-    // USED → r5 = param7;
     // CODE → addr: 11 | <CreateClosure>: <Reg8: 3, Reg8: 2, function_id: 15195>  # Function: [#15195 _interopDefault of 28 bytes]: 2 params @ offset 0x00104cff
     // USED → r3 = _interopDefault;
     // CODE → addr: 16 | <GetGlobalObject>: <Reg8: 0>

@@ -985,3 +985,13 @@ def test_a_restore_that_changes_nothing_is_removed():
 
     assert "r16 = r12;" not in code
     assert "r12 = r16;" in code
+
+
+def test_a_dead_copy_of_a_parameter_is_removed():
+    """F-31, 96/9911: `r3 = param1;` is never read (the register is not named again), so the line is dead like any
+    other `rN = rM;` copy whose destination nothing reads."""
+    hasm = (Path(__file__).parent / "data" / "dead_param_copy_96_9911.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 9911, strict=False), verbose=False, raw=False)
+
+    assert "r3 = param1;" not in code
+    assert "r5 = r0[0][param1];" in code

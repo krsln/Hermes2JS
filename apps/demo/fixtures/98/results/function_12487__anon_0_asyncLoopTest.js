@@ -2,8 +2,6 @@ async function _anon_0_asyncLoopTest(param1) {
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateFunctionEnvironment>: <Reg8: 1, UInt8: 10>
     // USED → r1 = __environment__;
-    // CODE → addr:  3 | <LoadParam>: <Reg8: 2, UInt8: 1>
-    // USED → r2 = param1;
     // CODE → addr:  6 | <StoreToEnvironment>: <Reg8: 1, UInt8: 0, Reg8: 2>
     __environment__[0] = param1;
     // CODE → addr: 10 | <LoadConstZero>: <Reg8: 0>

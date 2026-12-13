@@ -2,8 +2,6 @@ function _loop(param1) {
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateTopLevelEnvironment>: <Reg8: 2, UInt32: 1>
     // USED → r2 = __environment__;
-    // CODE → addr:  6 | <LoadParam>: <Reg8: 0, UInt8: 1>
-    // USED → r0 = param1;
     // CODE → addr:  9 | <StoreNPToEnvironment>: <Reg8: 2, UInt8: 0, Reg8: 0>
     __environment__[0] = param1;
     // CODE → addr: 13 | <GetParentEnvironment>: <Reg8: 3, UInt8: 0>

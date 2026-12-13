@@ -1,9 +1,5 @@
 function loopBreakCrossesTryBoundaryTest(param1) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 2, UInt8: 1>
-    // USED → r2 = param1;
-    // CODE → addr:  3 | <Mov>: <Reg8: 8, Reg8: 2>
-    // USED → r8 = param1;
     // CODE → addr:  6 | <LoadConstUndefined>: <Reg8: 0>
     // USED → r0 = undefined;
     // CODE → addr: 10 | <GetGlobalObject>: <Reg8: 1>
@@ -73,8 +69,6 @@ function loopBreakCrossesTryBoundaryTest(param1) {
                     // USED → r10 = console;
                     // CODE → addr: 94 | <GetByIdShort>: <Reg8: 4, Reg8: 10, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)
                     // USED → r4 = console.log;
-                    // CODE → addr: 99 | <Mov>: <Reg8: 11, Reg8: 8>
-                    // USED → r11 = param1;
                     // CODE → addr:102 | <Mov>: <Reg8: 2, Reg8: 9>
                     r2 = r9;
                     // CODE → addr:105 | <GetByVal>: <Reg8: 2, Reg8: 11, Reg8: 2>

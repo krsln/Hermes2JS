@@ -1,0 +1,27 @@
+
+=> [Function #9911 "" of 79 bytes]: 2 params, frame size=15, strict=1, exc handler=0, debug info=0  @ offset 0x001e92ae
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 3, UInt8: 1>
+==> 00000003: <GetEnvironment>: <Reg8: 0, UInt8: 0>
+==> 00000006: <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 0>
+==> 0000000a: <GetByVal>: <Reg8: 5, Reg8: 1, Reg8: 3>
+==> 0000000e: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 1, string_id: 11616>  # String: 'onFrame' (Identifier)
+==> 00000014: <GetByVal>: <Reg8: 2, Reg8: 1, Reg8: 3>
+==> 00000018: <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 1>
+==> 0000001c: <Call3>: <Reg8: 2, Reg8: 4, Reg8: 5, Reg8: 2, Reg8: 1>
+==> 00000022: <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 3>
+==> 00000026: <JmpFalse>: <Addr8: 6, Reg8: 1>  # Address: 0000002c
+==> 00000029: <Mov>: <Reg8: 1, Reg8: 2>
+==> 0000002c: <StoreToEnvironment>: <Reg8: 0, UInt8: 3, Reg8: 1>
+==> 00000030: <LoadFromEnvironment>: <Reg8: 2, Reg8: 0, UInt8: 2>
+==> 00000034: <GetByIdShort>: <Reg8: 1, Reg8: 2, UInt8: 2, string_id: 207>  # String: 'push' (Identifier)
+==> 00000039: <LoadFromEnvironment>: <Reg8: 0, Reg8: 0, UInt8: 0>
+==> 0000003d: <GetByVal>: <Reg8: 0, Reg8: 0, Reg8: 3>
+==> 00000041: <GetByIdShort>: <Reg8: 0, Reg8: 0, UInt8: 3, string_id: 93>  # String: 'current' (Identifier)
+==> 00000046: <Call2>: <Reg8: 0, Reg8: 1, Reg8: 2, Reg8: 0>
+==> 0000004b: <LoadConstUndefined>: <Reg8: 0>
+==> 0000004d: <Ret>: <Reg8: 0>
+
+

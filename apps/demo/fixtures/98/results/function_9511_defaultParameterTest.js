@@ -8,8 +8,6 @@ function defaultParameterTest(param1) {
     // CODE → addr: 12 | <LoadParam>: <Reg8: 5, UInt8: 3>
     // USED → r5 = param3 !== undefined ? param3 : "result";
     // ──────────────── Block 4 ──────────────── 
-    // CODE → addr: 23 | <LoadParam>: <Reg8: 2, UInt8: 1>
-    // USED → r2 = param1;
     // CODE → addr: 26 | <GetGlobalObject>: <Reg8: 3>
     // USED → r3 = globalThis;
     // CODE → addr: 28 | <TryGetById>: <Reg8: 8, Reg8: 3, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)

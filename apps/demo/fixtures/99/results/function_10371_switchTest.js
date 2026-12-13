@@ -10,8 +10,6 @@ function switchTest(param1) {
     // USED → r2 = "__BC:ControlFlow/SwitchTests/switchTest/start";
     // CODE → addr: 17 | <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
     console.log("__BC:ControlFlow/SwitchTests/switchTest/start");
-    // CODE → addr: 22 | <LoadParam>: <Reg8: 2, UInt8: 1>
-    // USED → r2 = param1;
     // CODE → addr: 25 | <LoadConstZero>: <Reg8: 0>
     // USED → r0 = 0;
     // Switch → START

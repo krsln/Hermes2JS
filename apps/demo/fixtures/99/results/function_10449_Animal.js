@@ -16,12 +16,8 @@ function Animal(param1, param2) {
     // USED → r1 = "__BC:Classes/ClassTests/Animal/constructor";
     // CODE → addr: 27 | <Call2>: <Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 1>
     console.log("__BC:Classes/ClassTests/Animal/constructor");
-    // CODE → addr: 32 | <LoadParam>: <Reg8: 1, UInt8: 1>
-    // USED → r1 = param1;
     // CODE → addr: 35 | <PutByIdStrict>: <Reg8: 0, Reg8: 1, UInt8: 0, string_id: 187>  # String: 'name' (Identifier)
     r0.name = param1;
-    // CODE → addr: 41 | <LoadParam>: <Reg8: 1, UInt8: 2>
-    // USED → r1 = param2;
     // CODE → addr: 44 | <PutByIdStrict>: <Reg8: 0, Reg8: 1, UInt8: 1, string_id: 13506>  # String: 'sound' (Identifier)
     r0.sound = param2;
     // CODE → addr: 50 | <Ret>: <Reg8: 0>
