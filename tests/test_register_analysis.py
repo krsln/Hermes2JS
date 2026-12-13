@@ -1026,3 +1026,13 @@ def test_a_ternary_default_is_not_printed_ahead_of_the_register_it_tests():
 
     assert "r1 = !r3.default ? true" not in code
     assert "r2[4] = !r3.default ? true : r3.default.isDevice;" in code
+
+
+def test_a_boolean_chain_copy_that_names_its_register_keeps_the_chain_printed():
+    """F-31 scan, 96/6231: `r11 = r13 + r1;` named a register no statement assigned. The chain's arm value `0` was
+    repointed into `Add r1 = r13 + 0`, which redefines r1 itself, so the reader got the register while the
+    chain `r1 = r0.right || 0` stayed consumed and never printed."""
+    hasm = (Path(__file__).parent / "data" / "boolean_chain_stale_reader_96_6231.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 6231, strict=False), verbose=False, raw=False)
+
+    assert "r0.right || 0" in code
