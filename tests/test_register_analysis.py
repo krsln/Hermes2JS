@@ -995,3 +995,13 @@ def test_a_dead_copy_of_a_parameter_is_removed():
 
     assert "r3 = param1;" not in code
     assert "r5 = r0[0][param1];" in code
+
+
+def test_a_default_parameter_ternary_reads_the_argument_not_a_copy():
+    """F-140, 96/10196 `initialCalculations`: `r3 = arguments[0]; r6 = r3 === undefined ? 0 : arguments[0]` - the copy
+    only feeds the test, and nothing writes `arguments[0]`, so the test reads it directly."""
+    hasm = (Path(__file__).parent / "data" / "argument_default_ternary_96_10196.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 10196, strict=False), verbose=False, raw=False)
+
+    assert "r6 = arguments[0] === undefined ? 0 : arguments[0];" in code
+    assert "r3 = arguments[0];" not in code
