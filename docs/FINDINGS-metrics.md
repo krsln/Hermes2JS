@@ -182,7 +182,7 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-13 | 89abf2f8 | F-31: an `if` condition's registers are reads at its source block, not live everywhere (`FreshValueCopyFoldPass`; 326 copy lines in 183 files); 1693 tests, 2 expectations updated | 1 | 0 | 0 | 1693 passed | 183 | Full |
 | 2026-12-13 | ce92999f | F-140: `FreshValueCopyFoldPass` folds a copy of `arguments[N]` into its single reader (37 lines in 35 files); 1693 -> 1694 tests (+1) | 1 | 0 | 0 | 1694 passed | 35 | Full |
 | 2026-12-13 | c9b84498 | F-31: registers read by a block the CFG edges do not reach are global-live (`FreshValueCopyFoldPass`; fixes 4 functions that named a never-assigned register); 1694 -> 1695 tests (+1), 2 expectations, 2 golden files | 1 | 0 | 0 | 1695 passed | 36 | Full |
-| 2026-12-13 | n/a | F-31: `repoint_references` asks `reader_value` only about instructions that name the merged value (a ternary no longer prints above the register it tests, 96/14986); 1695 -> 1696 tests (+1) | 1 | 0 | 0 | 1696 passed | 7 | Full |
+| 2026-12-13 | 741aeaf2 | F-31: `repoint_references` asks `reader_value` only about instructions that name the merged value (a ternary no longer prints above the register it tests, 96/14986); 1695 -> 1696 tests (+1) | 1 | 0 | 0 | 1696 passed | 7 | Full |
 
 ## Notes
 
@@ -192,3 +192,4 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 - The `pathdefs` columns (functions with a register read that is not assigned on every path, `scripts/audit/definite_assignment.py`) were dropped on 2026-12-05: they were `n/a` in every row since 2026-11-27. The two values of the first row were 461 (96) and 699 (98). The check itself is still in `scripts/audit/`; its false positives (for-of/for-in heads, switch arms) mean rows must be compared, not absolute values.
 - Where the remaining `goto` files sit (2026-12-05, after F-400, counted on the printed code): 96 has 1 `goto` file, a generator/async one (775, F-304); 98 and 99 have none. Every other function is `goto`-free.
 - The per-change history of the `goto` count up to F-123 is in the archive appendix.
+| 2026-12-13 | n/a | F-31: a boolean-chain value handed to a reader as the register keeps the chain printed (`BooleanChainRegionPass`; 96/6231 `r11 = r13 + r1`); 1696 -> 1697 tests (+1) | 1 | 0 | 0 | 1697 passed | 44 | Full |

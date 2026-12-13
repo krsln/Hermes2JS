@@ -178,6 +178,20 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
             replacement = Identifier(name=f"r{last.dest_reg}")
 
         sibling = sibling_arm_instructions(self.graph.root, then_result)
+        handed_register = False
+
+        def reader_value(reader):
+            nonlocal handed_register
+
+            if reader in sibling:
+                return old_tail_expr
+
+            value = self._copy_for_reader(replacement, last, then_result, reader)
+
+            if isinstance(value, Identifier) and value.name == f"r{last.dest_reg}":
+                handed_register = True
+
+            return value
 
         repoint_references(
             self.cfg,
@@ -195,17 +209,15 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
             structural=tail_value is old_tail_expr and not tested_by_register,
             # A look-alike of the arm's value in the sibling arm is another path's value
             # (96/2065: the second copy of a chain read `A && (A && B)`).
-            reader_value=lambda reader: (
-                old_tail_expr if reader in sibling else self._copy_for_reader(replacement, last, then_result, reader)
-            ),
+            reader_value=reader_value,
         )
 
         # A later reader that names the register (`r9 = r4`, kept as a read
         # because the operands were redefined in between) needs the fold
         # result as a statement of its own.
-        if last.definition_used and _reads_register_by_name(
+        if last.definition_used and (handed_register or _reads_register_by_name(
                 self.cfg, last.dest_reg, max(last.entry.address, then_result.entry.address), root=self.graph.root,
-        ):
+        )):
             last.definition_used = False
 
         return True
