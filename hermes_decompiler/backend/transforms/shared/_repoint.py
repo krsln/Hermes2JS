@@ -264,6 +264,9 @@ def _repoint_terminator(terminator, old_expr, new_expr, structural=True) -> Any:
     return dataclasses.replace(terminator, **updates)
 
 
+_PROBE = Identifier(name="__reader_probe__")
+
+
 class _RegionCollector(RegionVisitor):
     def __init__(self) -> None:
         self.regions: list = []
@@ -321,6 +324,9 @@ def repoint_references(
 
         key = id(terminator)
 
+        if key not in replaced_terminators and _repoint_terminator(terminator, old_expr, _PROBE, structural) is terminator:
+            replaced_terminators[key] = terminator
+
         if key not in replaced_terminators:
             replacement = condition_value(reader)
             readers.append((terminator, reader))
@@ -342,7 +348,13 @@ def repoint_references(
             if instr in exclude:
                 continue
 
-            replacement = new_expr if reader_value is None else reader_value(instr)
+            # `reader_value` judges a READER: asked of an instruction that never names `old_expr` it would
+            # report a stale reader (and keep the fold's statement printing) for nothing (96/14986).
+            reads_old = reader_value is None or any(
+                repoint_node(tree, old_expr, _PROBE, structural=structural)[1]
+                for tree in (instr.value, instr.statement) if tree is not None
+            )
+            replacement = new_expr if not reads_old or reader_value is None else reader_value(instr)
 
             if _computes_the_same_value(instr, old_expr, structural):
                 new_value, value_changed = instr.value, False

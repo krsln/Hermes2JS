@@ -181,7 +181,8 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 | 2026-12-13 | a52e3416 | documentation only: F-140 note, folding `arguments[N]` into its ternary stops at the per-register `_always_live` set; code change reverted, bundles not re-run | n/a | n/a | n/a | not re-run | n/a | Not run |
 | 2026-12-13 | 89abf2f8 | F-31: an `if` condition's registers are reads at its source block, not live everywhere (`FreshValueCopyFoldPass`; 326 copy lines in 183 files); 1693 tests, 2 expectations updated | 1 | 0 | 0 | 1693 passed | 183 | Full |
 | 2026-12-13 | ce92999f | F-140: `FreshValueCopyFoldPass` folds a copy of `arguments[N]` into its single reader (37 lines in 35 files); 1693 -> 1694 tests (+1) | 1 | 0 | 0 | 1694 passed | 35 | Full |
-| 2026-12-13 | n/a | F-31: registers read by a block the CFG edges do not reach are global-live (`FreshValueCopyFoldPass`; fixes 4 functions that named a never-assigned register); 1694 -> 1695 tests (+1), 2 expectations, 2 golden files | 1 | 0 | 0 | 1695 passed | 36 | Full |
+| 2026-12-13 | c9b84498 | F-31: registers read by a block the CFG edges do not reach are global-live (`FreshValueCopyFoldPass`; fixes 4 functions that named a never-assigned register); 1694 -> 1695 tests (+1), 2 expectations, 2 golden files | 1 | 0 | 0 | 1695 passed | 36 | Full |
+| 2026-12-13 | n/a | F-31: `repoint_references` asks `reader_value` only about instructions that name the merged value (a ternary no longer prints above the register it tests, 96/14986); 1695 -> 1696 tests (+1) | 1 | 0 | 0 | 1696 passed | 7 | Full |
 
 ## Notes
 
