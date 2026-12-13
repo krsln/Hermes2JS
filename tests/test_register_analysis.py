@@ -1015,3 +1015,14 @@ def test_a_copy_read_by_a_block_no_edge_reaches_is_kept():
 
     assert "new r7(r19, r18, param3, r16, r2.touchHistory)" in code
     assert "r16 = r13;" in code
+
+
+def test_a_ternary_default_is_not_printed_ahead_of_the_register_it_tests():
+    """F-31/F-13 scan, 96/14986: `r1 = !r3.default ? true : r3.default.isDevice;` printed at the top of the function
+    (where the constant `true` was loaded), above `r3 = ...`. Instructions that never name the merged value are no
+    readers: asking about them reported stale readers and kept the fold's own statement printing."""
+    hasm = (Path(__file__).parent / "data" / "ternary_reader_probe_96_14986.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 14986, strict=False), verbose=False, raw=False)
+
+    assert "r1 = !r3.default ? true" not in code
+    assert "r2[4] = !r3.default ? true : r3.default.isDevice;" in code
