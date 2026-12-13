@@ -453,7 +453,7 @@ def _render_3() -> str:
 def test_the_slots_are_a_pattern_and_each_register_is_restored_from_its_own_slot():
     out = _render_3()
 
-    assert "[r4[0], r4[1]] = r9;" in out
+    assert "[r4[0], r4[1]] = r6;" in out
     assert "r6 = r4[0];" in out
     assert "r7 = r4[1];" in out
     assert "GetIterator" not in out
