@@ -532,12 +532,13 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             # own for the case that stays `for`.
             self._extract_initializer(loop)
 
-            if (
-                    loop.initializer is None
-                    and induction_reg is not None
-                    and self._find_pre_loop_definition(loop, induction_reg) is None
-            ):
-                safe = False
+            if loop.initializer is None and induction_reg is not None:
+                definition = self._find_pre_loop_definition(loop, induction_reg)
+
+                # A definition laid out AFTER the header only reaches it over an outer loop's back edge, never on
+                # the first entry (96/2131: `r15 = r13.return` further down feeds `for (; r15 < r13; )`).
+                if definition is None or definition.address > loop.header_block.address:
+                    safe = False
 
         if safe:
             # Only a loop that stays a `for`: its header is checked
