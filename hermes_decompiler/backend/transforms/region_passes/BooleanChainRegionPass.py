@@ -210,6 +210,7 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
             # A look-alike of the arm's value in the sibling arm is another path's value
             # (96/2065: the second copy of a chain read `A && (A && B)`).
             reader_value=reader_value,
+            reached_from=then_block,
         )
 
         # A later reader that names the register (`r9 = r4`, kept as a read

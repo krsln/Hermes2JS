@@ -1036,3 +1036,14 @@ def test_a_boolean_chain_copy_that_names_its_register_keeps_the_chain_printed():
     code = Decompiler.render(Decompiler.build_context(hasm, 6231, strict=False), verbose=False, raw=False)
 
     assert "r0.right || 0" in code
+
+
+def test_a_look_alike_in_another_case_is_not_a_reader_of_the_merged_ternary():
+    """F-31 scan, 96/9349 `cmp`: `r1 = r3 !== "object" ? param1 : r1 !== "object" ? param1 : param1.version;`. The `!==`
+    case's `param1.version` looks like the `===` case's arm value; the structural repoint reached into a block no path
+    from the fold leads to and put one case's ternary into the other."""
+    hasm = (Path(__file__).parent / "data" / "ternary_pair_cmp_96_9349.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 9349, strict=False), verbose=False, raw=False)
+
+    assert 'r1 = r3 !== "object" ? param1 : param1.version;' in code
+    assert 'r1 !== "object" ? param1 : param1.version;\n' not in code.split('case "!==":')[0]
