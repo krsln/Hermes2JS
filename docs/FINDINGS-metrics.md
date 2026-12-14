@@ -193,4 +193,5 @@ Rows before 2026-11-27 are in `FINDINGS-archive.md` (appendix). Tools are in `sc
 - Where the remaining `goto` files sit (2026-12-05, after F-400, counted on the printed code): 96 has 1 `goto` file, a generator/async one (775, F-304); 98 and 99 have none. Every other function is `goto`-free.
 - The per-change history of the `goto` count up to F-123 is in the archive appendix.
 | 2026-12-13 | bd5d994a | F-31: a boolean-chain value handed to a reader as the register keeps the chain printed (`BooleanChainRegionPass`; 96/6231 `r11 = r13 + r1`); 1696 -> 1697 tests (+1) | 1 | 0 | 0 | 1697 passed | 44 | Full |
-| 2026-12-13 | n/a | F-31: a structural `repoint_references` skips look-alikes in blocks no path from the fold reaches (a ternary of one `case` no longer lands in another, 96/9349); 1697 -> 1698 tests (+1) | 1 | 0 | 0 | 1698 passed | 24 | Full |
+| 2026-12-13 | 3becb855 | F-31: a structural `repoint_references` skips look-alikes in blocks no path from the fold reaches (a ternary of one `case` no longer lands in another, 96/9349); 1697 -> 1698 tests (+1) | 1 | 0 | 0 | 1698 passed | 24 | Full |
+| 2026-12-14 | n/a | F-31: `repoint_node` does not fold a ternary into the alternate of its own copy (`a == null ? undefined : a == null ? undefined : a.b`, 96/7096); 1698 -> 1699 tests (+1) | 1 | 0 | 0 | 1699 passed | 25 | Full |
