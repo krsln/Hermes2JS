@@ -22,8 +22,8 @@ from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.ir import Expression
 from hermes_decompiler.ir.Operators import BinaryOperator, UnaryOperator
 from hermes_decompiler.ir.expressions import (
-    ArrayExpression, AssignmentExpression, BinaryExpression, CallExpression, Identifier, MemberExpression,
-    UnaryExpression, UndefinedLiteral,
+    ArrayExpression, AssignmentExpression, BinaryExpression, BooleanLiteral, CallExpression, Identifier, MemberExpression,
+    NumericLiteral, StringLiteral, UnaryExpression, UndefinedLiteral,
 )
 from hermes_decompiler.ir.expressions import NullLiteral
 from hermes_decompiler.ir.expressions.Collections import SpreadElement
@@ -51,6 +51,12 @@ def _is_plain_register_copy(instr) -> bool:
             is_bare_register(value)
             or (isinstance(value, Identifier) and re.fullmatch(r"param\d+", value.name) is not None)
     )
+
+
+def _is_carried_constant(instr) -> bool:
+    """`rN = true;` (a literal, no statement): a loop variable the body sets, re-primed at the top of a `for-in`
+    header (96/2321 `recomputePluginOrdering`). It stays in the loop."""
+    return instr.statement is None and isinstance(instr.value, (BooleanLiteral, NumericLiteral, StringLiteral, NullLiteral, UndefinedLiteral))
 
 
 def _prints_nothing(item) -> bool:
@@ -724,7 +730,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         # r22 = r5; r3 = r23; ...`, 96/1339 `parseDropShadow`): any run of plain copies up to `max_copies` before the
         # call. They stay in the loop (the body reads them); only the call's own scaffold is removed.
         for index in range(min(max_copies, len(instructions) - 1)):
-            if not _is_plain_register_copy(instructions[index]):
+            if not (_is_plain_register_copy(instructions[index]) or _is_carried_constant(instructions[index])):
                 break
 
             call = ForEachRegionPass._match_next_call_instr(instructions[index + 1], method_name)
