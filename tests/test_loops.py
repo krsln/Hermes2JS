@@ -1242,3 +1242,14 @@ def test_a_for_in_header_that_re_primes_a_constant_is_still_a_for_in():
 
     assert "for (const r26 in r29) {" in code
     assert ".next()" not in code
+
+
+def test_a_for_in_that_ends_the_enclosing_loop_loses_its_exit_test():
+    """F-139, 96/1132 `processBoxShadow`: the `for-in` is the last thing of the outer loop, so the key's done test
+    (`if (r18 === undefined) continue loop_4;`) was printed as the first statement of the body. A `for-in` ends by
+    itself, as a `for-of` does."""
+    hasm = (Path(__file__).parent / "data" / "for_in_exit_test_96_1132.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 1132, strict=False), verbose=False, raw=False)
+
+    assert "for (let r18 in r21) {\n" in code
+    assert "if (r18 === undefined)" not in code
