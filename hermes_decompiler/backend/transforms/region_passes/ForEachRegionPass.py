@@ -535,6 +535,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         self._strip_next_call_scaffold(
             header_block, next_instr, keep_read_copy=lambda copy: carried or self._copy_is_read(copy, loop))
         self._for_in_loops.append(loop)
+        self._drop_exit_test(loop)
 
     def _copy_is_read(self, copy, loop) -> bool:
         """A `Mov` in front of `GetNextPName` is not an iterator priming copy: the completion-value copy
