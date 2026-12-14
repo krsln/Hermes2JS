@@ -1220,3 +1220,13 @@ def test_a_loop_update_folds_past_the_loop_carried_copies_and_a_dissolved_contin
 
     assert "for (; r1 > 0; r1 = r17.length) {" in code
     assert "r1 = r17;\n            r6 = r27;" not in code
+
+
+def test_a_for_in_whose_last_test_returns_keeps_the_return_in_the_body():
+    """F-139, 96/1595 `deepDiffer`: the `for-in` ends `if (next[key] !== undefined) return true;` (a latch whose way out
+    is a `return`). The latch was skipped because the header holds the guard, so `return true` was printed after the
+    loop, ahead of `return false`: the function returned true whenever the loop finished."""
+    hasm = (Path(__file__).parent / "data" / "for_in_tail_return_96_1595.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 1595, strict=False), verbose=False, raw=False)
+
+    assert "if (r1 !== undefined) {\n                                    return true;\n                                }\n                            }\n                            return false;" in code
