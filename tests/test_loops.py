@@ -1209,3 +1209,14 @@ def test_a_loop_counter_defined_only_below_the_loop_makes_a_do_while():
 
     assert "for (; r15 < r13; )" not in code
     assert "} while (r15 < r13.length);" in code
+
+
+def test_a_loop_update_folds_past_the_loop_carried_copies_and_a_dissolved_continue():
+    """F-30, 96/10224 `onStart`: the body ends `r1 = r17; r6 = r27; ...` and the update is `r1 = r1.length`. A
+    `continue loop_1` whose `if` was dissolved stays in `covered_blocks` (in a region hanging off nothing) and the
+    copies follow the write, so the fold gave up: `for (; r1 > 0; r1 = r1.length)` read the wrong register."""
+    hasm = (Path(__file__).parent / "data" / "loop_update_past_copies_96_10224.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 10224, strict=False), verbose=False, raw=False)
+
+    assert "for (; r1 > 0; r1 = r17.length) {" in code
+    assert "r1 = r17;\n            r6 = r27;" not in code
