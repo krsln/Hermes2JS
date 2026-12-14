@@ -189,7 +189,8 @@ def test_a_for_in_filter_is_a_continue():
     out = _render_3("conditional_continue_while_true_98_2493.hasm", 2493)
 
     assert "goto" not in out
-    assert "if (!r27) {\n                                    continue;\n                                }" in out
+    assert "if (!r27) {\n                                continue;\n                            }" in out
+    assert "for (let r22 in r23) {" in out
 
 
 def test_a_second_while_true_loop_has_no_goto():
@@ -1230,3 +1231,14 @@ def test_a_for_in_whose_last_test_returns_keeps_the_return_in_the_body():
     code = Decompiler.render(Decompiler.build_context(hasm, 1595, strict=False), verbose=False, raw=False)
 
     assert "if (r1 !== undefined) {\n                                    return true;\n                                }\n                            }\n                            return false;" in code
+
+
+def test_a_for_in_header_that_re_primes_a_constant_is_still_a_for_in():
+    """F-139, 96/2321 `recomputePluginOrdering`: the inner `for-in` header is `r23 = true; r26 = r30.next();`. Only plain
+    register copies were let through before the call, so the loop stayed `while (true) { r26 = r30.next(); if (r26 ===
+    undefined) continue loop_8; ... }`."""
+    hasm = (Path(__file__).parent / "data" / "for_in_carried_constant_96_2321.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2321, strict=False), verbose=False, raw=False)
+
+    assert "for (const r26 in r29) {" in code
+    assert ".next()" not in code
