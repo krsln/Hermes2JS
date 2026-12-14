@@ -81,6 +81,7 @@ PASS_ORDER: tuple[tuple[str, str, str], ...] = (
     ("SwitchStructurer", "LoopConditionRegionPass", "inner conditions are clean SwitchRegion conditions only after it"),
     ("LoopConditionRegionPass", "LoopGuardInitializerPass", "needs loop.update/initializer populated"),
     ("LoopContinueRegionPass", "LoopUpdateFoldPass", "the fold is only sound for a body without a `continue`"),
+    ("FreshValueCopyFoldPass", "LoopUpdateFoldPass", "a fall-through `continue` is gone and the body's copies are final"),
     ("LoopConditionRegionPass", "LoopInductionAliasPass", "needs loop.update/initializer populated"),
     ("LoopInductionAliasPass", "ForEachRegionPass", "unaliased registers keep its register walk on the right candidate"),
     ("LoopGuardInitializerPass", "ForEachRegionPass", "unaliased registers keep its register walk on the right candidate"),
@@ -322,9 +323,6 @@ class StructuralAnalyzer:
         # a `continue` statement. This requires the final If/Loop nesting.
         LoopContinueRegionPass(graph, self.cfg).run()
 
-        # After the `continue`s exist: the fold is only sound for a body without one.
-        LoopUpdateFoldPass(graph, self.cfg).run()
-
         # `while (true) { try { ...; break } catch { } }`: the way out of the body is a jump to the code after the loop.
         LoopExitBreakRegionPass(graph, self.cfg).run()
 
@@ -407,6 +405,10 @@ class StructuralAnalyzer:
         # to find in place.
         DeadMovEliminationPass(graph, self.cfg).run()
         FreshValueCopyFoldPass(graph, self.cfg).run()
+
+        # The fold is only sound for a body without a printed `continue`: it must see the loop after the passes that
+        # dissolve a fall-through `continue loop_N` (96/10224) and after the copies are folded.
+        LoopUpdateFoldPass(graph, self.cfg).run()
 
 
         # Removes the function-entry `rN = undefined;` of a binding whose real
