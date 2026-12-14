@@ -1,0 +1,95 @@
+
+=> [Function #9349 "cmp" of 355 bytes]: 5 params, frame size=17, strict=1, exc handler=0, debug info=0  @ offset 0x001dc6fe
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 0, UInt8: 1>
+==> 00000003: <LoadParam>: <Reg8: 6, UInt8: 2>
+==> 00000006: <LoadParam>: <Reg8: 2, UInt8: 3>
+==> 00000009: <LoadParam>: <Reg8: 4, UInt8: 4>
+==> 0000000c: <LoadConstString>: <Reg8: 1, string_id: 391>  # String: '===' (String)
+==> 00000010: <JStrictEqualLong>: <Addr32: 297, Reg8: 1, Reg8: 6>  # Address: 00000139
+==> 00000017: <LoadConstString>: <Reg8: 1, string_id: 409>  # String: '!==' (String)
+==> 0000001b: <JStrictEqualLong>: <Addr32: 244, Reg8: 1, Reg8: 6>  # Address: 0000010f
+==> 00000022: <LoadConstString>: <Reg8: 1, string_id: 7163>  # String: '' (Identifier)
+==> 00000026: <JStrictEqualLong>: <Addr32: 215, Reg8: 1, Reg8: 6>  # Address: 000000fd
+==> 0000002d: <LoadConstString>: <Reg8: 1, string_id: 7317>  # String: '=' (Identifier)
+==> 00000031: <JStrictEqualLong>: <Addr32: 204, Reg8: 1, Reg8: 6>  # Address: 000000fd
+==> 00000038: <LoadConstString>: <Reg8: 1, string_id: 410>  # String: '==' (String)
+==> 0000003c: <JStrictEqualLong>: <Addr32: 193, Reg8: 1, Reg8: 6>  # Address: 000000fd
+==> 00000043: <LoadConstString>: <Reg8: 1, string_id: 408>  # String: '!=' (String)
+==> 00000047: <JStrictEqualLong>: <Addr32: 164, Reg8: 1, Reg8: 6>  # Address: 000000eb
+==> 0000004e: <LoadConstString>: <Reg8: 1, string_id: 875>  # String: '>' (String)
+==> 00000052: <JStrictEqualLong>: <Addr32: 135, Reg8: 1, Reg8: 6>  # Address: 000000d9
+==> 00000059: <LoadConstString>: <Reg8: 1, string_id: 2219>  # String: '>=' (String)
+==> 0000005d: <JStrictEqual>: <Addr8: 106, Reg8: 1, Reg8: 6>  # Address: 000000c7
+==> 00000061: <LoadConstString>: <Reg8: 1, string_id: 872>  # String: '<' (String)
+==> 00000065: <JStrictEqual>: <Addr8: 80, Reg8: 1, Reg8: 6>  # Address: 000000b5
+==> 00000069: <LoadConstString>: <Reg8: 1, string_id: 2348>  # String: '<=' (String)
+==> 0000006d: <JStrictEqual>: <Addr8: 54, Reg8: 1, Reg8: 6>  # Address: 000000a3
+==> 00000071: <GetGlobalObject>: <Reg8: 1>
+==> 00000073: <TryGetById>: <Reg8: 5, Reg8: 1, UInt8: 1, string_id: 42>  # String: 'TypeError' (Identifier)
+==> 00000079: <TryGetById>: <Reg8: 1, Reg8: 1, UInt8: 2, string_id: 14>  # String: 'HermesInternal' (Identifier)
+==> 0000007f: <GetByIdShort>: <Reg8: 3, Reg8: 1, UInt8: 3, string_id: 96>  # String: 'concat' (Identifier)
+==> 00000084: <LoadConstString>: <Reg8: 1, string_id: 3339>  # String: 'Invalid operator: ' (String)
+==> 00000088: <Call2>: <Reg8: 9, Reg8: 3, Reg8: 1, Reg8: 6>
+==> 0000008d: <GetByIdShort>: <Reg8: 3, Reg8: 5, UInt8: 4, string_id: 206>  # String: 'prototype' (Identifier)
+==> 00000092: <CreateThis>: <Reg8: 3, Reg8: 3, Reg8: 5>
+==> 00000096: <Mov>: <Reg8: 10, Reg8: 3>
+==> 00000099: <Construct>: <Reg8: 1, Reg8: 5, UInt8: 2>
+==> 0000009d: <SelectObject>: <Reg8: 1, Reg8: 3, Reg8: 1>
+==> 000000a1: <Throw>: <Reg8: 1>
+==> 000000a3: <GetEnvironment>: <Reg8: 1, UInt8: 0>
+==> 000000a6: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 5>
+==> 000000aa: <LoadConstUndefined>: <Reg8: 1>
+==> 000000ac: <Call4>: <Reg8: 1, Reg8: 3, Reg8: 1, Reg8: 0, Reg8: 2, Reg8: 4>
+==> 000000b3: <Ret>: <Reg8: 1>
+==> 000000b5: <GetEnvironment>: <Reg8: 1, UInt8: 0>
+==> 000000b8: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 4>
+==> 000000bc: <LoadConstUndefined>: <Reg8: 1>
+==> 000000be: <Call4>: <Reg8: 1, Reg8: 3, Reg8: 1, Reg8: 0, Reg8: 2, Reg8: 4>
+==> 000000c5: <Ret>: <Reg8: 1>
+==> 000000c7: <GetEnvironment>: <Reg8: 1, UInt8: 0>
+==> 000000ca: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 3>
+==> 000000ce: <LoadConstUndefined>: <Reg8: 1>
+==> 000000d0: <Call4>: <Reg8: 1, Reg8: 3, Reg8: 1, Reg8: 0, Reg8: 2, Reg8: 4>
+==> 000000d7: <Ret>: <Reg8: 1>
+==> 000000d9: <GetEnvironment>: <Reg8: 1, UInt8: 0>
+==> 000000dc: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 2>
+==> 000000e0: <LoadConstUndefined>: <Reg8: 1>
+==> 000000e2: <Call4>: <Reg8: 1, Reg8: 3, Reg8: 1, Reg8: 0, Reg8: 2, Reg8: 4>
+==> 000000e9: <Ret>: <Reg8: 1>
+==> 000000eb: <GetEnvironment>: <Reg8: 1, UInt8: 0>
+==> 000000ee: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 1>
+==> 000000f2: <LoadConstUndefined>: <Reg8: 1>
+==> 000000f4: <Call4>: <Reg8: 1, Reg8: 3, Reg8: 1, Reg8: 0, Reg8: 2, Reg8: 4>
+==> 000000fb: <Ret>: <Reg8: 1>
+==> 000000fd: <GetEnvironment>: <Reg8: 1, UInt8: 0>
+==> 00000100: <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 0>
+==> 00000104: <LoadConstUndefined>: <Reg8: 1>
+==> 00000106: <Call4>: <Reg8: 1, Reg8: 3, Reg8: 1, Reg8: 0, Reg8: 2, Reg8: 4>
+==> 0000010d: <Ret>: <Reg8: 1>
+==> 0000010f: <TypeOf>: <Reg8: 1, Reg8: 0>
+==> 00000112: <LoadConstString>: <Reg8: 5, string_id: 7532>  # String: 'object' (Identifier)
+==> 00000116: <Mov>: <Reg8: 3, Reg8: 0>
+==> 00000119: <JStrictNotEqual>: <Addr8: 10, Reg8: 1, Reg8: 5>  # Address: 00000123
+==> 0000011d: <GetById>: <Reg8: 3, Reg8: 0, UInt8: 5, string_id: 8051>  # String: 'version' (Identifier)
+==> 00000123: <TypeOf>: <Reg8: 4, Reg8: 2>
+==> 00000126: <Mov>: <Reg8: 1, Reg8: 2>
+==> 00000129: <JStrictNotEqual>: <Addr8: 10, Reg8: 4, Reg8: 5>  # Address: 00000133
+==> 0000012d: <GetById>: <Reg8: 1, Reg8: 2, UInt8: 5, string_id: 8051>  # String: 'version' (Identifier)
+==> 00000133: <StrictNeq>: <Reg8: 1, Reg8: 3, Reg8: 1>
+==> 00000137: <Ret>: <Reg8: 1>
+==> 00000139: <TypeOf>: <Reg8: 3, Reg8: 0>
+==> 0000013c: <LoadConstString>: <Reg8: 4, string_id: 7532>  # String: 'object' (Identifier)
+==> 00000140: <Mov>: <Reg8: 1, Reg8: 0>
+==> 00000143: <JStrictNotEqual>: <Addr8: 10, Reg8: 3, Reg8: 4>  # Address: 0000014d
+==> 00000147: <GetById>: <Reg8: 1, Reg8: 0, UInt8: 5, string_id: 8051>  # String: 'version' (Identifier)
+==> 0000014d: <TypeOf>: <Reg8: 3, Reg8: 2>
+==> 00000150: <Mov>: <Reg8: 0, Reg8: 2>
+==> 00000153: <JStrictNotEqual>: <Addr8: 10, Reg8: 3, Reg8: 4>  # Address: 0000015d
+==> 00000157: <GetById>: <Reg8: 0, Reg8: 2, UInt8: 5, string_id: 8051>  # String: 'version' (Identifier)
+==> 0000015d: <StrictEq>: <Reg8: 0, Reg8: 1, Reg8: 0>
+==> 00000161: <Ret>: <Reg8: 0>
+
+

@@ -211,7 +211,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
 
         repoint_references(
             self.cfg, self.graph.root, arm_expr, new_expr,
-            min_block_id=arm_block.id, exclude={arm_result, last}, reader_value=reader_value,
+            min_block_id=arm_block.id, exclude={arm_result, last}, reader_value=reader_value, reached_from=arm_block,
         )
 
         if named_later or stale_readers:

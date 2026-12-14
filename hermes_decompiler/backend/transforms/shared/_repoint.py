@@ -278,7 +278,7 @@ class _RegionCollector(RegionVisitor):
 
 def repoint_references(
         cfg, root, old_expr, new_expr, *, min_block_id: int, exclude: set, structural: bool = True,
-        reader_value=None,
+        reader_value=None, reached_from=None,
 ) -> None:
     """Make every consumer of `old_expr` read `new_expr` instead.
 
@@ -287,6 +287,12 @@ def repoint_references(
     `reader_value(instr)`, when given, picks what each INSTRUCTION reader
     receives instead of `new_expr` (a copy of the merged expression is only
     right while what it names still holds where the reader stands).
+
+    `reached_from` (a block) limits a STRUCTURAL match to the blocks the control flow can reach from it: a
+    look-alike of the arm's value in a block no path leads to (another `case` of a `switch`) is not a reader of the
+    merged value (96/9349 `cmp`: `param1.version` of the `!==` case became a ternary inside the `===` case). Only
+    blocks laid out AFTER `reached_from` are skipped: a block above it that no edge reaches still reads the merge
+    (96/13245 `BottomTabBar`).
 
     `min_block_id` skips blocks that precede the fold (they cannot read a
     definition made after them); `exclude` are the instructions the fold
@@ -337,9 +343,19 @@ def repoint_references(
 
         return replaced_terminators[key]
 
+    reachable: set | None = None
+
     for block in cfg.blocks:
         if block.id < min_block_id:
             continue
+
+        # A copied tail has no edges at all (it is laid out by the structurers): it stays a candidate.
+        if reached_from is not None and structural and block.predecessors and _mentions(block, old_expr, structural):
+            if reachable is None:
+                reachable = _reachable_from(reached_from)
+
+            if block not in reachable and block.address > reached_from.address:
+                continue
 
         for instr in block.instructions:
             if instr.terminator is not None:
@@ -375,6 +391,32 @@ def repoint_references(
             block.terminator = swap(block.terminator, block.instructions[-1] if block.instructions else None)
 
     _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_conditions, condition_value, readers)
+
+
+def _mentions(block, old_expr, structural: bool) -> bool:
+    """True when some value, statement or terminator of `block` contains `old_expr` (the probe changes nothing)."""
+    for instr in block.instructions:
+        for tree in (instr.value, instr.statement):
+            if tree is not None and repoint_node(tree, old_expr, _PROBE, structural=structural)[1]:
+                return True
+
+        if instr.terminator is not None and _repoint_terminator(instr.terminator, old_expr, _PROBE, structural) is not instr.terminator:
+            return True
+
+    return block.terminator is not None and _repoint_terminator(block.terminator, old_expr, _PROBE, structural) is not block.terminator
+
+
+def _reachable_from(start) -> set:
+    seen = {start}
+    stack = [start]
+
+    while stack:
+        for successor in stack.pop().successors:
+            if successor not in seen:
+                seen.add(successor)
+                stack.append(successor)
+
+    return seen
 
 
 def _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_conditions, condition_value,
