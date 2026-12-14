@@ -217,7 +217,11 @@ class LoopBreakStructurer(RegionStructurer):
                 # conditional and IS a legitimate break candidate.
                 continue
 
-            if item in loop.latches and header_is_guard:
+            if (
+                    item in loop.latches
+                    and header_is_guard
+                    and not (structurer is not None and structurer._latch_exit_is_terminal(loop, item))
+            ):
                 # Mirror: only exclude the latch when the header holds the
                 # real guard (top-tested) - a latch's own back-edge test
                 # is then unconditional and never itself a break shape.
