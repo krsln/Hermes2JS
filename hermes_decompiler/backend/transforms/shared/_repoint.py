@@ -30,7 +30,9 @@ from typing import Any
 from hermes_decompiler.backend.regions import RegionVisitor, LoopRegion
 from hermes_decompiler.ir import Node
 from hermes_decompiler.ir.Operators import LogicalOperator
-from hermes_decompiler.ir.expressions import AssignmentExpression, BinaryExpression, Identifier, MemberExpression
+from hermes_decompiler.ir.expressions import (
+    AssignmentExpression, BinaryExpression, ConditionalExpression, Identifier, MemberExpression,
+)
 from ._purity import TRIVIAL_NODE_TYPES, has_side_effects
 
 __all__ = ["repoint_node", "repoint_references", "sibling_arm_instructions", "reclaim_definition",
@@ -119,6 +121,18 @@ def repoint_node(node, old_expr, new_expr, *, structural: bool = True) -> tuple[
             and old_cls in type(node).__mro__
             and node.structurally_equal(old_expr)):
         return new_expr, True
+
+    # `T ? c : old` already holds the fold `T ? c : <old>` would make: repointing its alternate again would print
+    # the ternary twice (`a == null ? undefined : a == null ? undefined : a.b`, 96/7096).
+    if (
+            structural
+            and isinstance(node, ConditionalExpression)
+            and isinstance(new_expr, ConditionalExpression)
+            and node.alternate.structurally_equal(old_expr)
+            and node.test.structurally_equal(new_expr.test)
+            and node.consequent.structurally_equal(new_expr.consequent)
+    ):
+        return node, False
 
     names = _field_names(type(node))
 

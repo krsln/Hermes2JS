@@ -1047,3 +1047,13 @@ def test_a_look_alike_in_another_case_is_not_a_reader_of_the_merged_ternary():
 
     assert 'r1 = r3 !== "object" ? param1 : param1.version;' in code
     assert 'r1 !== "object" ? param1 : param1.version;\n' not in code.split('case "!==":')[0]
+
+
+def test_a_ternary_is_not_folded_into_its_own_alternate_again():
+    """F-31 scan, 96/7096: `r3 = arguments.length <= 0 ? undefined : arguments.length <= 0 ? undefined : arguments[0];`.
+    The read already held the folded ternary, and its `arguments[0]` matched the next fold's arm value again."""
+    hasm = (Path(__file__).parent / "data" / "ternary_repeated_fold_96_7096.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 7096, strict=False), verbose=False, raw=False)
+
+    assert "undefined : arguments.length <= 0 ? undefined" not in code
+    assert "r3 = arguments.length <= 0 ? undefined : arguments[0];" in code
