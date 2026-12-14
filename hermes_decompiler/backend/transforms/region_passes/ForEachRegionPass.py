@@ -303,7 +303,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         self._drop_exit_test(loop)
         self._fold_binding_pattern(loop)
 
-    def _drop_exit_test(self, loop: LoopRegion) -> None:
+    def _drop_exit_test(self, loop: LoopRegion, strict: bool = False) -> None:
         """`for (x of xs) { if (rN === undefined) continue outer; ... }` -> the `if` goes.
 
         When the loop is the last thing in the body of an enclosing loop, the iterator's done test jumps to that
@@ -311,13 +311,13 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         96/1303 `processColorStops`). A `for-of` ends by itself and falls into the same latch, so the test is
         noise (and reads a register the body sets only after it). Only when nothing follows the loop on the way
         up to that enclosing loop."""
-        child = self._exit_test(loop)
+        child = self._exit_test(loop, strict)
 
         if child is not None:
             loop.body.children.remove(child)
             loop.body.invalidate_coverage()
 
-    def _exit_test(self, loop: LoopRegion) -> Any:
+    def _exit_test(self, loop: LoopRegion, strict: bool = False) -> Any:
         """The `if (rN === undefined) continue outer;` among the first children of `loop`'s body, or None."""
         for child in loop.body.children[:3]:
             if not isinstance(child, IfRegion):
@@ -341,7 +341,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
             if not (len(statements) == 1 and isinstance(statements[0], ContinueStatement)):
                 return None
 
-            target = self._enclosing_loop_it_ends(loop)
+            target = self._enclosing_loop_it_ends(loop, strict)
 
             if target is None or statements[0].label is None or statements[0].label.name != getattr(target.label, "name", target.label):
                 return None
@@ -351,7 +351,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         return None
 
     @staticmethod
-    def _enclosing_loop_it_ends(loop: LoopRegion) -> Any:
+    def _enclosing_loop_it_ends(loop: LoopRegion, strict: bool = False) -> Any:
         """The loop whose body `loop` is the very last thing of (through `if`/`try` arms), else None."""
         node = loop
 
@@ -385,6 +385,15 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
                     return None
             elif isinstance(parent, LoopRegion):
                 return parent if parent.body is node else None
+            elif strict and isinstance(parent, IfRegion):
+                # `if (guard) { <latch code>; continue; } else { for-in }`: the loop's exit lands on the latch code
+                # the other arm prints, so the done test is not noise (96/1132 `processBoxShadow`).
+                other = parent.else_body if parent.then_body is node else parent.then_body
+
+                if other is not None and any(
+                        not _prints_nothing(block) for block in getattr(other, "covered_blocks", ())
+                ):
+                    return None
 
             node = parent
 
@@ -535,7 +544,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         self._strip_next_call_scaffold(
             header_block, next_instr, keep_read_copy=lambda copy: carried or self._copy_is_read(copy, loop))
         self._for_in_loops.append(loop)
-        self._drop_exit_test(loop)
+        self._drop_exit_test(loop, strict=True)
 
     def _copy_is_read(self, copy, loop) -> bool:
         """A `Mov` in front of `GetNextPName` is not an iterator priming copy: the completion-value copy
