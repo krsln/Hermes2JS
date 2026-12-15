@@ -1,0 +1,64 @@
+
+=> [Function #13551 "build" of 217 bytes]: 3 params, frame size=34, strict=1, exc handler=0, debug info=0  @ offset 0x0025b899
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 15, UInt8: 2>
+==> 00000003: <LoadConstNull>: <Reg8: 6>
+==> 00000005: <Eq>: <Reg8: 7, Reg8: 15, Reg8: 6>
+==> 00000009: <LoadConstUndefined>: <Reg8: 5>
+==> 0000000b: <LoadConstUndefined>: <Reg8: 8>
+==> 0000000d: <JmpTrue>: <Addr8: 8, Reg8: 7>  # Address: 00000015
+==> 00000010: <GetByIdShort>: <Reg8: 8, Reg8: 15, UInt8: 0, string_id: 237>  # String: 'target' (Identifier)
+==> 00000015: <GetParentEnvironment>: <Reg8: 14, UInt8: 0>
+==> 00000018: <JNotEqual>: <Addr8: 14, Reg8: 8, Reg8: 6>  # Address: 00000026
+==> 0000001c: <LoadFromEnvironment>: <Reg8: 9, Reg8: 14, UInt8: 0>
+==> 00000020: <GetById>: <Reg8: 8, Reg8: 9, UInt8: 1, string_id: 6672>  # String: 'Default' (Identifier)
+==> 00000026: <LoadParam>: <Reg8: 13, UInt8: 1>
+==> 00000029: <NewObjectWithBuffer>: <Reg8: 12, UInt16: 1902, UInt16: 20>  # Object: {'target': null}
+==> 0000002f: <PutOwnBySlotIdx>: <Reg8: 12, Reg8: 8, UInt8: 0>
+==> 00000033: <NewObject>: <Reg8: 8>
+==> 00000035: <Mov>: <Reg8: 10, Reg8: 13>
+==> 00000038: <LoadConstTrue>: <Reg8: 7>
+==> 0000003a: <GetPNameList>: <Reg8: 11, Reg8: 10, Reg8: 2, Reg8: 3>
+==> 0000003f: <JmpUndefinedLong>: <Addr32: 152, Reg8: 11>  # Address: 000000d7
+==> 00000045: <GetNextPName>: <Reg8: 9, Reg8: 11, Reg8: 10, Reg8: 2, Reg8: 3>
+==> 0000004b: <JmpUndefinedLong>: <Addr32: 140, Reg8: 9>  # Address: 000000d7
+==> 00000051: <Mov>: <Reg8: 17, Reg8: 9>
+==> 00000054: <LoadFromEnvironment>: <Reg8: 16, Reg8: 14, UInt8: 1>
+==> 00000058: <GetByVal>: <Reg8: 18, Reg8: 16, Reg8: 17>
+==> 0000005c: <GetByVal>: <Reg8: 16, Reg8: 13, Reg8: 17>
+==> 00000060: <JStrictEqual>: <Addr8: 110, Reg8: 18, Reg8: 7>  # Address: 000000ce
+==> 00000064: <JmpFalse>: <Addr8: 79, Reg8: 18>  # Address: 000000b3
+==> 00000067: <JStrictEqual>: <Addr8: 76, Reg8: 16, Reg8: 5>  # Address: 000000b3
+==> 0000006b: <Call3>: <Reg8: 18, Reg8: 18, Reg8: 5, Reg8: 16, Reg8: 12>
+==> 00000071: <LoadFromEnvironment>: <Reg8: 19, Reg8: 14, UInt8: 2>
+==> 00000075: <Call2>: <Reg8: 20, Reg8: 19, Reg8: 5, Reg8: 18>
+==> 0000007a: <JmpFalse>: <Addr8: 51, Reg8: 20>  # Address: 000000ad
+==> 0000007d: <Call2>: <Reg8: 19, Reg8: 19, Reg8: 5, Reg8: 16>
+==> 00000082: <JmpTrue>: <Addr8: 43, Reg8: 19>  # Address: 000000ad
+==> 00000085: <Mov>: <Reg8: 20, Reg8: 18>
+==> 00000088: <GetPNameList>: <Reg8: 21, Reg8: 20, Reg8: 0, Reg8: 1>
+==> 0000008d: <JmpUndefined>: <Addr8: -72, Reg8: 21>  # Address: 00000045
+==> 00000090: <GetNextPName>: <Reg8: 19, Reg8: 21, Reg8: 20, Reg8: 0, Reg8: 1>
+==> 00000096: <JmpUndefined>: <Addr8: -81, Reg8: 19>  # Address: 00000045
+==> 00000099: <Mov>: <Reg8: 23, Reg8: 19>
+==> 0000009c: <IsIn>: <Reg8: 4, Reg8: 23, Reg8: 8>
+==> 000000a0: <JmpTrue>: <Addr8: -16, Reg8: 4>  # Address: 00000090
+==> 000000a3: <GetByVal>: <Reg8: 22, Reg8: 18, Reg8: 23>
+==> 000000a7: <PutByValStrict>: <Reg8: 8, Reg8: 23, Reg8: 22>
+==> 000000ab: <Jmp>: <Addr8: -27>  # Address: 00000090
+==> 000000ad: <PutByValStrict>: <Reg8: 8, Reg8: 17, Reg8: 18>
+==> 000000b1: <Jmp>: <Addr8: -108>  # Address: 00000045
+==> 000000b3: <Eq>: <Reg8: 4, Reg8: 15, Reg8: 6>
+==> 000000b7: <LoadConstUndefined>: <Reg8: 18>
+==> 000000b9: <JmpTrue>: <Addr8: 9, Reg8: 4>  # Address: 000000c2
+==> 000000bc: <GetById>: <Reg8: 18, Reg8: 15, UInt8: 2, string_id: 12639>  # String: 'includeUnprocessed' (Identifier)
+==> 000000c2: <JmpFalse>: <Addr8: -125, Reg8: 18>  # Address: 00000045
+==> 000000c5: <PutByValStrict>: <Reg8: 8, Reg8: 17, Reg8: 16>
+==> 000000c9: <JmpLong>: <Addr32: -132>  # Address: 00000045
+==> 000000ce: <PutByValStrict>: <Reg8: 8, Reg8: 17, Reg8: 16>
+==> 000000d2: <JmpLong>: <Addr32: -141>  # Address: 00000045
+==> 000000d7: <Ret>: <Reg8: 8>
+
+

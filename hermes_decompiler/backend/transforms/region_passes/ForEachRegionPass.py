@@ -578,6 +578,9 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         arm = loop.parent
         guard = getattr(arm, "parent", None)
 
+        if isinstance(arm, SequenceRegion) and self._drop_continue_guard(loop, arm):
+            return
+
         if not isinstance(arm, SequenceRegion) or not isinstance(guard, IfRegion):
             return
 
@@ -676,6 +679,93 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         loop.parent = outer
         outer.invalidate_coverage()
         block.instructions.remove(instr)
+
+    def _drop_continue_guard(self, loop: LoopRegion, sequence: SequenceRegion) -> bool:
+        """`if (rN === undefined) { continue; } for (k in obj) { if (rK === undefined) continue outer; ... }`
+        -> `for (k in obj) { ... }` (98/13551 `build`).
+
+        The loop is the guard's next sibling and ends the enclosing loop, so both the guard (`GetPNameList` is
+        `undefined` only for null/undefined, which loop zero times) and the exit test fall into the same latch."""
+        children = [c for c in sequence.children if not (isinstance(c, BasicBlock) and not c.instructions)]
+
+        if loop not in children or children.index(loop) == 0:
+            return False
+
+        guard = children[children.index(loop) - 1]
+        condition = getattr(guard, "condition", None)
+
+        if not (
+                isinstance(guard, IfRegion)
+                and guard.else_body is None
+                and isinstance(condition, BinaryExpression)
+                and condition.operator == BinaryOperator.STRICT_EQUAL
+                and isinstance(condition.left, Identifier)
+                and isinstance(condition.right, UndefinedLiteral)
+                and condition.left.name[0] == "r"
+                and condition.left.name[1:].isdigit()
+                and isinstance(guard.then_body, SequenceRegion)
+        ):
+            return False
+
+        then_blocks: Any = guard.then_body.children
+
+        if not (
+                all(isinstance(c, BasicBlock) for c in then_blocks)
+                and [i for b in then_blocks for i in b.instructions if i.statement is not None or i.dest_reg is not None]
+                and all(
+                    i.dest_reg is None and (i.statement is None or isinstance(i.statement, ContinueStatement))
+                    for b in then_blocks for i in b.instructions
+                )
+                and any(isinstance(i.statement, ContinueStatement) and i.statement.label is None
+                        for b in then_blocks for i in b.instructions)
+        ):
+            return False
+
+        exit_test = self._exit_test(loop)
+        target = self._enclosing_loop_it_ends(loop)
+        node: Any = guard
+
+        while node is not None and not isinstance(node, LoopRegion):
+            node = getattr(node, "parent", None)
+
+        if exit_test is None or target is None or node is not target:
+            return False
+
+        register = int(condition.left.name[1:])
+        definition = None
+
+        for block in self.cfg.blocks:
+            for instr in block.instructions:
+                if (
+                        instr.dest_reg == register
+                        and instr.handler == "GetPNameList"
+                        and self._match_call(instr.value, "HermesPropertyIterator") is loop.iterable
+                        and (definition is None or instr.address > definition[1].address)
+                ):
+                    definition = (block, instr)
+
+        if definition is None:
+            return False
+
+        block, instr = definition
+        live = SimpleNamespace(blocks=[b for b in self.cfg.blocks if b in self.graph.root.covered_blocks])
+        guard.condition = None
+
+        try:
+            read_later = _reads_register_by_name(live, register, instr.address, root=self.graph.root)
+        finally:
+            guard.condition = condition
+
+        if read_later:
+            return False
+
+        loop.body.children.remove(exit_test)
+        loop.body.invalidate_coverage()
+        sequence.children.remove(guard)
+        sequence.invalidate_coverage()
+        block.instructions.remove(instr)
+
+        return True
 
     def _merge_inverted_guard(self, loop: LoopRegion, guard: IfRegion) -> None:
         """`if (rN === undefined) { A; continue; } else { for (k in obj) { if (rK === undefined) continue outer; ... } }`
