@@ -59,6 +59,13 @@ def _is_carried_constant(instr) -> bool:
     return instr.statement is None and isinstance(instr.value, (BooleanLiteral, NumericLiteral, StringLiteral, NullLiteral, UndefinedLiteral))
 
 
+def _is_carried_copy(instr) -> bool:
+    """A `Mov` whose source was folded into a member read (`r11 = r8.bubblingEventTypes;`, 98/2140
+    `getNativeComponentAttributes`): a loop variable re-primed at the top of a `for-in` header from a register that
+    already holds the value. It stays in the loop, like the other carried copies."""
+    return instr.handler == "Mov" and instr.value is not None
+
+
 def _prints_nothing(item) -> bool:
     """A block with no statement and no value: only its jump is left."""
     return isinstance(item, BasicBlock) and all(i.statement is None and i.value is None for i in item.instructions)
@@ -533,6 +540,21 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         if obj is None:
             return
 
+        # A header that copies a member read before the call (`_is_carried_copy`) is only a `for-in` when its done test
+        # is the loop's own condition or can go: a `continue <outer>` test that stays would be dead in a `for-in`,
+        # whose end runs what follows the loop instead (98/2140 `getNativeComponentAttributes`, the inner loop).
+        index = header_block.instructions.index(next_instr)
+
+        if (
+                loop.condition is None
+                and any(
+                    _is_carried_copy(i) and not (_is_plain_register_copy(i) or _is_carried_constant(i))
+                    for i in header_block.instructions[:index]
+                )
+                and self._exit_test(loop, strict=True) is None
+        ):
+            return
+
         loop.loop_kind = LoopKind.FOR_IN
         loop.iterable = obj
         loop.loop_binding = next_instr.dest_reg
@@ -941,7 +963,11 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         # r22 = r5; r3 = r23; ...`, 96/1339 `parseDropShadow`): any run of plain copies up to `max_copies` before the
         # call. They stay in the loop (the body reads them); only the call's own scaffold is removed.
         for index in range(min(max_copies, len(instructions) - 1)):
-            if not (_is_plain_register_copy(instructions[index]) or _is_carried_constant(instructions[index])):
+            if not (
+                    _is_plain_register_copy(instructions[index])
+                    or _is_carried_constant(instructions[index])
+                    or _is_carried_copy(instructions[index])
+            ):
                 break
 
             call = ForEachRegionPass._match_next_call_instr(instructions[index + 1], method_name)
