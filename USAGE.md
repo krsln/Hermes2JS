@@ -135,13 +135,13 @@ python scripts/decompile_sections.py -i ./apps/testy/96/output/sections/ -o ./ap
 python scripts/decompile_sections.py -i ./apps/testy/98/output/sections/ -o ./apps/testy/98/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/98/output/sections/ -o ./apps/testy/98/output/results/ --log-level WARNING
 # WARNING  | count: 60
-# Elapsed: 4m 54s
+# Elapsed: 3m 49s
 
 ## 99
 python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/ --log-level WARNING
 # WARNING  | count: 68
-# Elapsed: 4m 27s
+# Elapsed: 3m 47s
 
 ```
  
