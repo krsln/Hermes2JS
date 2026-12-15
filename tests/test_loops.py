@@ -1265,3 +1265,15 @@ def test_a_property_list_guard_runs_the_after_loop_code_after_the_for_in():
     assert "continue loop_4" not in code
     assert "HermesPropertyIterator" not in code
     assert "            }\n            r20 = r0;\n            r18 = r15;\n            r18 = r20.push(r18);\n        }\n        return r0;" in code
+
+
+def test_a_for_in_after_a_continue_guard_ends_the_loop_by_itself():
+    """F-139, 98/13551 `build`: `r21 = HermesPropertyIterator(r20); if (r21 === undefined) { continue; } for (const r19 in
+    r20) { if (r19 === undefined) continue loop_5; ... }`. The guard and the exit test fall into the same latch the loop
+    ends in, and a `for-in` over null/undefined runs zero times, so both go."""
+    hasm = (Path(__file__).parent / "data" / "for_in_continue_guard_98_13551.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 13551, strict=False), verbose=False, raw=False)
+
+    assert "HermesPropertyIterator" not in code
+    assert "continue loop_5" not in code
+    assert "for (const r19 in r20) {\n                    r23 = r19;" in code
