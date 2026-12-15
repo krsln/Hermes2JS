@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 from collections import deque
 
@@ -135,6 +137,21 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         loop.update = None
         loop.loop_kind = LoopKind.WHILE
 
+        if header in loop.latches:
+            self._extract_self_loop(loop)
+            return
+
+        if self._try_guarded_latch(loop):
+            return
+
+        if self._try_top_tested(loop):
+            return
+
+        self._extract_bottom_tested_fallback(loop)
+
+    def _extract_self_loop(self, loop: LoopRegion) -> None:
+        header = loop.header_block
+
         # ------------------------------------------------------------------
         # 1. Self-loop
         # ------------------------------------------------------------------
@@ -151,6 +168,9 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
                 header.id, header.address,
             )
             return
+
+    def _try_guarded_latch(self, loop: LoopRegion) -> bool:
+        """Step 2: a single latch with its own conditional guard; True when it was classified."""
 
         # ------------------------------------------------------------------
         # 2. Bottom-tested loop, tried FIRST when the latch itself carries
@@ -179,13 +199,19 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             update_block = self._find_for_update_block(loop, latch)
 
             if self._classify_bottom_tested(loop, latch, update_block):
-                return
+                return True
 
             # Latch had a conditional branch but didn't parse as a valid
             # guard (both edges leave / both stay) - fall through to the
             # top-tested attempt below rather than giving up immediately;
             # a malformed bottom-tested guess shouldn't block a genuinely
             # valid top-tested reading of the header.
+
+        return False
+
+    def _try_top_tested(self, loop: LoopRegion) -> bool:
+        """Step 3: `while (...)`; True when the header's own branch was the guard."""
+        header = loop.header_block
 
         # ------------------------------------------------------------------
         # 3. Top-tested loop: while (...)
@@ -199,11 +225,17 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             # so express it as `while (true) { <header>; if (!cond) break; ... }`
             # instead, which keeps the original execution order exactly.
             if self._guard_as_leading_break(header, loop):
-                return
+                return True
 
         if self._consume_guard(header, loop, LoopKind.WHILE, update_block=None):
             loop.continue_target = header
-            return
+            return True
+
+        return False
+
+    def _extract_bottom_tested_fallback(self, loop: LoopRegion) -> None:
+        """Step 4: bottom-tested loop, generic fallback."""
+        header = loop.header_block
 
         # ------------------------------------------------------------------
         # 4. Bottom-tested loop, generic fallback (multi-latch or a latch
@@ -315,6 +347,8 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         loop.loop_kind = LoopKind.ENDLESS
         loop.continue_target = header
 
+        assert continue_condition is not None
+
         if (
                 isinstance(continue_condition, UnaryExpression)
                 and continue_condition.operator == UnaryOperator.LOGICAL_NOT
@@ -325,7 +359,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
 
         from hermes_decompiler.frontend.opcode import OpcodeEntry, OpcodeResult
 
-        new_id = max((block.id for block in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
         break_block = BasicBlock(new_id, address=header.address)
         entry = OpcodeEntry(bytecode="<synthetic>: BreakStatement", hex_address="")
         break_block.instructions.append(OpcodeResult(entry, statement=BreakStatement(label=None)))
@@ -340,6 +374,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         if_region.else_body = None
 
         owner = self.graph.owner(header)
+        assert owner is not None
         self.graph.insert_at(owner, owner.children.index(header) + 1, if_region)
 
         return True
@@ -358,7 +393,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         ) and last.address == -1:
             return
 
-        block = BasicBlock(max(b.id for b in self.graph.block_owner) + 1, address=-1)
+        block = BasicBlock(self.cfg.allocate_block_id(), address=-1)
         entry = OpcodeEntry(bytecode="<synthetic>: BreakStatement", hex_address="")
         block.instructions.append(OpcodeResult(entry, statement=BreakStatement(label=None)))
         self.graph.transfer([block], loop.body)
@@ -454,63 +489,11 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             self._break_at_end_of_body(loop)
             return False
 
-        if update_block is not None:
-            if self._consume_guard(latch, loop, LoopKind.FOR, update_block=update_block):
-                loop.update_block = update_block
-                loop.continue_target = update_block
-
-                induction_reg = self._infer_induction_register(
-                    loop.condition, loop.update_block, loop.condition_block,
-                )
-
-                safe = (
-                        induction_reg is not None
-                        and self._condition_boundary_registers_safe(loop, induction_reg)
-                )
-
-                if safe:
-                    # `_extract_initializer` BEFORE `_extract_update`,
-                    # reversing `_extract_for_components`'s own order:
-                    # `_extract_update` REMOVES the induction register's
-                    # update instruction from `update_block` the moment
-                    # it finds it, with nothing that would put it back
-                    # were this to revert to `do-while` afterward - so
-                    # the initializer check below has to happen, and
-                    # potentially trigger that revert, BEFORE
-                    # `_extract_update` ever touches `update_block`. The
-                    # two are otherwise independent (different blocks),
-                    # so swapping them is not a behavior change on its
-                    # own for the case that stays `for`.
-                    self._extract_initializer(loop)
-
-                    if (
-                            loop.initializer is None
-                            and self._find_pre_loop_definition(loop, induction_reg) is None
-                    ):
-                        safe = False
-
-                if safe:
-                    # Only a loop that stays a `for`: its header is checked
-                    # before the first iteration, which is what the safety
-                    # checks above vouch for.
-                    self._inline_condition_operands(loop, loop.update_block, induction_reg)
-                    self._extract_update(loop)
-                    return True
-
-                # `loop.condition`/`loop.condition_block` (already set by
-                # `_consume_guard` above) stay exactly as they are - a
-                # `do-while`'s condition is the same expression, just
-                # checked at a different point - so nothing about them
-                # needs undoing here. `loop.initializer` (if the
-                # induction-register check above is what failed) is left
-                # as whatever `_extract_initializer` produced - `None` in
-                # the failing case, since a `do-while` has no header slot
-                # for it anyway.
-                loop.loop_kind = LoopKind.DO_WHILE
-                loop.update_block = None
-                loop.continue_target = self._continue_target_of_do_while(latch)
-                self._inline_condition_operands(loop, loop.condition_block)
-                return True
+        if update_block is not None and self._consume_guard(
+                latch, loop, LoopKind.FOR, update_block=update_block):
+            if not self._settle_as_for(loop, update_block):
+                self._demote_to_do_while(loop, latch)
+            return True
 
         if self._consume_guard(latch, loop, LoopKind.DO_WHILE, update_block=None):
             loop.continue_target = self._continue_target_of_do_while(latch)
@@ -518,6 +501,70 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             return True
 
         return False
+
+    def _settle_as_for(self, loop: LoopRegion, update_block: BasicBlock) -> bool:
+        """`_consume_guard` took the latch as a `for` guard: True when the loop stays a `for` (header
+        extracted), False when it has to become a `do-while` (see `_classify_bottom_tested`)."""
+        loop.update_block = update_block
+        loop.continue_target = update_block
+
+        induction_reg = self._infer_induction_register(
+            loop.condition, loop.update_block, loop.condition_block,
+        )
+
+        safe = (
+                induction_reg is not None
+                and self._condition_boundary_registers_safe(loop, induction_reg)
+        )
+
+        if safe:
+            # `_extract_initializer` BEFORE `_extract_update`,
+            # reversing `_extract_for_components`'s own order:
+            # `_extract_update` REMOVES the induction register's
+            # update instruction from `update_block` the moment
+            # it finds it, with nothing that would put it back
+            # were this to revert to `do-while` afterward - so
+            # the initializer check below has to happen, and
+            # potentially trigger that revert, BEFORE
+            # `_extract_update` ever touches `update_block`. The
+            # two are otherwise independent (different blocks),
+            # so swapping them is not a behavior change on its
+            # own for the case that stays `for`.
+            self._extract_initializer(loop)
+
+            if loop.initializer is None and induction_reg is not None:
+                definition = self._find_pre_loop_definition(loop, induction_reg)
+
+                # A definition laid out AFTER the header only reaches it over an outer loop's back edge, never on
+                # the first entry (96/2131: `r15 = r13.return` further down feeds `for (; r15 < r13; )`).
+                if definition is None or definition.address > loop.header_block.address:
+                    safe = False
+
+        if safe:
+            # Only a loop that stays a `for`: its header is checked
+            # before the first iteration, which is what the safety
+            # checks above vouch for.
+            self._inline_condition_operands(loop, loop.update_block, induction_reg)
+            self._extract_update(loop)
+            return True
+
+        return False
+
+    def _demote_to_do_while(self, loop: LoopRegion, latch: BasicBlock) -> None:
+        """The `for` reading was rejected: the same condition, checked after the body."""
+        # `loop.condition`/`loop.condition_block` (already set by
+        # `_consume_guard` above) stay exactly as they are - a
+        # `do-while`'s condition is the same expression, just
+        # checked at a different point - so nothing about them
+        # needs undoing here. `loop.initializer` (if the
+        # induction-register check above is what failed) is left
+        # as whatever `_extract_initializer` produced - `None` in
+        # the failing case, since a `do-while` has no header slot
+        # for it anyway.
+        loop.loop_kind = LoopKind.DO_WHILE
+        loop.update_block = None
+        loop.continue_target = self._continue_target_of_do_while(latch)
+        self._inline_condition_operands(loop, loop.condition_block)
 
     @staticmethod
     def _continue_target_of_do_while(latch: BasicBlock) -> BasicBlock | None:
@@ -677,7 +724,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         return True
 
     @staticmethod
-    def _find_pre_loop_definition(loop: LoopRegion, reg: int):
+    def _find_pre_loop_definition(loop: LoopRegion, reg: int) -> Any:
         """Backward BFS for `reg`'s reaching definition, confined
         entirely to blocks OUTSIDE the loop body.
 
@@ -1235,7 +1282,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
     def _infer_induction_register(
             self,
             condition: Expression | None,
-            update_block: BasicBlock,
+            update_block: BasicBlock | None,
             condition_block: BasicBlock | None = None,
     ) -> int | None:
         """Identify the induction register via reaching definitions.

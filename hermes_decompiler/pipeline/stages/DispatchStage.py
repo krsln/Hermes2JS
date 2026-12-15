@@ -9,7 +9,7 @@ logger = get_logger(__name__)
 class DispatchStage(PipelineStage):
     """Runs every bytecode line through its opcode handler."""
 
-    def __init__(self, strict: bool = False):
+    def __init__(self, strict: bool = False) -> None:
         self._strict = strict
 
     def run(self, context: PipelineContext) -> PipelineContext:

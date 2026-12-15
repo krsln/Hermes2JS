@@ -57,8 +57,6 @@ function defaultParameterTest(param1) {
     // USED → r3 = console;
     // CODE → addr:101 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)
     // USED → r2 = console.log;
-    // CODE → addr:106 | <LoadParam>: <Reg8: 1, UInt8: 1>
-    // USED → r1 = param1;
     // CODE → addr:109 | <Add>: <Reg8: 1, Reg8: 1, Reg8: 5>
     r1 = param1 + r5;
     // CODE → addr:113 | <Call3>: <Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 1>

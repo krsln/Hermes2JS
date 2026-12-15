@@ -259,7 +259,7 @@ class IfTailMergeRegionPass(RegionPass, RegionVisitor):
         self._trim_trailing(then_body, then_block, match_count)
         self._trim_trailing(else_body, else_block, match_count)
 
-        new_id = max((block.id for block in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
         merged_block = BasicBlock(new_id, address=matched_instructions[0].address)
         merged_block.instructions = matched_instructions
 

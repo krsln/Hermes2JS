@@ -34,12 +34,12 @@ class TryStructurer(RegionStructurer):
     respectively.
     """
 
-    def __init__(self, graph, cfg):
+    def __init__(self, graph, cfg) -> None:
         super().__init__(graph, cfg)
         self._handler_builder = _HandlerBuilder(graph, cfg)
         self._attacher = _FinallyAttacher(graph)
 
-    def run(self):
+    def run(self) -> None:
 
         # Some functions list two handlers with the identical
         # [start, end] range but different targets (seen e.g., in

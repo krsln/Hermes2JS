@@ -26,10 +26,13 @@ from __future__ import annotations
 import bisect
 import dataclasses
 
+from typing import Any
 from hermes_decompiler.backend.regions import RegionVisitor, LoopRegion
 from hermes_decompiler.ir import Node
 from hermes_decompiler.ir.Operators import LogicalOperator
-from hermes_decompiler.ir.expressions import AssignmentExpression, BinaryExpression, Identifier, MemberExpression
+from hermes_decompiler.ir.expressions import (
+    AssignmentExpression, BinaryExpression, ConditionalExpression, Identifier, MemberExpression,
+)
 from ._purity import TRIVIAL_NODE_TYPES, has_side_effects
 
 __all__ = ["repoint_node", "repoint_references", "sibling_arm_instructions", "reclaim_definition",
@@ -42,8 +45,50 @@ MAX_INLINED_CONDITION_NODES = 30
 # Attributes of a region that hold a single expression.
 _REGION_EXPRESSION_ATTRIBUTES = ("condition", "initializer", "update", "iterable", "discriminant")
 
+_FIELD_NAMES: dict[type, tuple[str, ...] | None] = {}
+_IS_NODE: dict[type, bool] = {}
 
-def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
+
+def _field_names(cls: type) -> tuple[str, ...] | None:
+    """The field names of a dataclass `Node` type (`None` for anything else), looked up once per type.
+
+    `dataclasses.fields` and the `isinstance` checks against the abstract `Node` dominated the profile of the
+    region passes (about a quarter of the decompile time); the answer only depends on the type.
+    """
+    try:
+        return _FIELD_NAMES[cls]
+    except KeyError:
+        names = None
+
+        if dataclasses.is_dataclass(cls) and issubclass(cls, Node):
+            names = tuple(field.name for field in dataclasses.fields(cls))
+
+        _FIELD_NAMES[cls] = names
+        return names
+
+
+def _is_node(value) -> bool:
+    cls = type(value)
+
+    try:
+        return _IS_NODE[cls]
+    except KeyError:
+        result = _IS_NODE[cls] = issubclass(cls, Node)
+        return result
+
+
+_TRIVIAL: dict[type, bool] = {}
+
+
+def _is_trivial(cls: type) -> bool:
+    try:
+        return _TRIVIAL[cls]
+    except KeyError:
+        result = _TRIVIAL[cls] = issubclass(cls, TRIVIAL_NODE_TYPES)
+        return result
+
+
+def repoint_node(node, old_expr, new_expr, *, structural: bool = True) -> tuple[Any, bool]:
     """Generic, type-agnostic deep replace of `old_expr` with `new_expr`.
 
     Every IR node (Expression and Statement, e.g. ReturnStatement) is a
@@ -67,25 +112,43 @@ def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
     if node is old_expr:
         return new_expr, True
 
+    # `isinstance` against these abstract node classes goes through `ABCMeta`; the MRO test is the same answer
+    # for real subclasses and does not.
+    old_cls = type(old_expr)
+
     if (structural
-            and not isinstance(old_expr, TRIVIAL_NODE_TYPES)
-            and isinstance(node, type(old_expr))
+            and not _is_trivial(old_cls)
+            and old_cls in type(node).__mro__
             and node.structurally_equal(old_expr)):
         return new_expr, True
 
-    if not dataclasses.is_dataclass(node) or not isinstance(node, Node):
+    # `T ? c : old` already holds the fold `T ? c : <old>` would make: repointing its alternate again would print
+    # the ternary twice (`a == null ? undefined : a == null ? undefined : a.b`, 96/7096).
+    if (
+            structural
+            and isinstance(node, ConditionalExpression)
+            and isinstance(new_expr, ConditionalExpression)
+            and node.alternate.structurally_equal(old_expr)
+            and node.test.structurally_equal(new_expr.test)
+            and node.consequent.structurally_equal(new_expr.consequent)
+    ):
+        return node, False
+
+    names = _field_names(type(node))
+
+    if names is None:
         return node, False
 
     updates = {}
 
-    for field in dataclasses.fields(node):
-        value = getattr(node, field.name)
+    for name in names:
+        value = getattr(node, name)
 
-        if isinstance(value, Node):
+        if _is_node(value):
             # The member an assignment WRITES (`this.mode = r1.mode || this.mode || null`) is a target, not a read
             # of the folded value that happens to print the same (96/3440 `Request`): only its operands are read.
             if (
-                    field.name == "left"
+                    name == "left"
                     and isinstance(node, AssignmentExpression)
                     and isinstance(value, MemberExpression)
                     and value is not old_expr
@@ -95,14 +158,14 @@ def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
                 new_value, changed = repoint_node(value, old_expr, new_expr, structural=structural)
 
             if changed:
-                updates[field.name] = new_value
+                updates[name] = new_value
 
         elif isinstance(value, tuple):
             new_items = []
             tuple_changed = False
 
             for item in value:
-                if isinstance(item, Node):
+                if _is_node(item):
                     new_item, changed = repoint_node(item, old_expr, new_expr, structural=structural)
                     tuple_changed = tuple_changed or changed
                     new_items.append(new_item)
@@ -110,7 +173,7 @@ def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
                     new_items.append(item)
 
             if tuple_changed:
-                updates[field.name] = tuple(new_items)
+                updates[name] = tuple(new_items)
 
     if not updates:
         return node, False
@@ -118,7 +181,7 @@ def repoint_node(node, old_expr, new_expr, *, structural: bool = True):
     return _drop_repeated_operand(dataclasses.replace(node, **updates)), True
 
 
-def _repoint_operands(member, old_expr, new_expr, structural: bool):
+def _repoint_operands(member, old_expr, new_expr, structural: bool) -> tuple[Any, bool]:
     """`repoint_node` over a written member's object and property, never the member itself."""
     updates = {}
 
@@ -137,7 +200,7 @@ def _repoint_operands(member, old_expr, new_expr, structural: bool):
     return dataclasses.replace(member, **updates), True
 
 
-def _drop_repeated_operand(node):
+def _drop_repeated_operand(node) -> Any:
     """`A && (A && B)` -> `A && B` (and the same for `||`) once a repoint has built it (F-151).
 
     A source expression that occurs twice folds twice, and the second fold's structural match finds the first
@@ -195,7 +258,7 @@ def _node_count(node, limit: int) -> int:
     return count
 
 
-def _repoint_terminator(terminator, old_expr, new_expr, structural=True):
+def _repoint_terminator(terminator, old_expr, new_expr, structural=True) -> Any:
     """Terminators are frozen dataclasses but not `Node`s; only their
     expression fields (condition / value / selector) can hold `old_expr`."""
     updates = {}
@@ -215,6 +278,9 @@ def _repoint_terminator(terminator, old_expr, new_expr, structural=True):
     return dataclasses.replace(terminator, **updates)
 
 
+_PROBE = Identifier(name="__reader_probe__")
+
+
 class _RegionCollector(RegionVisitor):
     def __init__(self) -> None:
         self.regions: list = []
@@ -226,7 +292,7 @@ class _RegionCollector(RegionVisitor):
 
 def repoint_references(
         cfg, root, old_expr, new_expr, *, min_block_id: int, exclude: set, structural: bool = True,
-        reader_value=None,
+        reader_value=None, reached_from=None,
 ) -> None:
     """Make every consumer of `old_expr` read `new_expr` instead.
 
@@ -235,6 +301,12 @@ def repoint_references(
     `reader_value(instr)`, when given, picks what each INSTRUCTION reader
     receives instead of `new_expr` (a copy of the merged expression is only
     right while what it names still holds where the reader stands).
+
+    `reached_from` (a block) limits a STRUCTURAL match to the blocks the control flow can reach from it: a
+    look-alike of the arm's value in a block no path leads to (another `case` of a `switch`) is not a reader of the
+    merged value (96/9349 `cmp`: `param1.version` of the `!==` case became a ternary inside the `===` case). Only
+    blocks laid out AFTER `reached_from` are skipped: a block above it that no edge reaches still reads the merge
+    (96/13245 `BottomTabBar`).
 
     `min_block_id` skips blocks that precede the fold (they cannot read a
     definition made after them); `exclude` are the instructions the fold
@@ -258,7 +330,7 @@ def repoint_references(
     # after `r5` was reassigned). The same `reader_value` that picks an instruction's copy decides.
     readers: list = []
 
-    def condition_value(reader):
+    def condition_value(reader) -> Any:
         if reader_value is None or reader is None:
             return for_conditions
 
@@ -266,11 +338,14 @@ def repoint_references(
 
         return for_conditions if picked is new_expr else picked
 
-    def swap(terminator, reader=None):
+    def swap(terminator, reader=None) -> Any:
         if terminator is None:
             return None
 
         key = id(terminator)
+
+        if key not in replaced_terminators and _repoint_terminator(terminator, old_expr, _PROBE, structural) is terminator:
+            replaced_terminators[key] = terminator
 
         if key not in replaced_terminators:
             replacement = condition_value(reader)
@@ -282,9 +357,19 @@ def repoint_references(
 
         return replaced_terminators[key]
 
+    reachable: set | None = None
+
     for block in cfg.blocks:
         if block.id < min_block_id:
             continue
+
+        # A copied tail has no edges at all (it is laid out by the structurers): it stays a candidate.
+        if reached_from is not None and structural and block.predecessors and _mentions(block, old_expr, structural):
+            if reachable is None:
+                reachable = _reachable_from(reached_from)
+
+            if block not in reachable and block.address > reached_from.address:
+                continue
 
         for instr in block.instructions:
             if instr.terminator is not None:
@@ -293,7 +378,13 @@ def repoint_references(
             if instr in exclude:
                 continue
 
-            replacement = new_expr if reader_value is None else reader_value(instr)
+            # `reader_value` judges a READER: asked of an instruction that never names `old_expr` it would
+            # report a stale reader (and keep the fold's statement printing) for nothing (96/14986).
+            reads_old = reader_value is None or any(
+                repoint_node(tree, old_expr, _PROBE, structural=structural)[1]
+                for tree in (instr.value, instr.statement) if tree is not None
+            )
+            replacement = new_expr if not reads_old or reader_value is None else reader_value(instr)
 
             if _computes_the_same_value(instr, old_expr, structural):
                 new_value, value_changed = instr.value, False
@@ -313,6 +404,38 @@ def repoint_references(
         if block.terminator is not None:
             block.terminator = swap(block.terminator, block.instructions[-1] if block.instructions else None)
 
+    _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_conditions, condition_value, readers)
+
+
+def _mentions(block, old_expr, structural: bool) -> bool:
+    """True when some value, statement or terminator of `block` contains `old_expr` (the probe changes nothing)."""
+    for instr in block.instructions:
+        for tree in (instr.value, instr.statement):
+            if tree is not None and repoint_node(tree, old_expr, _PROBE, structural=structural)[1]:
+                return True
+
+        if instr.terminator is not None and _repoint_terminator(instr.terminator, old_expr, _PROBE, structural) is not instr.terminator:
+            return True
+
+    return block.terminator is not None and _repoint_terminator(block.terminator, old_expr, _PROBE, structural) is not block.terminator
+
+
+def _reachable_from(start) -> set:
+    seen = {start}
+    stack = [start]
+
+    while stack:
+        for successor in stack.pop().successors:
+            if successor not in seen:
+                seen.add(successor)
+                stack.append(successor)
+
+    return seen
+
+
+def _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_conditions, condition_value,
+                     readers) -> None:
+    """The region half of `repoint_references`: the tests of `if`/loop regions and `case` tests."""
     collector = _RegionCollector()
     collector.visit(root)
 
@@ -359,7 +482,7 @@ def repoint_references(
                 case.tests = [repoint_node(test, old_expr, for_conditions, structural=structural)[0] for test in tests]
 
 
-def _branch_reader(readers, condition):
+def _branch_reader(readers, condition) -> Any:
     """The instruction whose branch the region test `condition` was built from (a terminator
     holding the same expression), or None when no branch can be matched."""
     for terminator, reader in readers:
@@ -411,7 +534,7 @@ def sibling_arm_instructions(root, instruction) -> set:
     return found
 
 
-def _preceding_reader(region):
+def _preceding_reader(region) -> Any:
     """The last instruction before `region` in its sequence: where its test is read."""
     children = getattr(getattr(region, "parent", None), "children", None)
 
@@ -541,7 +664,7 @@ class RegisterReadIndex:
     """
 
     def __init__(self, cfg, root) -> None:
-        events = []
+        events: list[tuple] = []
 
         for block in cfg.blocks:
             for instr in block.instructions:

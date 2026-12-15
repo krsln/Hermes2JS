@@ -1,0 +1,47 @@
+
+=> [Function #11733 "RotateOutUpLeft" of 147 bytes]: 1 params, frame size=21, strict=1, exc handler=0, debug info=0  @ offset 0x00215cea
+
+Bytecode listing:
+
+==> 00000000: <CreateEnvironment>: <Reg8: 1>
+==> 00000002: <LoadParam>: <Reg8: 5, UInt8: 0>
+==> 00000005: <LoadConstUndefined>: <Reg8: 4>
+==> 00000007: <LoadConstUndefined>: <Reg8: 9>
+==> 00000009: <GetEnvironment>: <Reg8: 2, UInt8: 1>
+==> 0000000c: <LoadFromEnvironment>: <Reg8: 0, Reg8: 2, UInt8: 1>
+==> 00000010: <GetByIdShort>: <Reg8: 6, Reg8: 0, UInt8: 1, string_id: 107>  # String: 'default' (Identifier)
+==> 00000015: <GetEnvironment>: <Reg8: 0, UInt8: 0>
+==> 00000018: <LoadFromEnvironment>: <Reg8: 3, Reg8: 0, UInt8: 0>
+==> 0000001c: <Call3>: <Reg8: 3, Reg8: 6, Reg8: 4, Reg8: 5, Reg8: 3>
+==> 00000022: <GetArgumentsLength>: <Reg8: 8, Reg8: 9>
+==> 00000025: <GetGlobalObject>: <Reg8: 3>
+==> 00000027: <TryGetById>: <Reg8: 3, Reg8: 3, UInt8: 2, string_id: 6>  # String: 'Array' (Identifier)
+==> 0000002d: <GetByIdShort>: <Reg8: 6, Reg8: 3, UInt8: 3, string_id: 206>  # String: 'prototype' (Identifier)
+==> 00000032: <CreateThis>: <Reg8: 6, Reg8: 6, Reg8: 3>
+==> 00000036: <Mov>: <Reg8: 14, Reg8: 6>
+==> 00000039: <Mov>: <Reg8: 13, Reg8: 8>
+==> 0000003c: <Construct>: <Reg8: 3, Reg8: 3, UInt8: 2>
+==> 00000040: <SelectObject>: <Reg8: 7, Reg8: 6, Reg8: 3>
+==> 00000044: <LoadConstZero>: <Reg8: 6>
+==> 00000046: <Less>: <Reg8: 10, Reg8: 6, Reg8: 8>
+==> 0000004a: <LoadConstZero>: <Reg8: 3>
+==> 0000004c: <JmpFalse>: <Addr8: 18, Reg8: 10>  # Address: 0000005e
+==> 0000004f: <GetArgumentsPropByVal>: <Reg8: 10, Reg8: 3, Reg8: 9>
+==> 00000053: <PutByVal>: <Reg8: 7, Reg8: 3, Reg8: 10>
+==> 00000057: <Inc>: <Reg8: 3, Reg8: 3>
+==> 0000005a: <JLess>: <Addr8: -11, Reg8: 3, Reg8: 8>  # Address: 0000004f
+==> 0000005e: <LoadFromEnvironment>: <Reg8: 2, Reg8: 2, UInt8: 3>
+==> 00000062: <GetByIdShort>: <Reg8: 3, Reg8: 2, UInt8: 1, string_id: 107>  # String: 'default' (Identifier)
+==> 00000067: <LoadFromEnvironment>: <Reg8: 2, Reg8: 0, UInt8: 0>
+==> 0000006b: <NewArray>: <Reg8: 0, UInt16: 0>
+==> 0000006f: <Mov>: <Reg8: 13, Reg8: 0>
+==> 00000072: <Mov>: <Reg8: 12, Reg8: 7>
+==> 00000075: <LoadConstZero>: <Reg8: 11>
+==> 00000077: <CallBuiltin>: <Reg8: 6, UInt8: 46, UInt8: 4>  # Built-in function: [#46 arraySpread]
+==> 0000007b: <Call4>: <Reg8: 0, Reg8: 3, Reg8: 4, Reg8: 5, Reg8: 2, Reg8: 0>
+==> 00000082: <StoreToEnvironment>: <Reg8: 1, UInt8: 0, Reg8: 0>
+==> 00000086: <CreateClosure>: <Reg8: 1, Reg8: 1, function_id: 11734>  # Function: [#11734  of 145 bytes]: 1 params @ offset 0x00215d7d
+==> 0000008b: <PutById>: <Reg8: 0, Reg8: 1, UInt8: 1, string_id: 79>  # String: 'build' (Identifier)
+==> 00000091: <Ret>: <Reg8: 0>
+
+

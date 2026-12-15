@@ -14,6 +14,8 @@ block for the jumpers (98/2330 and 96/7888 `anonymous`); the test that falls int
 
 from __future__ import annotations
 
+from typing import Any
+
 import copy
 import dataclasses
 
@@ -31,7 +33,7 @@ class TerminalTailRegionCopyCfgPass:
     _MAX_BLOCKS = 24
     _MAX_INSTRUCTIONS = 150
 
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
 
     def run(self) -> int:
@@ -49,7 +51,7 @@ class TerminalTailRegionCopyCfgPass:
 
         return copied
 
-    def _candidate(self, tail: BasicBlock):
+    def _candidate(self, tail: BasicBlock) -> Any:
         blocks = self.cfg.blocks
 
         if len(tail.predecessors) < 2 or tail not in blocks:
@@ -85,7 +87,7 @@ class TerminalTailRegionCopyCfgPass:
 
         return tail, region, jumpers
 
-    def _closed_region(self, tail: BasicBlock):
+    def _closed_region(self, tail: BasicBlock) -> Any:
         region: dict[BasicBlock, None] = {}
         stack = [tail]
 

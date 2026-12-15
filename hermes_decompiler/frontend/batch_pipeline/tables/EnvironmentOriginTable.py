@@ -85,7 +85,7 @@ class EnvironmentOriginTable:
     shift, applied recursively until depth 0 is reached.
     """
 
-    def __init__(self, creation_info: dict[int, tuple[int, int]], has_own_frame: set[int]):
+    def __init__(self, creation_info: dict[int, tuple[int, int]], has_own_frame: set[int]) -> None:
         #: target_function_id -> (creator_function_id, linkage_depth),
         #: where linkage_depth is creator_function_id's OWN effective
         #: depth (0 = creator's own frame) for whatever environment

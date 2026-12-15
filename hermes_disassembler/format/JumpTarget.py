@@ -72,7 +72,7 @@ def resolve_jump_target(instruction: Instruction, version: int) -> int | None:
     """
     if not is_jump_instruction(instruction, version):
         return None
-    return instruction.offset + instruction.operands[0]
+    return instruction.offset + int(instruction.operands[0])
 
 
 def resolve_operand_jump_target(instruction: Instruction, operand_index: int) -> int:
@@ -84,4 +84,4 @@ def resolve_operand_jump_target(instruction: Instruction, operand_index: int) ->
     are responsible for confirming the operand at that index is actually
     an `Addr8`/`Addr32` type - this function doesn't check.
     """
-    return instruction.offset + instruction.operands[operand_index]
+    return instruction.offset + int(instruction.operands[operand_index])

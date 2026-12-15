@@ -1,7 +1,5 @@
 function mayThrow(param1) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 1, UInt8: 1>
-    // USED → r1 = param1;
     // CODE → addr:  3 | <LoadConstZero>: <Reg8: 0>
     // USED → r0 = 0;
     if (param1 < 0) {

@@ -1,0 +1,168 @@
+
+=> [Function #1132 "processBoxShadow" of 633 bytes]: 2 params, frame size=35, strict=1, exc handler=1, debug info=0  @ offset 0x0010eb2b
+  [Exception handlers: [start=0x82, end=0x10e, target=0x26b] [start=0x117, end=0x163, target=0x26b] [start=0x16c, end=0x1b1, target=0x26b] [start=0x1ba, end=0x1ff, target=0x26b] [start=0x208, end=0x24d, target=0x26b] [start=0x256, end=0x266, target=0x26b] ]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 6, UInt8: 1>
+==> 00000003: <LoadConstUndefined>: <Reg8: 13>
+==> 00000005: <LoadConstUndefined>: <Reg8: 14>
+==> 00000007: <LoadConstUndefined>: <Reg8: 15>
+==> 00000009: <LoadConstUndefined>: <Reg8: 16>
+==> 0000000b: <LoadConstUndefined>: <Reg8: 17>
+==> 0000000d: <NewArray>: <Reg8: 0, UInt16: 0>
+==> 00000011: <LoadConstNull>: <Reg8: 12>
+==> 00000013: <JEqualLong>: <Addr32: 612, Reg8: 6, Reg8: 12>  # Address: 00000277
+==> 0000001a: <TypeOf>: <Reg8: 2, Reg8: 6>
+==> 0000001d: <LoadConstString>: <Reg8: 11, string_id: 7961>  # String: 'string' (Identifier)
+==> 00000021: <Mov>: <Reg8: 1, Reg8: 6>
+==> 00000024: <JStrictNotEqual>: <Addr8: 45, Reg8: 2, Reg8: 11>  # Address: 00000051
+==> 00000028: <GetEnvironment>: <Reg8: 2, UInt8: 0>
+==> 0000002b: <LoadFromEnvironment>: <Reg8: 3, Reg8: 2, UInt8: 2>
+==> 0000002f: <GetByIdShort>: <Reg8: 5, Reg8: 6, UInt8: 1, string_id: 213>  # String: 'replace' (Identifier)
+==> 00000034: <CreateRegExp>: <Reg8: 4, string_id: 1998, string_id: 35, UInt32: 25>  # String: '\\n' (String)  # String: 'g' (Identifier)
+==> 00000042: <LoadConstString>: <Reg8: 2, string_id: 817>  # String: ' ' (String)
+==> 00000046: <Call3>: <Reg8: 2, Reg8: 5, Reg8: 6, Reg8: 4, Reg8: 2>
+==> 0000004c: <Call2>: <Reg8: 1, Reg8: 3, Reg8: 13, Reg8: 2>
+==> 00000051: <Mov>: <Reg8: 10, Reg8: 1>
+==> 00000054: <IteratorBegin>: <Reg8: 2, Reg8: 10>
+==> 00000057: <LoadConstZero>: <Reg8: 9>
+==> 00000059: <GetEnvironment>: <Reg8: 8, UInt8: 0>
+==> 0000005c: <LoadConstString>: <Reg8: 7, string_id: 12014>  # String: 'inset' (Identifier)
+==> 00000060: <LoadConstString>: <Reg8: 6, string_id: 95>  # String: 'color' (Identifier)
+==> 00000064: <LoadConstString>: <Reg8: 5, string_id: 13249>  # String: 'blurRadius' (Identifier)
+==> 00000068: <LoadConstString>: <Reg8: 4, string_id: 13248>  # String: 'spreadDistance' (Identifier)
+==> 0000006c: <LoadConstString>: <Reg8: 3, string_id: 9104>  # String: 'offsetY' (Identifier)
+==> 00000070: <LoadConstString>: <Reg8: 1, string_id: 9103>  # String: 'offsetX' (Identifier)
+==> 00000074: <IteratorNext>: <Reg8: 18, Reg8: 2, Reg8: 10>
+==> 00000078: <Mov>: <Reg8: 19, Reg8: 2>
+==> 0000007b: <JStrictEqualLong>: <Addr32: 503, Reg8: 19, Reg8: 13>  # Address: 00000272
+==> 00000082: <Mov>: <Reg8: 14, Reg8: 18>
+==> 00000085: <NewObjectWithBuffer>: <Reg8: 15, UInt16: 2, UInt16: 2, UInt16: 144, UInt16: 394>  # Object: {'offsetX': 0, 'offsetY': 0}
+==> 0000008f: <LoadConstUndefined>: <Reg8: 16>
+==> 00000091: <Mov>: <Reg8: 21, Reg8: 18>
+==> 00000094: <GetPNameList>: <Reg8: 22, Reg8: 21, Reg8: 20, Reg8: 19>
+==> 00000099: <JmpUndefinedLong>: <Addr32: 445, Reg8: 22>  # Address: 00000256
+==> 0000009f: <GetNextPName>: <Reg8: 18, Reg8: 22, Reg8: 21, Reg8: 20, Reg8: 19>
+==> 000000a5: <JmpUndefinedLong>: <Addr32: 433, Reg8: 18>  # Address: 00000256
+==> 000000ab: <Mov>: <Reg8: 23, Reg8: 18>
+==> 000000ae: <JStrictEqualLong>: <Addr32: 346, Reg8: 1, Reg8: 23>  # Address: 00000208
+==> 000000b5: <JStrictEqualLong>: <Addr32: 261, Reg8: 3, Reg8: 23>  # Address: 000001ba
+==> 000000bc: <JStrictEqualLong>: <Addr32: 176, Reg8: 4, Reg8: 23>  # Address: 0000016c
+==> 000000c3: <JStrictEqual>: <Addr8: 84, Reg8: 5, Reg8: 23>  # Address: 00000117
+==> 000000c7: <JStrictEqual>: <Addr8: 28, Reg8: 6, Reg8: 23>  # Address: 000000e3
+==> 000000cb: <JStrictNotEqual>: <Addr8: -44, Reg8: 7, Reg8: 23>  # Address: 0000009f
+==> 000000cf: <Mov>: <Reg8: 24, Reg8: 15>
+==> 000000d2: <Mov>: <Reg8: 23, Reg8: 14>
+==> 000000d5: <GetById>: <Reg8: 23, Reg8: 23, UInt8: 2, string_id: 12014>  # String: 'inset' (Identifier)
+==> 000000db: <PutById>: <Reg8: 24, Reg8: 23, UInt8: 1, string_id: 12014>  # String: 'inset' (Identifier)
+==> 000000e1: <Jmp>: <Addr8: -66>  # Address: 0000009f
+==> 000000e3: <LoadFromEnvironment>: <Reg8: 23, Reg8: 8, UInt8: 0>
+==> 000000e7: <GetByIdShort>: <Reg8: 24, Reg8: 23, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000000ec: <Mov>: <Reg8: 23, Reg8: 14>
+==> 000000ef: <GetByIdShort>: <Reg8: 23, Reg8: 23, UInt8: 4, string_id: 95>  # String: 'color' (Identifier)
+==> 000000f4: <Call2>: <Reg8: 23, Reg8: 24, Reg8: 13, Reg8: 23>
+==> 000000f9: <Mov>: <Reg8: 17, Reg8: 23>
+==> 000000fc: <JEqual>: <Addr8: 18, Reg8: 23, Reg8: 12>  # Address: 0000010e
+==> 00000100: <Mov>: <Reg8: 24, Reg8: 15>
+==> 00000103: <Mov>: <Reg8: 23, Reg8: 17>
+==> 00000106: <PutById>: <Reg8: 24, Reg8: 23, UInt8: 2, string_id: 95>  # String: 'color' (Identifier)
+==> 0000010c: <Jmp>: <Addr8: -109>  # Address: 0000009f
+==> 0000010e: <IteratorClose>: <Reg8: 2, UInt8: 0>
+==> 00000111: <NewArray>: <Reg8: 23, UInt16: 0>
+==> 00000115: <Ret>: <Reg8: 23>
+==> 00000117: <Mov>: <Reg8: 23, Reg8: 14>
+==> 0000011a: <GetById>: <Reg8: 23, Reg8: 23, UInt8: 5, string_id: 13249>  # String: 'blurRadius' (Identifier)
+==> 00000120: <TypeOf>: <Reg8: 23, Reg8: 23>
+==> 00000123: <JStrictEqual>: <Addr8: 15, Reg8: 23, Reg8: 11>  # Address: 00000132
+==> 00000127: <Mov>: <Reg8: 23, Reg8: 14>
+==> 0000012a: <GetById>: <Reg8: 23, Reg8: 23, UInt8: 5, string_id: 13249>  # String: 'blurRadius' (Identifier)
+==> 00000130: <Jmp>: <Addr8: 20>  # Address: 00000144
+==> 00000132: <LoadFromEnvironment>: <Reg8: 25, Reg8: 8, UInt8: 3>
+==> 00000136: <Mov>: <Reg8: 24, Reg8: 14>
+==> 00000139: <GetById>: <Reg8: 24, Reg8: 24, UInt8: 5, string_id: 13249>  # String: 'blurRadius' (Identifier)
+==> 0000013f: <Call2>: <Reg8: 23, Reg8: 25, Reg8: 13, Reg8: 24>
+==> 00000144: <Mov>: <Reg8: 16, Reg8: 23>
+==> 00000147: <JEqual>: <Addr8: 28, Reg8: 23, Reg8: 12>  # Address: 00000163
+==> 0000014b: <Mov>: <Reg8: 23, Reg8: 16>
+==> 0000014e: <JLess>: <Addr8: 21, Reg8: 23, Reg8: 9>  # Address: 00000163
+==> 00000152: <Mov>: <Reg8: 24, Reg8: 15>
+==> 00000155: <Mov>: <Reg8: 23, Reg8: 16>
+==> 00000158: <PutById>: <Reg8: 24, Reg8: 23, UInt8: 3, string_id: 13249>  # String: 'blurRadius' (Identifier)
+==> 0000015e: <JmpLong>: <Addr32: -191>  # Address: 0000009f
+==> 00000163: <IteratorClose>: <Reg8: 2, UInt8: 0>
+==> 00000166: <NewArray>: <Reg8: 23, UInt16: 0>
+==> 0000016a: <Ret>: <Reg8: 23>
+==> 0000016c: <Mov>: <Reg8: 23, Reg8: 14>
+==> 0000016f: <GetById>: <Reg8: 23, Reg8: 23, UInt8: 6, string_id: 13248>  # String: 'spreadDistance' (Identifier)
+==> 00000175: <TypeOf>: <Reg8: 23, Reg8: 23>
+==> 00000178: <JStrictEqual>: <Addr8: 15, Reg8: 23, Reg8: 11>  # Address: 00000187
+==> 0000017c: <Mov>: <Reg8: 23, Reg8: 14>
+==> 0000017f: <GetById>: <Reg8: 23, Reg8: 23, UInt8: 6, string_id: 13248>  # String: 'spreadDistance' (Identifier)
+==> 00000185: <Jmp>: <Addr8: 20>  # Address: 00000199
+==> 00000187: <LoadFromEnvironment>: <Reg8: 25, Reg8: 8, UInt8: 3>
+==> 0000018b: <Mov>: <Reg8: 24, Reg8: 14>
+==> 0000018e: <GetById>: <Reg8: 24, Reg8: 24, UInt8: 6, string_id: 13248>  # String: 'spreadDistance' (Identifier)
+==> 00000194: <Call2>: <Reg8: 23, Reg8: 25, Reg8: 13, Reg8: 24>
+==> 00000199: <Mov>: <Reg8: 16, Reg8: 23>
+==> 0000019c: <JEqual>: <Addr8: 21, Reg8: 23, Reg8: 12>  # Address: 000001b1
+==> 000001a0: <Mov>: <Reg8: 24, Reg8: 15>
+==> 000001a3: <Mov>: <Reg8: 23, Reg8: 16>
+==> 000001a6: <PutById>: <Reg8: 24, Reg8: 23, UInt8: 4, string_id: 13248>  # String: 'spreadDistance' (Identifier)
+==> 000001ac: <JmpLong>: <Addr32: -269>  # Address: 0000009f
+==> 000001b1: <IteratorClose>: <Reg8: 2, UInt8: 0>
+==> 000001b4: <NewArray>: <Reg8: 23, UInt16: 0>
+==> 000001b8: <Ret>: <Reg8: 23>
+==> 000001ba: <Mov>: <Reg8: 23, Reg8: 14>
+==> 000001bd: <GetById>: <Reg8: 23, Reg8: 23, UInt8: 7, string_id: 9104>  # String: 'offsetY' (Identifier)
+==> 000001c3: <TypeOf>: <Reg8: 23, Reg8: 23>
+==> 000001c6: <JStrictEqual>: <Addr8: 15, Reg8: 23, Reg8: 11>  # Address: 000001d5
+==> 000001ca: <Mov>: <Reg8: 23, Reg8: 14>
+==> 000001cd: <GetById>: <Reg8: 23, Reg8: 23, UInt8: 7, string_id: 9104>  # String: 'offsetY' (Identifier)
+==> 000001d3: <Jmp>: <Addr8: 20>  # Address: 000001e7
+==> 000001d5: <LoadFromEnvironment>: <Reg8: 25, Reg8: 8, UInt8: 3>
+==> 000001d9: <Mov>: <Reg8: 24, Reg8: 14>
+==> 000001dc: <GetById>: <Reg8: 24, Reg8: 24, UInt8: 7, string_id: 9104>  # String: 'offsetY' (Identifier)
+==> 000001e2: <Call2>: <Reg8: 23, Reg8: 25, Reg8: 13, Reg8: 24>
+==> 000001e7: <Mov>: <Reg8: 16, Reg8: 23>
+==> 000001ea: <JEqual>: <Addr8: 21, Reg8: 23, Reg8: 12>  # Address: 000001ff
+==> 000001ee: <Mov>: <Reg8: 24, Reg8: 15>
+==> 000001f1: <Mov>: <Reg8: 23, Reg8: 16>
+==> 000001f4: <PutById>: <Reg8: 24, Reg8: 23, UInt8: 5, string_id: 9104>  # String: 'offsetY' (Identifier)
+==> 000001fa: <JmpLong>: <Addr32: -347>  # Address: 0000009f
+==> 000001ff: <IteratorClose>: <Reg8: 2, UInt8: 0>
+==> 00000202: <NewArray>: <Reg8: 23, UInt16: 0>
+==> 00000206: <Ret>: <Reg8: 23>
+==> 00000208: <Mov>: <Reg8: 23, Reg8: 14>
+==> 0000020b: <GetById>: <Reg8: 23, Reg8: 23, UInt8: 8, string_id: 9103>  # String: 'offsetX' (Identifier)
+==> 00000211: <TypeOf>: <Reg8: 23, Reg8: 23>
+==> 00000214: <JStrictEqual>: <Addr8: 15, Reg8: 23, Reg8: 11>  # Address: 00000223
+==> 00000218: <Mov>: <Reg8: 23, Reg8: 14>
+==> 0000021b: <GetById>: <Reg8: 23, Reg8: 23, UInt8: 8, string_id: 9103>  # String: 'offsetX' (Identifier)
+==> 00000221: <Jmp>: <Addr8: 20>  # Address: 00000235
+==> 00000223: <LoadFromEnvironment>: <Reg8: 25, Reg8: 8, UInt8: 3>
+==> 00000227: <Mov>: <Reg8: 24, Reg8: 14>
+==> 0000022a: <GetById>: <Reg8: 24, Reg8: 24, UInt8: 8, string_id: 9103>  # String: 'offsetX' (Identifier)
+==> 00000230: <Call2>: <Reg8: 23, Reg8: 25, Reg8: 13, Reg8: 24>
+==> 00000235: <Mov>: <Reg8: 16, Reg8: 23>
+==> 00000238: <JEqual>: <Addr8: 21, Reg8: 23, Reg8: 12>  # Address: 0000024d
+==> 0000023c: <Mov>: <Reg8: 24, Reg8: 15>
+==> 0000023f: <Mov>: <Reg8: 23, Reg8: 16>
+==> 00000242: <PutById>: <Reg8: 24, Reg8: 23, UInt8: 6, string_id: 9103>  # String: 'offsetX' (Identifier)
+==> 00000248: <JmpLong>: <Addr32: -425>  # Address: 0000009f
+==> 0000024d: <IteratorClose>: <Reg8: 2, UInt8: 0>
+==> 00000250: <NewArray>: <Reg8: 18, UInt16: 0>
+==> 00000254: <Ret>: <Reg8: 18>
+==> 00000256: <Mov>: <Reg8: 20, Reg8: 0>
+==> 00000259: <GetByIdShort>: <Reg8: 19, Reg8: 20, UInt8: 9, string_id: 207>  # String: 'push' (Identifier)
+==> 0000025e: <Mov>: <Reg8: 18, Reg8: 15>
+==> 00000261: <Call2>: <Reg8: 18, Reg8: 19, Reg8: 20, Reg8: 18>
+==> 00000266: <JmpLong>: <Addr32: -498>  # Address: 00000074
+==> 0000026b: <Catch>: <Reg8: 1>
+==> 0000026d: <IteratorClose>: <Reg8: 2, UInt8: 1>
+==> 00000270: <Throw>: <Reg8: 1>
+==> 00000272: <Mov>: <Reg8: 1, Reg8: 0>
+==> 00000275: <Ret>: <Reg8: 1>
+==> 00000277: <Ret>: <Reg8: 0>
+
+

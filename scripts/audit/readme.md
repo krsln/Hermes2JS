@@ -8,6 +8,7 @@ değil, iki koşunun karşılaştırmasına güvenilir (bkz. `docs/FINDINGS.md`,
 | `definite_assignment.py` | Her yolda atanmadan okunan register'ları bulur (`pathdefs`).          |
 | `compare_outputs.py`     | İki çıktı dizinini karşılaştırır (değişen dosya, `goto`, `pathdefs`). |
 | `drop_scan.py`           | Karar ağacında kaybolmuş CFG kenarlarını (sessiz kayıp) bulur.        |
+| `syntax_scan.js`         | Basılan `.js` dosyalarını V8 ile ayrıştırır (`node --check` gibi).    |
 
 Çıktı dizini: `scripts/decompile_sections.py -i <sections> -o <dizin>` ile üretilen `.js` dosyaları.
 
@@ -58,3 +59,13 @@ pozitifler: yalın `return undefined`'a giden kenar, ulaşılamaz bir `catch` bl
 `if` kolu içindeki erken `return`. `block missing` bulguları gürültülüdür.
 
 Tam bir paket uzun sürer; arka planda çalıştırın (`setsid nohup ... &`) ve bitiş işaretini bekleyin.
+
+## syntax_scan.js
+
+```shell
+node scripts/audit/syntax_scan.js <çıktı dizini>
+```
+
+Dizindeki her `.js` dosyasını (`.raw.js` hariç) tek bir node sürecinde ayrıştırır; `goto` içerenleri ayrı sayar.
+İlk satır `{total, goto, ok, failed}` JSON'u, sonrakiler hata türü başına dosya sayısı ve üç örnektir. 96/98/99
+için birkaç saniye sürer (dosya başına `node --check` yaklaşık 15 dakikaydı, F-307).

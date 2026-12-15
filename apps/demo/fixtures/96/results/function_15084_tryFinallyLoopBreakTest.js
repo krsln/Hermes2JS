@@ -1,7 +1,5 @@
 function tryFinallyLoopBreakTest(param1) {
     // ──────────────── Block 6 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 6, UInt8: 1>
-    // USED → r6 = param1;
     // CODE → addr:  3 | <LoadConstUndefined>: <Reg8: 0>
     // USED → r0 = undefined;
     // CODE → addr:  7 | <GetGlobalObject>: <Reg8: 1>

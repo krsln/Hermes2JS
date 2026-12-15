@@ -1,3 +1,4 @@
+from typing import Any
 from hermes_decompiler.frontend.handlers import OpcodeHandler, OpcodeContext, ArgsPattern, sequence, REG, UINT8
 from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import (
@@ -5,7 +6,7 @@ from hermes_decompiler.ir.expressions import (
 )
 
 
-def _peek_source(analysis, reg: int):
+def _peek_source(analysis, reg: int) -> Any:
     """The register's current expression WITHOUT reading it.
 
     Reading would flag its definition as consumed and hide the statement that

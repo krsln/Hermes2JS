@@ -1,0 +1,106 @@
+
+=> [Function #3606 "toQueryPair" of 436 bytes]: 2 params, frame size=19, strict=1, exc handler=0, debug info=0  @ offset 0x001a72b7
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 7, UInt8: 1>
+==> 00000003: <GetGlobalObject>: <Reg8: 5>
+==> 00000005: <TryGetById>: <Reg8: 6, Reg8: 5, UInt8: 0, string_id: 1>  # String: 'Array' (Identifier)
+==> 0000000b: <GetByIdShort>: <Reg8: 4, Reg8: 6, UInt8: 1, string_id: 0>  # String: 'isArray' (Identifier)
+==> 00000010: <Call2>: <Reg8: 4, Reg8: 4, Reg8: 6, Reg8: 7>
+==> 00000015: <JmpTrueLong>: <Addr32: 357, Reg8: 4>  # Address: 0000017a
+==> 0000001b: <LoadConstNull>: <Reg8: 2>
+==> 0000001d: <Neq>: <Reg8: 3, Reg8: 2, Reg8: 7>
+==> 00000021: <LoadConstUndefined>: <Reg8: 1>
+==> 00000023: <LoadConstUndefined>: <Reg8: 8>
+==> 00000025: <JmpFalseLong>: <Addr32: 145, Reg8: 3>  # Address: 000000b6
+==> 0000002b: <JmpTypeOfIs>: <Addr32: 18, Reg8: 7, UInt16: 258>  # Address: 0000003d
+==> 00000033: <LoadConstUndefined>: <Reg8: 8>
+==> 00000035: <JmpTypeOfIs>: <Addr32: 129, Reg8: 7, UInt16: 383>  # Address: 000000b6
+==> 0000003d: <TryGetById>: <Reg8: 4, Reg8: 5, UInt8: 2, string_id: 40>  # String: 'Symbol' (Identifier)
+==> 00000043: <GetById>: <Reg8: 4, Reg8: 4, UInt8: 3, string_id: 10402>  # String: 'iterator' (Identifier)
+==> 00000049: <GetByVal>: <Reg8: 6, Reg8: 7, Reg8: 4>
+==> 0000004d: <Eq>: <Reg8: 3, Reg8: 2, Reg8: 6>
+==> 00000051: <LoadConstUndefined>: <Reg8: 8>
+==> 00000053: <JmpTrue>: <Addr8: 99, Reg8: 3>  # Address: 000000b6
+==> 00000056: <JmpTypeOfIs>: <Addr32: 69, Reg8: 6, UInt16: 383>  # Address: 0000009b
+==> 0000005e: <GetByIdShort>: <Reg8: 4, Reg8: 6, UInt8: 4, string_id: 95>  # String: 'call' (Identifier)
+==> 00000063: <JmpBuiltinIs>: <Addr8: 11, UInt8: 57, Reg8: 4>  # Address: 0000006e
+==> 00000067: <Call2>: <Reg8: 4, Reg8: 4, Reg8: 6, Reg8: 7>
+==> 0000006c: <Jmp>: <Addr8: 6>  # Address: 00000072
+==> 0000006e: <Call1>: <Reg8: 4, Reg8: 6, Reg8: 7>
+==> 00000072: <JmpFalse>: <Addr8: 14, Reg8: 4>  # Address: 00000080
+==> 00000075: <Mov>: <Reg8: 8, Reg8: 4>
+==> 00000078: <JmpTypeOfIs>: <Addr32: 62, Reg8: 8, UInt16: 258>  # Address: 000000b6
+==> 00000080: <TryGetById>: <Reg8: 9, Reg8: 5, UInt8: 5, string_id: 15>  # String: 'TypeError' (Identifier)
+==> 00000086: <CreateThisForNew>: <Reg8: 6, Reg8: 9, UInt8: 6>
+==> 0000008a: <LoadConstString>: <Reg8: 10, string_id: 627>  # String: 'Result of the Symbol.iterator method is not an object' (String)
+==> 0000008e: <Mov>: <Reg8: 11, Reg8: 6>
+==> 00000091: <Construct>: <Reg8: 4, Reg8: 9, UInt8: 2>
+==> 00000095: <SelectObject>: <Reg8: 4, Reg8: 6, Reg8: 4>
+==> 00000099: <Throw>: <Reg8: 4>
+==> 0000009b: <TryGetById>: <Reg8: 9, Reg8: 5, UInt8: 5, string_id: 15>  # String: 'TypeError' (Identifier)
+==> 000000a1: <CreateThisForNew>: <Reg8: 6, Reg8: 9, UInt8: 6>
+==> 000000a5: <LoadConstString>: <Reg8: 10, string_id: 1408>  # String: 'The provided value is not iterable' (String)
+==> 000000a9: <Mov>: <Reg8: 11, Reg8: 6>
+==> 000000ac: <Construct>: <Reg8: 4, Reg8: 9, UInt8: 2>
+==> 000000b0: <SelectObject>: <Reg8: 4, Reg8: 6, Reg8: 4>
+==> 000000b4: <Throw>: <Reg8: 4>
+==> 000000b6: <JEqualLong>: <Addr32: 225, Reg8: 2, Reg8: 8>  # Address: 00000197
+==> 000000bd: <GetByIdShort>: <Reg8: 4, Reg8: 8, UInt8: 7, string_id: 65>  # String: 'next' (Identifier)
+==> 000000c2: <Call1>: <Reg8: 4, Reg8: 4, Reg8: 8>
+==> 000000c6: <JmpTypeOfIs>: <Addr32: 153, Reg8: 4, UInt16: 253>  # Address: 0000015f
+==> 000000ce: <JEqualLong>: <Addr32: 145, Reg8: 2, Reg8: 4>  # Address: 0000015f
+==> 000000d5: <GetByIdShort>: <Reg8: 6, Reg8: 8, UInt8: 7, string_id: 65>  # String: 'next' (Identifier)
+==> 000000da: <Call1>: <Reg8: 6, Reg8: 6, Reg8: 8>
+==> 000000de: <JmpTypeOfIs>: <Addr32: 102, Reg8: 6, UInt16: 253>  # Address: 00000144
+==> 000000e6: <JEqual>: <Addr8: 94, Reg8: 2, Reg8: 6>  # Address: 00000144
+==> 000000ea: <GetByIdShort>: <Reg8: 8, Reg8: 4, UInt8: 8, string_id: 126>  # String: 'done' (Identifier)
+==> 000000ef: <JmpTrueLong>: <Addr32: 168, Reg8: 8>  # Address: 00000197
+==> 000000f5: <GetByIdShort>: <Reg8: 8, Reg8: 6, UInt8: 8, string_id: 126>  # String: 'done' (Identifier)
+==> 000000fa: <JmpTrueLong>: <Addr32: 157, Reg8: 8>  # Address: 00000197
+==> 00000100: <GetByIdShort>: <Reg8: 9, Reg8: 4, UInt8: 9, string_id: 253>  # String: 'value' (Identifier)
+==> 00000105: <Mov>: <Reg8: 8, Reg8: 9>
+==> 00000108: <JmpTypeOfIs>: <Addr32: 19, Reg8: 8, UInt16: 4>  # Address: 0000011b
+==> 00000110: <TryGetById>: <Reg8: 4, Reg8: 5, UInt8: 10, string_id: 38>  # String: 'String' (Identifier)
+==> 00000116: <Call2>: <Reg8: 8, Reg8: 4, Reg8: 1, Reg8: 9>
+==> 0000011b: <NewArray>: <Reg8: 4, UInt16: 2>
+==> 0000011f: <DefineOwnInDenseArray>: <Reg8: 4, Reg8: 8, UInt8: 0>
+==> 00000123: <GetByIdShort>: <Reg8: 9, Reg8: 6, UInt8: 9, string_id: 253>  # String: 'value' (Identifier)
+==> 00000128: <Mov>: <Reg8: 6, Reg8: 9>
+==> 0000012b: <JmpTypeOfIs>: <Addr32: 19, Reg8: 6, UInt16: 4>  # Address: 0000013e
+==> 00000133: <TryGetById>: <Reg8: 8, Reg8: 5, UInt8: 10, string_id: 38>  # String: 'String' (Identifier)
+==> 00000139: <Call2>: <Reg8: 6, Reg8: 8, Reg8: 1, Reg8: 9>
+==> 0000013e: <DefineOwnInDenseArray>: <Reg8: 4, Reg8: 6, UInt8: 1>
+==> 00000142: <Ret>: <Reg8: 4>
+==> 00000144: <TryGetById>: <Reg8: 8, Reg8: 5, UInt8: 5, string_id: 15>  # String: 'TypeError' (Identifier)
+==> 0000014a: <CreateThisForNew>: <Reg8: 6, Reg8: 8, UInt8: 6>
+==> 0000014e: <LoadConstString>: <Reg8: 10, string_id: 5411>  # String: 'The provided value is not an object' (String)
+==> 00000152: <Mov>: <Reg8: 11, Reg8: 6>
+==> 00000155: <Construct>: <Reg8: 4, Reg8: 8, UInt8: 2>
+==> 00000159: <SelectObject>: <Reg8: 4, Reg8: 6, Reg8: 4>
+==> 0000015d: <Throw>: <Reg8: 4>
+==> 0000015f: <TryGetById>: <Reg8: 8, Reg8: 5, UInt8: 5, string_id: 15>  # String: 'TypeError' (Identifier)
+==> 00000165: <CreateThisForNew>: <Reg8: 6, Reg8: 8, UInt8: 6>
+==> 00000169: <LoadConstString>: <Reg8: 10, string_id: 5411>  # String: 'The provided value is not an object' (String)
+==> 0000016d: <Mov>: <Reg8: 11, Reg8: 6>
+==> 00000170: <Construct>: <Reg8: 4, Reg8: 8, UInt8: 2>
+==> 00000174: <SelectObject>: <Reg8: 4, Reg8: 6, Reg8: 4>
+==> 00000178: <Throw>: <Reg8: 4>
+==> 0000017a: <GetParentEnvironment>: <Reg8: 4, UInt8: 0>
+==> 0000017d: <GetByIdShort>: <Reg8: 6, Reg8: 7, UInt8: 11, string_id: 175>  # String: 'map' (Identifier)
+==> 00000182: <LoadFromEnvironment>: <Reg8: 4, Reg8: 4, UInt8: 0>
+==> 00000186: <Call2>: <Reg8: 4, Reg8: 6, Reg8: 7, Reg8: 4>
+==> 0000018b: <GetByIdShort>: <Reg8: 6, Reg8: 4, UInt8: 12, string_id: 36>  # String: 'length' (Identifier)
+==> 00000190: <LoadConstUInt8>: <Reg8: 0, UInt8: 2>
+==> 00000193: <JStrictEqual>: <Addr8: 31, Reg8: 0, Reg8: 6>  # Address: 000001b2
+==> 00000197: <TryGetById>: <Reg8: 7, Reg8: 5, UInt8: 5, string_id: 15>  # String: 'TypeError' (Identifier)
+==> 0000019d: <CreateThisForNew>: <Reg8: 6, Reg8: 7, UInt8: 6>
+==> 000001a1: <LoadConstString>: <Reg8: 10, string_id: 4094>  # String: 'Each query pair must be an iterable [name, value] tuple' (String)
+==> 000001a5: <Mov>: <Reg8: 11, Reg8: 6>
+==> 000001a8: <Construct>: <Reg8: 5, Reg8: 7, UInt8: 2>
+==> 000001ac: <SelectObject>: <Reg8: 5, Reg8: 6, Reg8: 5>
+==> 000001b0: <Throw>: <Reg8: 5>
+==> 000001b2: <Ret>: <Reg8: 4>
+
+

@@ -1,0 +1,136 @@
+
+=> [Function #1828 "recomputePluginOrdering" of 494 bytes]: 1 params, frame size=42, strict=1, exc handler=0, debug info=0  @ offset 0x00121946
+
+Bytecode listing:
+
+==> 00000000: <GetEnvironment>: <Reg8: 22, UInt8: 0>
+==> 00000003: <LoadFromEnvironment>: <Reg8: 0, Reg8: 22, UInt8: 38>
+==> 00000007: <JmpFalseLong>: <Addr32: 483, Reg8: 0>  # Address: 000001ea
+==> 0000000d: <LoadFromEnvironment>: <Reg8: 20, Reg8: 22, UInt8: 39>
+==> 00000011: <LoadConstUndefined>: <Reg8: 2>
+==> 00000013: <LoadConstInt>: <Reg8: 14, Imm32: -1>
+==> 00000019: <LoadConstUndefined>: <Reg8: 25>
+==> 0000001b: <LoadConstUndefined>: <Reg8: 24>
+==> 0000001d: <LoadConstUndefined>: <Reg8: 23>
+==> 0000001f: <LoadConstUndefined>: <Reg8: 4>
+==> 00000021: <GetPNameList>: <Reg8: 21, Reg8: 20, Reg8: 19, Reg8: 18>
+==> 00000026: <JmpUndefinedLong>: <Addr32: 452, Reg8: 21>  # Address: 000001ea
+==> 0000002c: <Mov>: <Reg8: 6, Reg8: 25>
+==> 0000002f: <Mov>: <Reg8: 5, Reg8: 24>
+==> 00000032: <Mov>: <Reg8: 1, Reg8: 23>
+==> 00000035: <Mov>: <Reg8: 0, Reg8: 4>
+==> 00000038: <GetNextPName>: <Reg8: 17, Reg8: 21, Reg8: 20, Reg8: 19, Reg8: 18>
+==> 0000003e: <JmpUndefinedLong>: <Addr32: 428, Reg8: 17>  # Address: 000001ea
+==> 00000044: <Mov>: <Reg8: 3, Reg8: 17>
+==> 00000047: <LoadFromEnvironment>: <Reg8: 7, Reg8: 22, UInt8: 39>
+==> 0000004b: <GetByVal>: <Reg8: 13, Reg8: 7, Reg8: 3>
+==> 0000004f: <LoadFromEnvironment>: <Reg8: 8, Reg8: 22, UInt8: 38>
+==> 00000053: <GetByIdShort>: <Reg8: 7, Reg8: 8, UInt8: 1, string_id: 162>  # String: 'indexOf' (Identifier)
+==> 00000058: <Call2>: <Reg8: 8, Reg8: 7, Reg8: 8, Reg8: 3>
+==> 0000005d: <JGreaterEqualLong>: <Addr32: 366, Reg8: 14, Reg8: 8>  # Address: 000001cb
+==> 00000064: <LoadFromEnvironment>: <Reg8: 7, Reg8: 22, UInt8: 40>
+==> 00000068: <GetByVal>: <Reg8: 7, Reg8: 7, Reg8: 8>
+==> 0000006c: <Mov>: <Reg8: 25, Reg8: 6>
+==> 0000006f: <Mov>: <Reg8: 24, Reg8: 5>
+==> 00000072: <Mov>: <Reg8: 23, Reg8: 1>
+==> 00000075: <Mov>: <Reg8: 4, Reg8: 0>
+==> 00000078: <JmpTrue>: <Addr8: -76, Reg8: 7>  # Address: 0000002c
+==> 0000007b: <GetById>: <Reg8: 7, Reg8: 13, UInt8: 2, string_id: 9461>  # String: 'extractEvents' (Identifier)
+==> 00000081: <JmpTrue>: <Addr8: 34, Reg8: 7>  # Address: 000000a3
+==> 00000084: <GetGlobalObject>: <Reg8: 7>
+==> 00000086: <TryGetById>: <Reg8: 9, Reg8: 7, UInt8: 3, string_id: 12>  # String: 'Error' (Identifier)
+==> 0000008c: <LoadConstString>: <Reg8: 7, string_id: 2347>  # String: '` does not.' (String)
+==> 00000090: <Add>: <Reg8: 10, Reg8: 3, Reg8: 7>
+==> 00000094: <LoadConstString>: <Reg8: 7, string_id: 3006>  # String: 'EventPluginRegistry: Event plugins must implement an `extractEvents` method, but `' (String)
+==> 00000098: <Add>: <Reg8: 7, Reg8: 7, Reg8: 10>
+==> 0000009c: <Call2>: <Reg8: 7, Reg8: 9, Reg8: 2, Reg8: 7>
+==> 000000a1: <Throw>: <Reg8: 7>
+==> 000000a3: <LoadFromEnvironment>: <Reg8: 7, Reg8: 22, UInt8: 40>
+==> 000000a7: <PutByVal>: <Reg8: 7, Reg8: 8, Reg8: 13>
+==> 000000ab: <GetById>: <Reg8: 12, Reg8: 13, UInt8: 4, string_id: 11516>  # String: 'eventTypes' (Identifier)
+==> 000000b1: <Mov>: <Reg8: 10, Reg8: 12>
+==> 000000b4: <Mov>: <Reg8: 25, Reg8: 6>
+==> 000000b7: <Mov>: <Reg8: 24, Reg8: 5>
+==> 000000ba: <Mov>: <Reg8: 23, Reg8: 1>
+==> 000000bd: <Mov>: <Reg8: 4, Reg8: 0>
+==> 000000c0: <Mov>: <Reg8: 6, Reg8: 25>
+==> 000000c3: <Mov>: <Reg8: 5, Reg8: 24>
+==> 000000c6: <Mov>: <Reg8: 1, Reg8: 23>
+==> 000000c9: <Mov>: <Reg8: 0, Reg8: 4>
+==> 000000cc: <GetPNameList>: <Reg8: 11, Reg8: 10, Reg8: 9, Reg8: 8>
+==> 000000d1: <JmpUndefinedLong>: <Addr32: -165, Reg8: 11>  # Address: 0000002c
+==> 000000d7: <Mov>: <Reg8: 25, Reg8: 6>
+==> 000000da: <Mov>: <Reg8: 24, Reg8: 5>
+==> 000000dd: <Mov>: <Reg8: 23, Reg8: 1>
+==> 000000e0: <Mov>: <Reg8: 4, Reg8: 0>
+==> 000000e3: <GetNextPName>: <Reg8: 7, Reg8: 11, Reg8: 10, Reg8: 9, Reg8: 8>
+==> 000000e9: <JmpUndefinedLong>: <Addr32: -189, Reg8: 7>  # Address: 0000002c
+==> 000000ef: <Mov>: <Reg8: 4, Reg8: 7>
+==> 000000f2: <GetByVal>: <Reg8: 25, Reg8: 12, Reg8: 4>
+==> 000000f6: <LoadFromEnvironment>: <Reg8: 24, Reg8: 22, UInt8: 41>
+==> 000000fa: <GetByIdShort>: <Reg8: 23, Reg8: 24, UInt8: 5, string_id: 154>  # String: 'hasOwnProperty' (Identifier)
+==> 000000ff: <Call2>: <Reg8: 23, Reg8: 23, Reg8: 24, Reg8: 4>
+==> 00000104: <JmpTrueLong>: <Addr32: 168, Reg8: 23>  # Address: 000001ac
+==> 0000010a: <LoadFromEnvironment>: <Reg8: 23, Reg8: 22, UInt8: 41>
+==> 0000010e: <PutByVal>: <Reg8: 23, Reg8: 4, Reg8: 25>
+==> 00000112: <GetByIdShort>: <Reg8: 24, Reg8: 25, UInt8: 6, string_id: 198>  # String: 'phasedRegistrationNames' (Identifier)
+==> 00000117: <JmpTrue>: <Addr8: 32, Reg8: 24>  # Address: 00000137
+==> 0000011a: <GetByIdShort>: <Reg8: 26, Reg8: 25, UInt8: 7, string_id: 212>  # String: 'registrationName' (Identifier)
+==> 0000011f: <LoadConstFalse>: <Reg8: 23>
+==> 00000121: <JmpFalse>: <Addr8: 78, Reg8: 26>  # Address: 0000016f
+==> 00000124: <LoadFromEnvironment>: <Reg8: 27, Reg8: 22, UInt8: 228>
+==> 00000128: <GetByIdShort>: <Reg8: 26, Reg8: 25, UInt8: 7, string_id: 212>  # String: 'registrationName' (Identifier)
+==> 0000012d: <Call3>: <Reg8: 26, Reg8: 27, Reg8: 2, Reg8: 26, Reg8: 13>
+==> 00000133: <LoadConstTrue>: <Reg8: 23>
+==> 00000135: <Jmp>: <Addr8: 58>  # Address: 0000016f
+==> 00000137: <Mov>: <Reg8: 29, Reg8: 24>
+==> 0000013a: <LoadConstTrue>: <Reg8: 23>
+==> 0000013c: <GetPNameList>: <Reg8: 30, Reg8: 29, Reg8: 28, Reg8: 27>
+==> 00000141: <JmpUndefined>: <Addr8: 46, Reg8: 30>  # Address: 0000016f
+==> 00000144: <LoadConstTrue>: <Reg8: 23>
+==> 00000146: <GetNextPName>: <Reg8: 26, Reg8: 30, Reg8: 29, Reg8: 28, Reg8: 27>
+==> 0000014c: <JmpUndefined>: <Addr8: 35, Reg8: 26>  # Address: 0000016f
+==> 0000014f: <Mov>: <Reg8: 31, Reg8: 26>
+==> 00000152: <GetByIdShort>: <Reg8: 32, Reg8: 24, UInt8: 5, string_id: 154>  # String: 'hasOwnProperty' (Identifier)
+==> 00000157: <Call2>: <Reg8: 32, Reg8: 32, Reg8: 24, Reg8: 31>
+==> 0000015c: <JmpFalse>: <Addr8: -24, Reg8: 32>  # Address: 00000144
+==> 0000015f: <LoadFromEnvironment>: <Reg8: 32, Reg8: 22, UInt8: 228>
+==> 00000163: <GetByVal>: <Reg8: 31, Reg8: 24, Reg8: 31>
+==> 00000167: <Call3>: <Reg8: 31, Reg8: 32, Reg8: 2, Reg8: 31, Reg8: 13>
+==> 0000016d: <Jmp>: <Addr8: -41>  # Address: 00000144
+==> 0000016f: <Mov>: <Reg8: 5, Reg8: 23>
+==> 00000172: <Mov>: <Reg8: 6, Reg8: 4>
+==> 00000175: <Mov>: <Reg8: 1, Reg8: 25>
+==> 00000178: <Mov>: <Reg8: 0, Reg8: 24>
+==> 0000017b: <JmpTrueLong>: <Addr32: -164, Reg8: 5>  # Address: 000000d7
+==> 00000181: <GetGlobalObject>: <Reg8: 0>
+==> 00000183: <TryGetById>: <Reg8: 1, Reg8: 0, UInt8: 3, string_id: 12>  # String: 'Error' (Identifier)
+==> 00000189: <LoadConstString>: <Reg8: 0, string_id: 3012>  # String: 'EventPluginRegistry: Failed to publish event `' (String)
+==> 0000018d: <Add>: <Reg8: 5, Reg8: 0, Reg8: 4>
+==> 00000191: <LoadConstString>: <Reg8: 0, string_id: 2612>  # String: '` for plugin `' (String)
+==> 00000195: <Add>: <Reg8: 0, Reg8: 5, Reg8: 0>
+==> 00000199: <Add>: <Reg8: 5, Reg8: 0, Reg8: 3>
+==> 0000019d: <LoadConstString>: <Reg8: 0, string_id: 1113>  # String: '`.' (String)
+==> 000001a1: <Add>: <Reg8: 0, Reg8: 5, Reg8: 0>
+==> 000001a5: <Call2>: <Reg8: 0, Reg8: 1, Reg8: 2, Reg8: 0>
+==> 000001aa: <Throw>: <Reg8: 0>
+==> 000001ac: <GetGlobalObject>: <Reg8: 0>
+==> 000001ae: <TryGetById>: <Reg8: 1, Reg8: 0, UInt8: 3, string_id: 12>  # String: 'Error' (Identifier)
+==> 000001b4: <LoadConstString>: <Reg8: 0, string_id: 1113>  # String: '`.' (String)
+==> 000001b8: <Add>: <Reg8: 4, Reg8: 4, Reg8: 0>
+==> 000001bc: <LoadConstString>: <Reg8: 0, string_id: 1424>  # String: 'EventPluginRegistry: More than one plugin attempted to publish the same event name, `' (String)
+==> 000001c0: <Add>: <Reg8: 0, Reg8: 0, Reg8: 4>
+==> 000001c4: <Call2>: <Reg8: 0, Reg8: 1, Reg8: 2, Reg8: 0>
+==> 000001c9: <Throw>: <Reg8: 0>
+==> 000001cb: <GetGlobalObject>: <Reg8: 0>
+==> 000001cd: <TryGetById>: <Reg8: 1, Reg8: 0, UInt8: 3, string_id: 12>  # String: 'Error' (Identifier)
+==> 000001d3: <LoadConstString>: <Reg8: 0, string_id: 1113>  # String: '`.' (String)
+==> 000001d7: <Add>: <Reg8: 3, Reg8: 3, Reg8: 0>
+==> 000001db: <LoadConstString>: <Reg8: 0, string_id: 2993>  # String: 'EventPluginRegistry: Cannot inject event plugins that do not exist in the plugin ordering, `' (String)
+==> 000001df: <Add>: <Reg8: 0, Reg8: 0, Reg8: 3>
+==> 000001e3: <Call2>: <Reg8: 0, Reg8: 1, Reg8: 2, Reg8: 0>
+==> 000001e8: <Throw>: <Reg8: 0>
+==> 000001ea: <LoadConstUndefined>: <Reg8: 0>
+==> 000001ec: <Ret>: <Reg8: 0>
+
+

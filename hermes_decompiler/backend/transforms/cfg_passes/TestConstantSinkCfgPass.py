@@ -22,11 +22,12 @@ that still has a `goto`.
 
 from __future__ import annotations
 
+from typing import Any
+
 import copy
 import dataclasses
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
-from hermes_decompiler.backend.transforms.shared import has_side_effects
 from hermes_decompiler.backend.transforms.shared._repoint import repoint_references
 from hermes_decompiler.ir.expressions import Identifier, Literal
 from hermes_decompiler.ir.terminators import TerminatorConditionalBranch, TerminatorJump, TerminatorReturn, \
@@ -37,7 +38,7 @@ from hermes_decompiler.backend.transforms.shared import is_dead_on_entry, mentio
 class TestConstantSinkCfgPass:
     __test__ = False  # pytest: not a test class
 
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
 
     def run(self) -> bool:
@@ -64,7 +65,7 @@ class TestConstantSinkCfgPass:
 
         return changed
 
-    def _candidate(self, block: BasicBlock):
+    def _candidate(self, block: BasicBlock) -> Any:
         """(join, load) for a test block whose constant can move onto its taken edge."""
         terminator = block.terminator
 
@@ -84,6 +85,7 @@ class TestConstantSinkCfgPass:
 
         for load in reversed(loads):
             register = load.dest_reg
+            assert register is not None
             later = block.instructions[block.instructions.index(load) + 1:]
 
             if any(i.dest_reg == register for i in later if i.terminator is None):

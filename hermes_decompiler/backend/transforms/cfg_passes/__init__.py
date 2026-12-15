@@ -10,6 +10,7 @@ from .GeneratorStateDispatchCfgPass import GeneratorStateDispatchCfgPass
 from .SharedReturnDuplicationCfgPass import SharedReturnDuplicationCfgPass
 from .SharedTailDuplicationCfgPass import SharedTailDuplicationCfgPass
 from .FallThroughLayoutCfgPass import FallThroughLayoutCfgPass
+from .RedundantRestoreCfgPass import RedundantRestoreCfgPass
 from .ShortCircuitConditionCfgPass import ShortCircuitConditionCfgPass
 from .TestConstantSinkCfgPass import TestConstantSinkCfgPass
 from .ValueConditionFoldCfgPass import ValueConditionFoldCfgPass
@@ -24,6 +25,7 @@ __all__ = [
     "SharedReturnDuplicationCfgPass",
     "SharedTailDuplicationCfgPass",
     "FallThroughLayoutCfgPass",
+    "RedundantRestoreCfgPass",
     "ShortCircuitConditionCfgPass",
     "TestConstantSinkCfgPass",
     "ValueConditionFoldCfgPass",

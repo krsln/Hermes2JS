@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor, IfRegion, SequenceRegion
 from hermes_decompiler.backend.transforms.shared import (
@@ -44,6 +46,10 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
     of this shape would silently skip SwitchRegion bodies.
     """
 
+    # A copy of the ternary a reader may keep when the register is read by name anyway: a short one (a defaulted
+    # parameter, `p.x != null ? p.x : ""`) reads better than the register; a long one is repeated verbatim.
+    _COPY_LIMIT = 12
+
     def run(self) -> None:
         self.visit(self.graph.root)
 
@@ -52,7 +58,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
             self.visit(child)
         self._fold_sequence(node)
 
-    def _fold_sequence(self, region: SequenceRegion):
+    def _fold_sequence(self, region: SequenceRegion) -> None:
         region.children = [
             c for c in region.children
             if not (isinstance(c, BasicBlock) and not c.instructions)
@@ -114,134 +120,162 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
             considered.add(last.dest_reg)
             # Decided BEFORE the arm is absorbed (absorbing deletes its
             # definitions, which an abandoned fold could not give back).
-            peeked = self._peek_arm_result(if_region.then_body, last.dest_reg)
-
-            if peeked is not None and not has_side_effects(last.value):
-                peek_test = negate_condition(condition)
-
-                if _mentions_register(peek_test, last.dest_reg):
-                    peek_test = substitute_register(peek_test, f"r{last.dest_reg}", last.value)
-
-                if self._has_stale_reader(
-                        peeked.value, peek_test, block.instructions[-1], peeked, last, block,
-                ):
-                    continue
+            if self._arm_would_read_stale(block, if_region, condition, last):
+                continue
 
             then_arm = self._single_result(if_region.then_body, last.dest_reg)
             if then_arm is None:
                 continue
-            arm_block, arm_result, arm_value = then_arm
-            default_expr = last.value
-            arm_expr = arm_result.value
-
-            # A ternary that PRINTS is written where `last` stands, so its test
-            # and the arm's value are read THERE. A register the block
-            # (re)defines after `last` holds something else at that point
-            # (`r1 = closure; ...; r4 = r4.IS_WEB; if (!r4) r1 = other` would
-            # print `r1 = !r4 ? ...` above the line that sets `r4`,
-            # `useScrollOffset` 96/11152). Checked below, once it is known
-            # whether the statement prints: a ternary folded into its reader
-            # is read where the reader stands.
-            moved = self._redefined_after(block, position, condition, arm_value)
-            was_used = last.definition_used
-
-            # `dest = default; if (cond) dest = arm` runs `default`
-            # unconditionally and BEFORE `cond`. As `cond ? arm : default`
-            # it would run only when `cond` is false, and after `cond`: a
-            # call in `default` (`r1 = f(x); if (!r1) ...`) would become
-            # conditional. Only a `default` that cannot have an effect may
-            # move.
-            if has_side_effects(default_expr):
-                continue
-
-            # `if (r8 === undefined) r8 = "anon"` tests the very register it
-            # defaults, and that read means the default's value. Folded as-is
-            # the test would still name `r8` while its defining statement
-            # moved inside the ternary, so `r8` would be read before anything
-            # sets it. The default is pure (checked above): name it directly.
-            test = negate_condition(condition)
-
-            if _mentions_register(test, last.dest_reg):
-                test = substitute_register(test, f"r{last.dest_reg}", default_expr)
-
-            new_expr = ConditionalExpression(
-                test=test,
-                consequent=default_expr,
-                alternate=arm_value,
-            )
-            last.value = new_expr
-
-            # Something after the merge still names the register (`return r1`
-            # after a defaulted parameter): the ternary's own statement must
-            # keep printing, or that bare read dangles. (The readers that were
-            # already handed the arm's value keep a copy of the ternary: it is
-            # pure, and repointing them to the register is only sound where
-            # nothing reassigned it in between.)
-            named_later = _reads_register_by_name(
-                self.cfg, last.dest_reg, max(last.entry.address, arm_result.entry.address), root=self.graph.root,
-            )
-
-            # A copy of the ternary handed to a reader that stands after its
-            # test's register was redefined would test the wrong value, and the
-            # register itself is only a safe stand-in where the ternary's own
-            # statement runs on every path to the reader, or the register already
-            # held a value on every path (a default). Otherwise leave the merge unfolded (98/6784: `r5`
-            # is set on one path only).
-            branch = block.instructions[-1]
-
-            reclaim_definition(
-                self.cfg, self.graph.root, last, default_expr, arm_result,
-                ignore_blocks={arm_block}, ignore_regions={if_region},
-            )
-
-            if moved and (named_later or not last.definition_used):
-                last.value = default_expr
-                last.definition_used = was_used
-                continue
-
-            stale_readers: list = []
-
-            def reader_value(reader, _last=last, _test=test, _branch=branch, _new=new_expr, _log=stale_readers,
-                             _block=block, _arm=arm_result):
-                # A PRINTED redefinition makes the copy test the wrong value.
-                if self._redefined_between(_test, _branch, reader, _last):
-                    _log.append(reader)
-                    return Identifier(name=f"r{_last.dest_reg}")
-
-                # A write folded into its readers prints nowhere, so the copy
-                # still reads right; the register is the tidier read wherever
-                # it provably holds the merge (98/9485: `console.log(200, r6, r5)`).
-                if (
-                        self._redefined_between(_test, _branch, reader, _last, folded=True)
-                        and self._register_holds_merge(_last, _arm, _branch, reader, _block)
-                ):
-                    _log.append(reader)
-                    return Identifier(name=f"r{_last.dest_reg}")
-
-                return _new
-
-            repoint_references(
-                self.cfg, self.graph.root, arm_expr, new_expr,
-                min_block_id=arm_block.id, exclude={arm_result, last}, reader_value=reader_value,
-            )
-
-            if named_later or stale_readers:
-                last.definition_used = False
-
-            return True
+            if self._fold_into_ternary(block, if_region, condition, position, last, then_arm):
+                return True
 
         return False
 
+    def _fold_into_ternary(self, block, if_region, condition, position, last, then_arm) -> bool:
+        """Folds `then_arm` into `last` (the default write at `position`) as `cond ? default : arm`; False leaves the merge as it was."""
+
+        arm_block, arm_result, arm_value = then_arm
+        default_expr = last.value
+        arm_expr = arm_result.value
+
+        # A ternary that PRINTS is written where `last` stands, so its test
+        # and the arm's value are read THERE. A register the block
+        # (re)defines after `last` holds something else at that point
+        # (`r1 = closure; ...; r4 = r4.IS_WEB; if (!r4) r1 = other` would
+        # print `r1 = !r4 ? ...` above the line that sets `r4`,
+        # `useScrollOffset` 96/11152). Checked below, once it is known
+        # whether the statement prints: a ternary folded into its reader
+        # is read where the reader stands.
+        moved = self._redefined_after(block, position, condition, arm_value)
+        was_used = last.definition_used
+
+        # `dest = default; if (cond) dest = arm` runs `default`
+        # unconditionally and BEFORE `cond`. As `cond ? arm : default`
+        # it would run only when `cond` is false, and after `cond`: a
+        # call in `default` (`r1 = f(x); if (!r1) ...`) would become
+        # conditional. Only a `default` that cannot have an effect may
+        # move.
+        if has_side_effects(default_expr):
+            return False
+
+        # `if (r8 === undefined) r8 = "anon"` tests the very register it
+        # defaults, and that read means the default's value. Folded as-is
+        # the test would still name `r8` while its defining statement
+        # moved inside the ternary, so `r8` would be read before anything
+        # sets it. The default is pure (checked above): name it directly.
+        test = negate_condition(condition)
+
+        if _mentions_register(test, last.dest_reg):
+            test = substitute_register(test, f"r{last.dest_reg}", default_expr)
+
+        new_expr = ConditionalExpression(
+            test=test,
+            consequent=default_expr,
+            alternate=arm_value,
+        )
+        last.value = new_expr
+
+        # Something after the merge still names the register (`return r1`
+        # after a defaulted parameter): the ternary's own statement must
+        # keep printing, or that bare read dangles. (The readers that were
+        # already handed the arm's value keep a copy of the ternary: it is
+        # pure, and repointing them to the register is only sound where
+        # nothing reassigned it in between.)
+        named_later = _reads_register_by_name(
+            self.cfg, last.dest_reg, max(last.entry.address, arm_result.entry.address), root=self.graph.root,
+        )
+
+        # A copy of the ternary handed to a reader that stands after its
+        # test's register was redefined would test the wrong value, and the
+        # register itself is only a safe stand-in where the ternary's own
+        # statement runs on every path to the reader, or the register already
+        # held a value on every path (a default). Otherwise leave the merge unfolded (98/6784: `r5`
+        # is set on one path only).
+        branch = block.instructions[-1]
+
+        reclaim_definition(
+            self.cfg, self.graph.root, last, default_expr, arm_result,
+            ignore_blocks={arm_block}, ignore_regions={if_region},
+        )
+
+        if moved and (named_later or not last.definition_used):
+            last.value = default_expr
+            last.definition_used = was_used
+            return False
+
+        stale_readers: list = []
+        reader_value = self._reader_value_for(
+            last, test, branch, new_expr, stale_readers, block, arm_result,
+            repeat=named_later and len(list(new_expr.walk())) > self._COPY_LIMIT,
+        )
+
+        repoint_references(
+            self.cfg, self.graph.root, arm_expr, new_expr,
+            min_block_id=arm_block.id, exclude={arm_result, last}, reader_value=reader_value, reached_from=arm_block,
+        )
+
+        if named_later or stale_readers:
+            last.definition_used = False
+
+        return True
+
+    def _arm_would_read_stale(self, block, if_region, condition, last) -> bool:
+        """True when folding `last` with the arm of `if_region` would leave a stale reader in the arm's value."""
+        peeked = self._peek_arm_result(if_region.then_body, last.dest_reg)
+
+        if peeked is None or has_side_effects(last.value):
+            return False
+
+        peek_test = negate_condition(condition)
+
+        if _mentions_register(peek_test, last.dest_reg):
+            peek_test = substitute_register(peek_test, f"r{last.dest_reg}", last.value)
+
+        return self._has_stale_reader(peeked.value, peek_test, block.instructions[-1], peeked, last, block)
+
+    def _reader_value_for(self, last, test, branch, new_expr, stale_readers, block, arm_result, repeat: bool) -> Any:
+        """The `reader_value` callback of `repoint_references`: the ternary or, where it is safe, the register.
+
+        A reader that is handed the register is appended to `stale_readers` (the ternary's statement then keeps
+        printing)."""
+
+        def reader_value(reader) -> Any:
+            # A PRINTED redefinition makes the copy test the wrong value.
+            if self._redefined_between(test, branch, reader, last):
+                stale_readers.append(reader)
+                return Identifier(name=f"r{last.dest_reg}")
+
+            # A write folded into its readers prints nowhere, so the copy
+            # still reads right; the register is the tidier read wherever
+            # it provably holds the merge (98/9485: `console.log(200, r6, r5)`).
+            if (
+                    self._redefined_between(test, branch, reader, last, folded=True)
+                    and self._register_holds_merge(last, arm_result, branch, reader, block)
+            ):
+                stale_readers.append(reader)
+                return Identifier(name=f"r{last.dest_reg}")
+
+            # The statement prints anyway (a later bare read names the register) and holds the merge at
+            # the reader: a second copy of the ternary would repeat it (96/12626 `removeParams`: the
+            # call argument printed the whole `!("params" in p) || ... ? undefined : p.params` again).
+            if repeat and self._register_holds_merge(last, arm_result, branch, reader, block):
+                stale_readers.append(reader)
+                return Identifier(name=f"r{last.dest_reg}")
+
+            return new_expr
+
+        return reader_value
+
     @staticmethod
-    def _peek_arm_result(body: SequenceRegion, dest_reg: int):
+    def _peek_arm_result(body: SequenceRegion, dest_reg: int) -> Any:
         """The instruction `_single_result` would treat as the arm's value,
         found without touching the arm."""
         children = [c for c in body.children if not (isinstance(c, BasicBlock) and not c.instructions)]
 
-        if not children or not all(isinstance(c, BasicBlock) for c in children) or not children[-1].instructions:
+        if not children or not all(isinstance(c, BasicBlock) for c in children) or not cast(BasicBlock, children[-1]).instructions:
             return None
 
-        result = children[-1].instructions[-1]
+        result = cast(BasicBlock, children[-1]).instructions[-1]
 
         if result.dest_reg != dest_reg or not isinstance(result.value, Expression) or not result.definition_used:
             return None
@@ -411,7 +445,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
 
         return False
 
-    def _single_result(self, body: SequenceRegion, dest_reg: int):
+    def _single_result(self, body: SequenceRegion, dest_reg: int) -> Any:
         children = [
             c for c in body.children
             if not (isinstance(c, BasicBlock) and not c.instructions)
@@ -419,7 +453,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
         if not children or not all(isinstance(c, BasicBlock) for c in children):
             return None  # only handle flat all-BasicBlock arms for now
 
-        last_block = children[-1]
+        last_block = cast(BasicBlock, children[-1])
         if not last_block.instructions:
             return None
 
@@ -441,7 +475,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
         # BooleanChainRegionPass._is_pure, so a call sitting earlier
         # in the arm can't be silently absorbed into the folded
         # ConditionalExpression's operand tree.
-        for blk in children:
+        for blk in cast(list[BasicBlock], children):
             for instr in blk.instructions:
                 if instr is result:
                     continue
@@ -460,7 +494,7 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
         # whatever read its register by name would be left dangling: fold it
         # into the arm's value (`(r7 - 0.1379) / 7.787`) or refuse.
         absorbed = absorb_arm_definitions(
-            self.cfg, [i for blk in children for i in blk.instructions], result,
+            self.cfg, [i for blk in cast(list[BasicBlock], children) for i in blk.instructions], result,
         )
 
         if absorbed is None:

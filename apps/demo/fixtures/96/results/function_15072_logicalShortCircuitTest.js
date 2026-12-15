@@ -1,9 +1,5 @@
 function logicalShortCircuitTest(param1, param2) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 3, UInt8: 1>
-    // USED → r3 = param1;
-    // CODE → addr:  3 | <LoadParam>: <Reg8: 2, UInt8: 2>
-    // USED → r2 = param2;
     // CODE → addr:  6 | <CreateEnvironment>: <Reg8: 0>
     r0 = createEnvironment();
     // CODE → addr:  8 | <CreateClosure>: <Reg8: 7, Reg8: 0, function_id: 15073>  # Function: [#15073 sideEffect of 31 bytes]: 3 params @ offset 0x00268778

@@ -107,7 +107,7 @@ class FunctionMetadataParser:
             ]
         """
 
-        handlers = []
+        handlers: list[dict] = []
 
         if not line:
             return handlers

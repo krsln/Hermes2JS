@@ -39,7 +39,7 @@ class NestedIfMergeRegionPass(RegionPass, RegionVisitor):
             pass
 
     @staticmethod
-    def _and(left, right):
+    def _and(left, right) -> BinaryExpression:
         """`left && right`, with a right-hand `a && b` spliced in as `(left && a) && b` (the same value, no parentheses)."""
         if isinstance(right, BinaryExpression) and right.operator == LogicalOperator.AND:
             return BinaryExpression(

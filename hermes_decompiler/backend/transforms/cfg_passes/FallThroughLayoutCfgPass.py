@@ -22,7 +22,7 @@ from hermes_decompiler.ir.terminators import TerminatorConditionalBranch, Termin
 
 
 class FallThroughLayoutCfgPass:
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
 
     def run(self) -> int:

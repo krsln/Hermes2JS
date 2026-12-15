@@ -26,8 +26,6 @@ function Animal(param1, param2) {
     // USED → r1 = "__BC:Classes/ClassTests/Animal/constructor";
     // CODE → addr: 47 | <Call2>: <Reg8: 1, Reg8: 3, Reg8: 4, Reg8: 1>
     console.log("__BC:Classes/ClassTests/Animal/constructor");
-    // CODE → addr: 52 | <LoadParam>: <Reg8: 1, UInt8: 1>
-    // USED → r1 = param1;
     // CODE → addr: 55 | <PutById>: <Reg8: 2, Reg8: 1, UInt8: 1, string_id: 176>  # String: 'name' (Identifier)
     this.name = param1;
     // CODE → addr: 61 | <LoadParam>: <Reg8: 1, UInt8: 2>

@@ -11,7 +11,7 @@ class SequenceStructurer:
     rather than extending RegionStructurer.
     """
 
-    def __init__(self, cfg):
+    def __init__(self, cfg) -> None:
         self.cfg = cfg
 
     def run(self) -> SequenceRegion:

@@ -1,0 +1,77 @@
+
+=> [Function #13197 "" of 232 bytes]: 2 params, frame size=23, strict=1, exc handler=1, debug info=0  @ offset 0x00263118
+  [Exception handlers: [start=0x4f, end=0x56, target=0x56] [start=0x5d, end=0x8c, target=0xd4] ]
+
+Bytecode listing:
+
+==> 00000000: <LoadConstUndefined>: <Reg8: 8>
+==> 00000002: <LoadConstUndefined>: <Reg8: 6>
+==> 00000004: <LoadParam>: <Reg8: 0, UInt8: 1>
+==> 00000007: <IteratorBegin>: <Reg8: 1, Reg8: 0>
+==> 0000000a: <LoadConstUndefined>: <Reg8: 5>
+==> 0000000c: <Mov>: <Reg8: 2, Reg8: 0>
+==> 0000000f: <IteratorNext>: <Reg8: 2, Reg8: 1, Reg8: 2>
+==> 00000013: <Mov>: <Reg8: 3, Reg8: 1>
+==> 00000016: <StrictEq>: <Reg8: 3, Reg8: 3, Reg8: 8>
+==> 0000001a: <JmpTrue>: <Addr8: 6, Reg8: 3>  # Address: 00000020
+==> 0000001d: <Mov>: <Reg8: 5, Reg8: 2>
+==> 00000020: <Mov>: <Reg8: 7, Reg8: 5>
+==> 00000023: <LoadConstUndefined>: <Reg8: 5>
+==> 00000025: <Mov>: <Reg8: 4, Reg8: 3>
+==> 00000028: <JmpTrue>: <Addr8: 26, Reg8: 3>  # Address: 00000042
+==> 0000002b: <IteratorNext>: <Reg8: 9, Reg8: 1, Reg8: 0>
+==> 0000002f: <Mov>: <Reg8: 0, Reg8: 1>
+==> 00000032: <StrictEq>: <Reg8: 0, Reg8: 0, Reg8: 8>
+==> 00000036: <Mov>: <Reg8: 2, Reg8: 0>
+==> 00000039: <JmpTrue>: <Addr8: 22, Reg8: 2>  # Address: 0000004f
+==> 0000003c: <Mov>: <Reg8: 5, Reg8: 9>
+==> 0000003f: <Mov>: <Reg8: 4, Reg8: 0>
+==> 00000042: <Mov>: <Reg8: 0, Reg8: 5>
+==> 00000045: <Mov>: <Reg8: 2, Reg8: 4>
+==> 00000048: <Mov>: <Reg8: 4, Reg8: 2>
+==> 0000004b: <JStrictNotEqual>: <Addr8: 18, Reg8: 0, Reg8: 8>  # Address: 0000005d
+==> 0000004f: <NewObject>: <Reg8: 5>
+==> 00000051: <Mov>: <Reg8: 4, Reg8: 2>
+==> 00000054: <Jmp>: <Addr8: 9>  # Address: 0000005d
+==> 00000056: <Catch>: <Reg8: 0>
+==> 00000058: <JmpLong>: <Addr32: 136>  # Address: 000000e0
+==> 0000005d: <Mov>: <Reg8: 11, Reg8: 5>
+==> 00000060: <GetById>: <Reg8: 9, Reg8: 11, UInt8: 0, string_id: 17339>  # String: 'animationTimingFunction' (Identifier)
+==> 00000066: <JStrictNotEqual>: <Addr8: 6, Reg8: 9, Reg8: 8>  # Address: 0000006c
+==> 0000006a: <LoadConstUndefined>: <Reg8: 9>
+==> 0000006c: <CreateTopLevelEnvironment>: <Reg8: 5, UInt32: 2>
+==> 00000072: <StoreToEnvironment>: <Reg8: 5, UInt8: 0, Reg8: 9>
+==> 00000076: <NewObject>: <Reg8: 14>
+==> 00000078: <LoadConstNull>: <Reg8: 9>
+==> 0000007a: <NewObjectWithBufferAndParent>: <Reg8: 12, Reg8: 9, UInt32: 2019, UInt32: 17918>
+==> 00000085: <Mov>: <Reg8: 13, Reg8: 11>
+==> 00000088: <CallBuiltin>: <Reg8: 6, UInt8: 46, UInt8: 4>  # Built-in function: [#46 copyDataProperties]
+==> 0000008c: <JmpTrue>: <Addr8: 9, Reg8: 4>  # Address: 00000095
+==> 0000008f: <Mov>: <Reg8: 9, Reg8: 1>
+==> 00000092: <IteratorClose>: <Reg8: 9, UInt8: 0>
+==> 00000095: <GetParentEnvironment>: <Reg8: 9, UInt8: 0>
+==> 00000098: <StoreNPToEnvironment>: <Reg8: 5, UInt8: 1, Reg8: 8>
+==> 0000009c: <LoadFromEnvironment>: <Reg8: 10, Reg8: 9, UInt8: 0>
+==> 000000a0: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 1, string_id: 94>  # String: 'build' (Identifier)
+==> 000000a5: <Call2>: <Reg8: 6, Reg8: 9, Reg8: 10, Reg8: 6>
+==> 000000aa: <StoreToEnvironment>: <Reg8: 5, UInt8: 1, Reg8: 6>
+==> 000000ae: <JmpTrue>: <Addr8: 9, Reg8: 6>  # Address: 000000b7
+==> 000000b1: <NewArray>: <Reg8: 6, UInt16: 0>
+==> 000000b5: <Ret>: <Reg8: 6>
+==> 000000b7: <GetParentEnvironment>: <Reg8: 6, UInt8: 1>
+==> 000000ba: <LoadFromEnvironment>: <Reg8: 6, Reg8: 6, UInt8: 4>
+==> 000000be: <Call2>: <Reg8: 7, Reg8: 6, Reg8: 8, Reg8: 7>
+==> 000000c3: <GetByIdShort>: <Reg8: 6, Reg8: 7, UInt8: 2, string_id: 175>  # String: 'map' (Identifier)
+==> 000000c8: <CreateClosure>: <Reg8: 5, Reg8: 5, function_id: 14682>  # Function: [#14682  of 59 bytes]: 2 params @ offset 0x0029233e
+==> 000000cd: <Call2>: <Reg8: 5, Reg8: 6, Reg8: 7, Reg8: 5>
+==> 000000d2: <Ret>: <Reg8: 5>
+==> 000000d4: <Catch>: <Reg8: 0>
+==> 000000d6: <Mov>: <Reg8: 2, Reg8: 4>
+==> 000000d9: <Jmp>: <Addr8: 7>  # Address: 000000e0
+==> 000000db: <Catch>: <Reg8: 0>
+==> 000000dd: <Mov>: <Reg8: 2, Reg8: 3>
+==> 000000e0: <JmpTrue>: <Addr8: 6, Reg8: 2>  # Address: 000000e6
+==> 000000e3: <IteratorClose>: <Reg8: 1, UInt8: 1>
+==> 000000e6: <Throw>: <Reg8: 0>
+
+

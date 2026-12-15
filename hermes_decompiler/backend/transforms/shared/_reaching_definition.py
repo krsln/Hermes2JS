@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import deque
+from typing import Any, TypeGuard
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.ir import Expression
@@ -10,7 +11,7 @@ from ._structural_key import structural_key
 __all__ = ["resolve_identifier", "is_bare_register"]
 
 
-def is_bare_register(expr) -> bool:
+def is_bare_register(expr) -> TypeGuard[Identifier]:
     """True for an `Identifier` that's still a literal `rN` register
     reference rather than a real, named JS-visible identifier."""
 
@@ -21,7 +22,7 @@ def is_bare_register(expr) -> bool:
     )
 
 
-def resolve_identifier(expr: Expression, before_instr, before_block: BasicBlock):
+def resolve_identifier(expr: Expression, before_instr, before_block: BasicBlock) -> Any:
     """Resolve a possibly-still-bare register reference to its defining expression.
 
     Extracted from `ForEachRegionPass._resolve_identifier` (see that
@@ -112,7 +113,7 @@ def resolve_identifier(expr: Expression, before_instr, before_block: BasicBlock)
     return first
 
 
-def _find_definition_in_instructions(instructions, reg: int, stop_before=None):
+def _find_definition_in_instructions(instructions, reg: int, stop_before=None) -> Any:
     """Scan `instructions` in reverse for the most recent write to `reg`.
 
     If `stop_before` is given, only instructions strictly before it

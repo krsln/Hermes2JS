@@ -22,7 +22,7 @@ class BatchPipeline:
     it's given, in order, same as Pipeline.
     """
 
-    def __init__(self, stages: list[BatchStage]):
+    def __init__(self, stages: list[BatchStage]) -> None:
         self._stages = stages
 
     def run(self, context: BatchContext) -> BatchContext:

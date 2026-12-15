@@ -53,6 +53,18 @@ Bytecode → Parsing → Dispatch → Opcode Handlers → Analysis → Transform
                                                       └── CFG, Dominance, Loops, Regions
 ```
 
+## Development
+
+```bash
+make setup   # once: creates .venv with pytest, ruff and mypy (Python 3.11 or newer)
+make test    # the test suite, about a minute
+make lint    # compile check and pyflakes rules (ruff)
+make types   # mypy, including the bodies of unannotated functions
+```
+
+The same three checks run on every push and pull request (`.github/workflows/ci.yml`). Known problems, their status and the
+before/after counts of every measured change are in `docs/FINDINGS.md`.
+
 ## Third-Party Tools
 
 Hermes2JS uses [hermes-dec](https://github.com/P1sec/hermes-dec) as an **external tool** for disassembling Hermes

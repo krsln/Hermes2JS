@@ -1,7 +1,5 @@
 function tryLoopMultiReturnTest(param1) {
     // ──────────────── Block 9 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 3, UInt8: 1>
-    // USED → r3 = param1;
     // CODE → addr:  5 | <GetGlobalObject>: <Reg8: 0>
     // USED → r0 = globalThis;
     // CODE → addr:  7 | <TryGetById>: <Reg8: 5, Reg8: 0, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)

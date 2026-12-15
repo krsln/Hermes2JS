@@ -217,7 +217,11 @@ class LoopBreakStructurer(RegionStructurer):
                 # conditional and IS a legitimate break candidate.
                 continue
 
-            if item in loop.latches and header_is_guard:
+            if (
+                    item in loop.latches
+                    and header_is_guard
+                    and not (structurer is not None and structurer._latch_exit_is_terminal(loop, item))
+            ):
                 # Mirror: only exclude the latch when the header holds the
                 # real guard (top-tested) - a latch's own back-edge test
                 # is then unconditional and never itself a break shape.
@@ -272,9 +276,9 @@ class LoopBreakStructurer(RegionStructurer):
             # `_stay_block` (the branch target that remains inside the loop)
             # is only kept for symmetry with the `else` arm below - it's not
             # otherwise consumed by this method.
-            exit_block, _stay_block, condition = fallthrough_block, target_block, negate_condition(branch.condition)
+            exit_block, _, condition = fallthrough_block, target_block, negate_condition(branch.condition)
         else:
-            exit_block, _stay_block, condition = target_block, fallthrough_block, branch.condition
+            exit_block, _, condition = target_block, fallthrough_block, branch.condition
 
         if list(exit_block.predecessors) != [block]:
             # Reached some other way too - ordinarily not a clean
@@ -540,7 +544,9 @@ class LoopBreakStructurer(RegionStructurer):
                 entry = OpcodeEntry(bytecode="<synthetic>: BreakStatement", hex_address="")
                 leaf.instructions.append(OpcodeResult(entry, statement=BreakStatement(label=None)))
 
-        owner_children = self.graph.owner(exit_block).children
+        exit_owner = self.graph.owner(exit_block)
+        assert exit_owner is not None
+        owner_children = exit_owner.children
         ordered = sorted(region, key=lambda b: owner_children.index(b))
 
         for member in ordered:
@@ -762,7 +768,7 @@ class LoopBreakStructurer(RegionStructurer):
 
         from hermes_decompiler.frontend.opcode import OpcodeEntry, OpcodeResult
 
-        new_id = max((b.id for b in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
 
         # A break that took over a forwarded exit is a synthetic block (address -1, `flow_audit.synthetic_kind`):
         # sharing its block's address it would shadow that block in the address lookups (98/10142 `BezierEasing`:

@@ -16,7 +16,7 @@ class DominatorTree(_IterativeSetAnalysis):
         dominator tree
     """
 
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         super().__init__(cfg)
 
         self.dominators: dict[BasicBlock, set[BasicBlock]] = {}
@@ -27,17 +27,17 @@ class DominatorTree(_IterativeSetAnalysis):
 
     # ---------------------------------------------------------
 
-    def roots(self):
+    def roots(self) -> list[BasicBlock]:
         return [self.cfg.entry]
 
     # ---------------------------------------------------------
 
-    def neighbors(self, block):
+    def neighbors(self, block: BasicBlock) -> list[BasicBlock]:
         return block.predecessors
 
     # ---------------------------------------------------------
 
-    def compute(self):
+    def compute(self) -> None:
         super().compute()
 
         #

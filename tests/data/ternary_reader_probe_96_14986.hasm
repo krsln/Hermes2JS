@@ -1,0 +1,342 @@
+
+=> [Function #14986 "" of 1456 bytes]: 8 params, frame size=21, strict=1, exc handler=0, debug info=0  @ offset 0x00266691
+
+Bytecode listing:
+
+==> 00000000: <CreateEnvironment>: <Reg8: 2>
+==> 00000002: <LoadParam>: <Reg8: 5, UInt8: 2>
+==> 00000005: <LoadParam>: <Reg8: 3, UInt8: 6>
+==> 00000008: <LoadParam>: <Reg8: 6, UInt8: 7>
+==> 0000000b: <CreateClosure>: <Reg8: 4, Reg8: 2, function_id: 14987>  # Function: [#14987 _interopDefault of 28 bytes]: 2 params @ offset 0x00104cff
+==> 00000010: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 14989>  # Function: [#14989 _getDeviceTypeAsync of 53 bytes]: 1 params @ offset 0x00266c41
+==> 00000015: <StoreToEnvironment>: <Reg8: 2, UInt8: 22, Reg8: 0>
+==> 00000019: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 14993>  # Function: [#14993 _getUptimeAsync of 53 bytes]: 1 params @ offset 0x00266d07
+==> 0000001e: <StoreToEnvironment>: <Reg8: 2, UInt8: 23, Reg8: 0>
+==> 00000022: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 14997>  # Function: [#14997 _getMaxMemoryAsync of 53 bytes]: 1 params @ offset 0x00266dcd
+==> 00000027: <StoreToEnvironment>: <Reg8: 2, UInt8: 24, Reg8: 0>
+==> 0000002b: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 15001>  # Function: [#15001 _isRootedExperimentalAsync of 53 bytes]: 1 params @ offset 0x00266eb1
+==> 00000030: <StoreToEnvironment>: <Reg8: 2, UInt8: 25, Reg8: 0>
+==> 00000034: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 15005>  # Function: [#15005 _isSideLoadingEnabledAsync of 53 bytes]: 1 params @ offset 0x00266f77
+==> 00000039: <StoreToEnvironment>: <Reg8: 2, UInt8: 26, Reg8: 0>
+==> 0000003d: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 15009>  # Function: [#15009 _getPlatformFeaturesAsync of 53 bytes]: 1 params @ offset 0x0026703d
+==> 00000042: <StoreToEnvironment>: <Reg8: 2, UInt8: 27, Reg8: 0>
+==> 00000046: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 15013>  # Function: [#15013 _hasPlatformFeatureAsync of 53 bytes]: 1 params @ offset 0x002670e2
+==> 0000004b: <StoreToEnvironment>: <Reg8: 2, UInt8: 28, Reg8: 0>
+==> 0000004f: <GetGlobalObject>: <Reg8: 0>
+==> 00000051: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 00000057: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 0000005c: <NewObject>: <Reg8: 8>
+==> 0000005e: <LoadConstTrue>: <Reg8: 1>
+==> 00000060: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 205>  # String: 'value' (Identifier)
+==> 00000064: <LoadConstString>: <Reg8: 7, string_id: 48>  # String: '__esModule' (Identifier)
+==> 00000068: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 0000006f: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 00000075: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 0000007a: <NewObject>: <Reg8: 8>
+==> 0000007c: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 00000080: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15016>  # Function: [#15016 get of 15 bytes]: 1 params @ offset 0x0026716b
+==> 00000085: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 00000089: <LoadConstString>: <Reg8: 7, string_id: 11454>  # String: 'DeviceType' (Identifier)
+==> 0000008d: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 00000094: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 0000009a: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 0000009f: <NewObject>: <Reg8: 8>
+==> 000000a1: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 000000a5: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15017>  # Function: [#15017 get of 9 bytes]: 1 params @ offset 0x001049b4
+==> 000000aa: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 000000ae: <LoadConstString>: <Reg8: 7, string_id: 14055>  # String: 'isDevice' (Identifier)
+==> 000000b2: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 000000b9: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 000000bf: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 000000c4: <NewObject>: <Reg8: 8>
+==> 000000c6: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 000000ca: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15018>  # Function: [#15018 get of 9 bytes]: 1 params @ offset 0x001061a6
+==> 000000cf: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 000000d3: <LoadConstString>: <Reg8: 7, string_id: 11671>  # String: 'brand' (Identifier)
+==> 000000d7: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 000000de: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 000000e4: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 000000e9: <NewObject>: <Reg8: 8>
+==> 000000eb: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 000000ef: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15019>  # Function: [#15019 get of 9 bytes]: 1 params @ offset 0x00106b41
+==> 000000f4: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 000000f8: <LoadConstString>: <Reg8: 7, string_id: 18115>  # String: 'manufacturer' (Identifier)
+==> 000000fc: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 00000103: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 00000109: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 0000010e: <NewObject>: <Reg8: 8>
+==> 00000110: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 00000114: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15020>  # Function: [#15020 get of 9 bytes]: 1 params @ offset 0x00105a54
+==> 00000119: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 0000011d: <LoadConstString>: <Reg8: 7, string_id: 7485>  # String: 'modelId' (Identifier)
+==> 00000121: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 00000128: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 0000012e: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 00000133: <NewObject>: <Reg8: 8>
+==> 00000135: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 00000139: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15021>  # Function: [#15021 get of 9 bytes]: 1 params @ offset 0x00112604
+==> 0000013e: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 00000142: <LoadConstString>: <Reg8: 7, string_id: 17515>  # String: 'modelName' (Identifier)
+==> 00000146: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 0000014d: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 00000153: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 00000158: <NewObject>: <Reg8: 8>
+==> 0000015a: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 0000015e: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15022>  # Function: [#15022 get of 9 bytes]: 1 params @ offset 0x0011260d
+==> 00000163: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 00000167: <LoadConstString>: <Reg8: 7, string_id: 15346>  # String: 'designName' (Identifier)
+==> 0000016b: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 00000172: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 00000178: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 0000017d: <NewObject>: <Reg8: 8>
+==> 0000017f: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 00000183: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15023>  # Function: [#15023 get of 9 bytes]: 1 params @ offset 0x00112616
+==> 00000188: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 0000018c: <LoadConstString>: <Reg8: 7, string_id: 17106>  # String: 'productName' (Identifier)
+==> 00000190: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 00000197: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 0000019d: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 000001a2: <NewObject>: <Reg8: 8>
+==> 000001a4: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 000001a8: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15024>  # Function: [#15024 get of 9 bytes]: 1 params @ offset 0x00108042
+==> 000001ad: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 000001b1: <LoadConstString>: <Reg8: 7, string_id: 7370>  # String: 'deviceType' (Identifier)
+==> 000001b5: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 000001bc: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 000001c2: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 000001c7: <NewObject>: <Reg8: 8>
+==> 000001c9: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 000001cd: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15025>  # Function: [#15025 get of 9 bytes]: 1 params @ offset 0x0010804b
+==> 000001d2: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 000001d6: <LoadConstString>: <Reg8: 7, string_id: 11819>  # String: 'deviceYearClass' (Identifier)
+==> 000001da: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 000001e1: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 000001e7: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 000001ec: <NewObject>: <Reg8: 8>
+==> 000001ee: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 000001f2: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15026>  # Function: [#15026 get of 9 bytes]: 1 params @ offset 0x00108054
+==> 000001f7: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 000001fb: <LoadConstString>: <Reg8: 7, string_id: 12436>  # String: 'totalMemory' (Identifier)
+==> 000001ff: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 00000206: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 0000020c: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 00000211: <NewObject>: <Reg8: 8>
+==> 00000213: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 00000217: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15027>  # Function: [#15027 get of 9 bytes]: 1 params @ offset 0x0010805d
+==> 0000021c: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 00000220: <LoadConstString>: <Reg8: 7, string_id: 9206>  # String: 'supportedCpuArchitectures' (Identifier)
+==> 00000224: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 0000022b: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 00000231: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 00000236: <NewObject>: <Reg8: 8>
+==> 00000238: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 0000023c: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15028>  # Function: [#15028 get of 9 bytes]: 1 params @ offset 0x00108066
+==> 00000241: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 00000245: <LoadConstString>: <Reg8: 7, string_id: 18267>  # String: 'osName' (Identifier)
+==> 00000249: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 00000250: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 00000256: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 0000025b: <NewObject>: <Reg8: 8>
+==> 0000025d: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 00000261: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15029>  # Function: [#15029 get of 9 bytes]: 1 params @ offset 0x0010806f
+==> 00000266: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 0000026a: <LoadConstString>: <Reg8: 7, string_id: 14003>  # String: 'osVersion' (Identifier)
+==> 0000026e: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 00000275: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 0000027b: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 00000280: <NewObject>: <Reg8: 8>
+==> 00000282: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 00000286: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15030>  # Function: [#15030 get of 9 bytes]: 1 params @ offset 0x00108078
+==> 0000028b: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 0000028f: <LoadConstString>: <Reg8: 7, string_id: 16072>  # String: 'osBuildId' (Identifier)
+==> 00000293: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 0000029a: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 000002a0: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 000002a5: <NewObject>: <Reg8: 8>
+==> 000002a7: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 000002ab: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15031>  # Function: [#15031 get of 9 bytes]: 1 params @ offset 0x00108081
+==> 000002b0: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 000002b4: <LoadConstString>: <Reg8: 7, string_id: 18211>  # String: 'osInternalBuildId' (Identifier)
+==> 000002b8: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 000002bf: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 000002c5: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 000002ca: <NewObject>: <Reg8: 8>
+==> 000002cc: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 000002d0: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15032>  # Function: [#15032 get of 9 bytes]: 1 params @ offset 0x0010808a
+==> 000002d5: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 000002d9: <LoadConstString>: <Reg8: 7, string_id: 15690>  # String: 'osBuildFingerprint' (Identifier)
+==> 000002dd: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 000002e4: <TryGetById>: <Reg8: 10, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 000002ea: <GetByIdShort>: <Reg8: 9, Reg8: 10, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 000002ef: <NewObject>: <Reg8: 8>
+==> 000002f1: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 000002f5: <CreateClosure>: <Reg8: 7, Reg8: 2, function_id: 15033>  # Function: [#15033 get of 9 bytes]: 1 params @ offset 0x0011261f
+==> 000002fa: <PutNewOwnByIdShort>: <Reg8: 8, Reg8: 7, string_id: 50>  # String: 'get' (Identifier)
+==> 000002fe: <LoadConstString>: <Reg8: 7, string_id: 10043>  # String: 'platformApiLevel' (Identifier)
+==> 00000302: <Call4>: <Reg8: 7, Reg8: 9, Reg8: 10, Reg8: 3, Reg8: 7, Reg8: 8>
+==> 00000309: <TryGetById>: <Reg8: 9, Reg8: 0, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 0000030f: <GetByIdShort>: <Reg8: 8, Reg8: 9, UInt8: 2, string_id: 108>  # String: 'defineProperty' (Identifier)
+==> 00000314: <NewObject>: <Reg8: 7>
+==> 00000316: <PutNewOwnByIdShort>: <Reg8: 7, Reg8: 1, string_id: 133>  # String: 'enumerable' (Identifier)
+==> 0000031a: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 15034>  # Function: [#15034 get of 9 bytes]: 1 params @ offset 0x00112628
+==> 0000031f: <PutNewOwnByIdShort>: <Reg8: 7, Reg8: 0, string_id: 50>  # String: 'get' (Identifier)
+==> 00000323: <LoadConstString>: <Reg8: 0, string_id: 12557>  # String: 'deviceName' (Identifier)
+==> 00000327: <Call4>: <Reg8: 0, Reg8: 8, Reg8: 9, Reg8: 3, Reg8: 0, Reg8: 7>
+==> 0000032e: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 14988>  # Function: [#14988 getDeviceTypeAsync of 30 bytes]: 1 params @ offset 0x00189fb5
+==> 00000333: <PutById>: <Reg8: 3, Reg8: 0, UInt8: 1, string_id: 11453>  # String: 'getDeviceTypeAsync' (Identifier)
+==> 00000339: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 14992>  # Function: [#14992 getUptimeAsync of 30 bytes]: 1 params @ offset 0x00266ce9
+==> 0000033e: <PutById>: <Reg8: 3, Reg8: 0, UInt8: 2, string_id: 11470>  # String: 'getUptimeAsync' (Identifier)
+==> 00000344: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 14996>  # Function: [#14996 getMaxMemoryAsync of 30 bytes]: 1 params @ offset 0x00266daf
+==> 00000349: <PutById>: <Reg8: 3, Reg8: 0, UInt8: 3, string_id: 11458>  # String: 'getMaxMemoryAsync' (Identifier)
+==> 0000034f: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 15000>  # Function: [#15000 isRootedExperimentalAsync of 30 bytes]: 1 params @ offset 0x00266e93
+==> 00000354: <PutById>: <Reg8: 3, Reg8: 0, UInt8: 4, string_id: 11501>  # String: 'isRootedExperimentalAsync' (Identifier)
+==> 0000035a: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 15004>  # Function: [#15004 isSideLoadingEnabledAsync of 30 bytes]: 1 params @ offset 0x00266f59
+==> 0000035f: <PutById>: <Reg8: 3, Reg8: 0, UInt8: 5, string_id: 11503>  # String: 'isSideLoadingEnabledAsync' (Identifier)
+==> 00000365: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 15008>  # Function: [#15008 getPlatformFeaturesAsync of 30 bytes]: 1 params @ offset 0x0026701f
+==> 0000036a: <PutById>: <Reg8: 3, Reg8: 0, UInt8: 6, string_id: 11464>  # String: 'getPlatformFeaturesAsync' (Identifier)
+==> 00000370: <CreateClosure>: <Reg8: 0, Reg8: 2, function_id: 15012>  # Function: [#15012 hasPlatformFeatureAsync of 30 bytes]: 2 params @ offset 0x002670c4
+==> 00000375: <PutById>: <Reg8: 3, Reg8: 0, UInt8: 7, string_id: 11474>  # String: 'hasPlatformFeatureAsync' (Identifier)
+==> 0000037b: <LoadConstZero>: <Reg8: 0>
+==> 0000037d: <GetByVal>: <Reg8: 3, Reg8: 6, Reg8: 0>
+==> 00000381: <LoadConstUndefined>: <Reg8: 0>
+==> 00000383: <Call2>: <Reg8: 3, Reg8: 5, Reg8: 0, Reg8: 3>
+==> 00000388: <Call2>: <Reg8: 3, Reg8: 4, Reg8: 0, Reg8: 3>
+==> 0000038d: <StoreToEnvironment>: <Reg8: 2, UInt8: 0, Reg8: 3>
+==> 00000391: <LoadConstUInt8>: <Reg8: 3, UInt8: 1>
+==> 00000394: <GetByVal>: <Reg8: 3, Reg8: 6, Reg8: 3>
+==> 00000398: <Call2>: <Reg8: 3, Reg8: 5, Reg8: 0, Reg8: 3>
+==> 0000039d: <StoreToEnvironment>: <Reg8: 2, UInt8: 1, Reg8: 3>
+==> 000003a1: <LoadConstUInt8>: <Reg8: 3, UInt8: 2>
+==> 000003a4: <GetByVal>: <Reg8: 3, Reg8: 6, Reg8: 3>
+==> 000003a8: <Call2>: <Reg8: 3, Reg8: 5, Reg8: 0, Reg8: 3>
+==> 000003ad: <StoreToEnvironment>: <Reg8: 2, UInt8: 2, Reg8: 3>
+==> 000003b1: <LoadConstUInt8>: <Reg8: 3, UInt8: 3>
+==> 000003b4: <GetByVal>: <Reg8: 3, Reg8: 6, Reg8: 3>
+==> 000003b8: <Call2>: <Reg8: 3, Reg8: 5, Reg8: 0, Reg8: 3>
+==> 000003bd: <Call2>: <Reg8: 3, Reg8: 4, Reg8: 0, Reg8: 3>
+==> 000003c2: <StoreToEnvironment>: <Reg8: 2, UInt8: 3, Reg8: 3>
+==> 000003c6: <GetByIdShort>: <Reg8: 4, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000003cb: <JmpFalse>: <Addr8: 14, Reg8: 4>  # Address: 000003d9
+==> 000003ce: <GetByIdShort>: <Reg8: 4, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000003d3: <GetById>: <Reg8: 1, Reg8: 4, UInt8: 4, string_id: 14055>  # String: 'isDevice' (Identifier)
+==> 000003d9: <StoreToEnvironment>: <Reg8: 2, UInt8: 4, Reg8: 1>
+==> 000003dd: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000003e2: <LoadConstNull>: <Reg8: 4>
+==> 000003e4: <JmpFalse>: <Addr8: 14, Reg8: 5>  # Address: 000003f2
+==> 000003e7: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000003ec: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 5, string_id: 11671>  # String: 'brand' (Identifier)
+==> 000003f2: <StoreToEnvironment>: <Reg8: 2, UInt8: 5, Reg8: 4>
+==> 000003f6: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000003fb: <LoadConstNull>: <Reg8: 4>
+==> 000003fd: <JmpFalse>: <Addr8: 14, Reg8: 5>  # Address: 0000040b
+==> 00000400: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000405: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 6, string_id: 18115>  # String: 'manufacturer' (Identifier)
+==> 0000040b: <StoreToEnvironment>: <Reg8: 2, UInt8: 6, Reg8: 4>
+==> 0000040f: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000414: <LoadConstNull>: <Reg8: 4>
+==> 00000416: <JmpFalse>: <Addr8: 22, Reg8: 5>  # Address: 0000042c
+==> 00000419: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 0000041e: <GetById>: <Reg8: 5, Reg8: 5, UInt8: 7, string_id: 7485>  # String: 'modelId' (Identifier)
+==> 00000424: <JmpTrue>: <Addr8: 5, Reg8: 5>  # Address: 00000429
+==> 00000427: <LoadConstNull>: <Reg8: 5>
+==> 00000429: <Mov>: <Reg8: 4, Reg8: 5>
+==> 0000042c: <StoreToEnvironment>: <Reg8: 2, UInt8: 7, Reg8: 4>
+==> 00000430: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000435: <LoadConstNull>: <Reg8: 4>
+==> 00000437: <JmpFalse>: <Addr8: 14, Reg8: 5>  # Address: 00000445
+==> 0000043a: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 0000043f: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 8, string_id: 17515>  # String: 'modelName' (Identifier)
+==> 00000445: <StoreToEnvironment>: <Reg8: 2, UInt8: 8, Reg8: 4>
+==> 00000449: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 0000044e: <LoadConstNull>: <Reg8: 4>
+==> 00000450: <JmpFalse>: <Addr8: 22, Reg8: 5>  # Address: 00000466
+==> 00000453: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000458: <GetById>: <Reg8: 5, Reg8: 5, UInt8: 9, string_id: 15346>  # String: 'designName' (Identifier)
+==> 0000045e: <JmpTrue>: <Addr8: 5, Reg8: 5>  # Address: 00000463
+==> 00000461: <LoadConstNull>: <Reg8: 5>
+==> 00000463: <Mov>: <Reg8: 4, Reg8: 5>
+==> 00000466: <StoreToEnvironment>: <Reg8: 2, UInt8: 9, Reg8: 4>
+==> 0000046a: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 0000046f: <LoadConstNull>: <Reg8: 4>
+==> 00000471: <JmpFalse>: <Addr8: 22, Reg8: 5>  # Address: 00000487
+==> 00000474: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000479: <GetById>: <Reg8: 5, Reg8: 5, UInt8: 10, string_id: 17106>  # String: 'productName' (Identifier)
+==> 0000047f: <JmpTrue>: <Addr8: 5, Reg8: 5>  # Address: 00000484
+==> 00000482: <LoadConstNull>: <Reg8: 5>
+==> 00000484: <Mov>: <Reg8: 4, Reg8: 5>
+==> 00000487: <StoreToEnvironment>: <Reg8: 2, UInt8: 10, Reg8: 4>
+==> 0000048b: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000490: <LoadConstNull>: <Reg8: 4>
+==> 00000492: <JmpFalse>: <Addr8: 14, Reg8: 5>  # Address: 000004a0
+==> 00000495: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 0000049a: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 11, string_id: 7370>  # String: 'deviceType' (Identifier)
+==> 000004a0: <StoreToEnvironment>: <Reg8: 2, UInt8: 11, Reg8: 4>
+==> 000004a4: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000004a9: <LoadConstNull>: <Reg8: 4>
+==> 000004ab: <JmpFalse>: <Addr8: 14, Reg8: 5>  # Address: 000004b9
+==> 000004ae: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000004b3: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 12, string_id: 11819>  # String: 'deviceYearClass' (Identifier)
+==> 000004b9: <StoreToEnvironment>: <Reg8: 2, UInt8: 12, Reg8: 4>
+==> 000004bd: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000004c2: <LoadConstNull>: <Reg8: 4>
+==> 000004c4: <JmpFalse>: <Addr8: 14, Reg8: 5>  # Address: 000004d2
+==> 000004c7: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000004cc: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 13, string_id: 12436>  # String: 'totalMemory' (Identifier)
+==> 000004d2: <StoreToEnvironment>: <Reg8: 2, UInt8: 13, Reg8: 4>
+==> 000004d6: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000004db: <LoadConstNull>: <Reg8: 4>
+==> 000004dd: <JmpFalse>: <Addr8: 14, Reg8: 5>  # Address: 000004eb
+==> 000004e0: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000004e5: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 14, string_id: 9206>  # String: 'supportedCpuArchitectures' (Identifier)
+==> 000004eb: <StoreToEnvironment>: <Reg8: 2, UInt8: 14, Reg8: 4>
+==> 000004ef: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000004f4: <LoadConstNull>: <Reg8: 4>
+==> 000004f6: <JmpFalse>: <Addr8: 14, Reg8: 5>  # Address: 00000504
+==> 000004f9: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000004fe: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 15, string_id: 18267>  # String: 'osName' (Identifier)
+==> 00000504: <StoreToEnvironment>: <Reg8: 2, UInt8: 15, Reg8: 4>
+==> 00000508: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 0000050d: <LoadConstNull>: <Reg8: 4>
+==> 0000050f: <JmpFalse>: <Addr8: 14, Reg8: 5>  # Address: 0000051d
+==> 00000512: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000517: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 16, string_id: 14003>  # String: 'osVersion' (Identifier)
+==> 0000051d: <StoreToEnvironment>: <Reg8: 2, UInt8: 16, Reg8: 4>
+==> 00000521: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000526: <LoadConstNull>: <Reg8: 4>
+==> 00000528: <JmpFalse>: <Addr8: 14, Reg8: 5>  # Address: 00000536
+==> 0000052b: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000530: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 17, string_id: 16072>  # String: 'osBuildId' (Identifier)
+==> 00000536: <StoreToEnvironment>: <Reg8: 2, UInt8: 17, Reg8: 4>
+==> 0000053a: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 0000053f: <LoadConstNull>: <Reg8: 4>
+==> 00000541: <JmpFalse>: <Addr8: 14, Reg8: 5>  # Address: 0000054f
+==> 00000544: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000549: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 18, string_id: 18211>  # String: 'osInternalBuildId' (Identifier)
+==> 0000054f: <StoreToEnvironment>: <Reg8: 2, UInt8: 18, Reg8: 4>
+==> 00000553: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000558: <LoadConstNull>: <Reg8: 4>
+==> 0000055a: <JmpFalse>: <Addr8: 22, Reg8: 5>  # Address: 00000570
+==> 0000055d: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000562: <GetById>: <Reg8: 5, Reg8: 5, UInt8: 19, string_id: 15690>  # String: 'osBuildFingerprint' (Identifier)
+==> 00000568: <JmpTrue>: <Addr8: 5, Reg8: 5>  # Address: 0000056d
+==> 0000056b: <LoadConstNull>: <Reg8: 5>
+==> 0000056d: <Mov>: <Reg8: 4, Reg8: 5>
+==> 00000570: <StoreToEnvironment>: <Reg8: 2, UInt8: 19, Reg8: 4>
+==> 00000574: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000579: <LoadConstNull>: <Reg8: 4>
+==> 0000057b: <JmpFalse>: <Addr8: 22, Reg8: 5>  # Address: 00000591
+==> 0000057e: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 00000583: <GetById>: <Reg8: 5, Reg8: 5, UInt8: 20, string_id: 10043>  # String: 'platformApiLevel' (Identifier)
+==> 00000589: <JmpTrue>: <Addr8: 5, Reg8: 5>  # Address: 0000058e
+==> 0000058c: <LoadConstNull>: <Reg8: 5>
+==> 0000058e: <Mov>: <Reg8: 4, Reg8: 5>
+==> 00000591: <StoreToEnvironment>: <Reg8: 2, UInt8: 20, Reg8: 4>
+==> 00000595: <GetByIdShort>: <Reg8: 4, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 0000059a: <LoadConstNull>: <Reg8: 1>
+==> 0000059c: <JmpFalse>: <Addr8: 14, Reg8: 4>  # Address: 000005aa
+==> 0000059f: <GetByIdShort>: <Reg8: 3, Reg8: 3, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
+==> 000005a4: <GetById>: <Reg8: 1, Reg8: 3, UInt8: 21, string_id: 12557>  # String: 'deviceName' (Identifier)
+==> 000005aa: <StoreToEnvironment>: <Reg8: 2, UInt8: 21, Reg8: 1>
+==> 000005ae: <Ret>: <Reg8: 0>
+
+

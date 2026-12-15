@@ -87,7 +87,7 @@ class ClassEnvironmentTable:
             slot_names: dict[int, dict[int, str]],
             environment_origins: EnvironmentOriginTable,
             function_slot_names: dict[int, dict[int, str]] | None = None,
-    ):
+    ) -> None:
         #: owning_function_id -> {slot: 'Animal'}
         self._slot_names = slot_names
         #: owning_function_id -> {slot: 'delay'} - plain named function
@@ -231,7 +231,7 @@ class ClassEnvironmentTable:
 
             match = _STORE_TO_ENV_RE.search(line)
             if match:
-                _env_reg, slot, value_reg = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+                _, slot, value_reg = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
                 counts = store_counts.setdefault(function_id, {})
                 counts[slot] = counts.get(slot, 0) + 1
                 name = pending_names.get(value_reg)

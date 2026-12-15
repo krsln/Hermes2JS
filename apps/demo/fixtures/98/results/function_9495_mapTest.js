@@ -88,12 +88,10 @@ function mapTest() {
         // USED → r11 = console;
         // CODE → addr:276 | <GetByIdShort>: <Reg8: 10, Reg8: 11, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
         // USED → r10 = console.log;
-        // CODE → addr:281 | <Mov>: <Reg8: 9, Reg8: 7>
-        r9 = r7;
         // CODE → addr:284 | <Mov>: <Reg8: 8, Reg8: 6>
         r8 = r6;
         // CODE → addr:287 | <Call3>: <Reg8: 8, Reg8: 10, Reg8: 11, Reg8: 9, Reg8: 8>
-        console.log(r9, r8);
+        console.log(r7, r8);
     }
     // LOOP → END
     // ──────────────── Block 11 ──────────────── 

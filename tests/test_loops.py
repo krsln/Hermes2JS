@@ -189,7 +189,8 @@ def test_a_for_in_filter_is_a_continue():
     out = _render_3("conditional_continue_while_true_98_2493.hasm", 2493)
 
     assert "goto" not in out
-    assert "if (!r27) {\n                                    continue;\n                                }" in out
+    assert "if (!r27) {\n                                continue;\n                            }" in out
+    assert "for (let r22 in r23) {" in out
 
 
 def test_a_second_while_true_loop_has_no_goto():
@@ -1161,3 +1162,128 @@ def test_a_copy_of_a_loop_temporary_is_read_by_its_own_name_after_the_loop():
 
     assert "r7 = r4;" in out
     assert "r7 = r11;" not in out
+
+
+def test_a_for_in_whose_header_carries_loop_variables_is_a_for_in():
+    """F-139, 96/1339 `parseDropShadow`: the header holds four copies of the variables the body assigns
+    (`r23 = r6; r22 = r5; r3 = r23; r2 = r22`) in front of `.next()`. The loop is `for (const r13 in r16)` and
+    all four copies stay at the top of the body (code after the loop can read them). The `GetPNameList` guard
+    also encloses the `return null` after the loop, so it stays, but as `if (r16 != null)` with no list register."""
+    hasm = (Path(__file__).parent / "data" / "for_in_loop_carried_copies_96_1339.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 1339, strict=False), verbose=False, raw=False)
+
+    assert "for (const r13 in r16) {" in code
+    assert "HermesPropertyIterator" not in code
+    assert "r17" not in code
+    assert "    if (r16 != null) {\n        for (const r13 in r16) {" in code
+    assert "r23 = r6;\n            r22 = r5;\n            r3 = r23;\n            r2 = r22;" in code
+    assert ".next()" not in code
+
+
+def test_a_for_in_guard_is_dropped_when_a_later_loop_rebinds_the_list_register():
+    """F-139, 96/9279 `validateVersion`: the list register `r12` is the binding of a LATER `for (const r12 of r7)`,
+    whose reads are of that binding, not of the property list. The guard and `HermesPropertyIterator` go."""
+    hasm = (Path(__file__).parent / "data" / "for_in_list_register_rebound_96_9279.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 9279, strict=False), verbose=False, raw=False)
+
+    assert "HermesPropertyIterator" not in code
+    assert "for (const r7 in r11) {" in code
+    assert "for (const r12 of r7) {" in code
+
+
+def test_a_length_update_takes_the_last_write_of_the_body():
+    """F-30, 96/174 `xe`: `for (; r3 > 0; r3 = r3.length) { ...; r3 = r8._readRequests; }` - the last write of the
+    body only feeds the update, so the header reads `r3 = r8._readRequests.length` and the body ends one line sooner."""
+    hasm = (Path(__file__).parent / "data" / "loop_update_fold_96_174.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 174, strict=False), verbose=False, raw=False)
+
+    assert "for (; r3 > 0; r3 = r8._readRequests.length) {" in code
+    assert "r3 = r8._readRequests;\n                    }" not in code
+
+
+def test_a_loop_counter_defined_only_below_the_loop_makes_a_do_while():
+    """F-13, 96/2131 `isRenderConsistentWithExternalStores`: the only definition of `r15` before the inner loop is
+    laid out AFTER it (reached over the outer loop's back edge), so `for (; r15 < r13; )` would test an unassigned
+    register on entry. The loop prints as `do { ... } while (r15 < ...)` inside its guard."""
+    hasm = (Path(__file__).parent / "data" / "loop_induction_later_def_96_2131.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2131, strict=False), verbose=False, raw=False)
+
+    assert "for (; r15 < r13; )" not in code
+    assert "} while (r15 < r13.length);" in code
+
+
+def test_a_loop_update_folds_past_the_loop_carried_copies_and_a_dissolved_continue():
+    """F-30, 96/10224 `onStart`: the body ends `r1 = r17; r6 = r27; ...` and the update is `r1 = r1.length`. A
+    `continue loop_1` whose `if` was dissolved stays in `covered_blocks` (in a region hanging off nothing) and the
+    copies follow the write, so the fold gave up: `for (; r1 > 0; r1 = r1.length)` read the wrong register."""
+    hasm = (Path(__file__).parent / "data" / "loop_update_past_copies_96_10224.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 10224, strict=False), verbose=False, raw=False)
+
+    assert "for (; r1 > 0; r1 = r17.length) {" in code
+    assert "r1 = r17;\n            r6 = r27;" not in code
+
+
+def test_a_for_in_whose_last_test_returns_keeps_the_return_in_the_body():
+    """F-139, 96/1595 `deepDiffer`: the `for-in` ends `if (next[key] !== undefined) return true;` (a latch whose way out
+    is a `return`). The latch was skipped because the header holds the guard, so `return true` was printed after the
+    loop, ahead of `return false`: the function returned true whenever the loop finished."""
+    hasm = (Path(__file__).parent / "data" / "for_in_tail_return_96_1595.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 1595, strict=False), verbose=False, raw=False)
+
+    assert "if (r1 !== undefined) {\n                                    return true;\n                                }\n                            }\n                            return false;" in code
+
+
+def test_a_for_in_header_that_re_primes_a_constant_is_still_a_for_in():
+    """F-139, 96/2321 `recomputePluginOrdering`: the inner `for-in` header is `r23 = true; r26 = r30.next();`. Only plain
+    register copies were let through before the call, so the loop stayed `while (true) { r26 = r30.next(); if (r26 ===
+    undefined) continue loop_8; ... }`."""
+    hasm = (Path(__file__).parent / "data" / "for_in_carried_constant_96_2321.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2321, strict=False), verbose=False, raw=False)
+
+    assert "for (const r26 in r29) {" in code
+    assert ".next()" not in code
+
+
+def test_a_for_in_that_ends_the_enclosing_loop_loses_its_exit_test():
+    """F-139, 96/5016 `__getNativeConfig`: the `for-in` is the last thing of the outer `for`, so the key's done test
+    (`if (r15 === undefined) continue loop_1;`) was printed as the first statement of the body. A `for-in` ends by
+    itself, as a `for-of` does."""
+    hasm = (Path(__file__).parent / "data" / "for_in_exit_test_96_5016.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 5016, strict=False), verbose=False, raw=False)
+
+    assert "for (const r15 in r18) {\n" in code
+    assert "if (r15 === undefined)" not in code
+
+
+def test_a_property_list_guard_runs_the_after_loop_code_after_the_for_in():
+    """F-139, 96/1132 `processBoxShadow`: `if (r22 === undefined) { r18 = r20.push(r18); continue; } else { for-in }`.
+    The `push` is the code after the loop, which the `for-in` exit reaches through a `continue loop_4`: for an object
+    with keys it never ran. It is printed after the `for-in` and the guard and the exit test go."""
+    hasm = (Path(__file__).parent / "data" / "for_in_inverted_guard_96_1132.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 1132, strict=False), verbose=False, raw=False)
+
+    assert "continue loop_4" not in code
+    assert "HermesPropertyIterator" not in code
+    assert "            }\n            r20 = r0;\n            r18 = r15;\n            r18 = r20.push(r18);\n        }\n        return r0;" in code
+
+
+def test_a_for_in_after_a_continue_guard_ends_the_loop_by_itself():
+    """F-139, 98/13551 `build`: `r21 = HermesPropertyIterator(r20); if (r21 === undefined) { continue; } for (const r19 in
+    r20) { if (r19 === undefined) continue loop_5; ... }`. The guard and the exit test fall into the same latch the loop
+    ends in, and a `for-in` over null/undefined runs zero times, so both go."""
+    hasm = (Path(__file__).parent / "data" / "for_in_continue_guard_98_13551.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 13551, strict=False), verbose=False, raw=False)
+
+    assert "HermesPropertyIterator" not in code
+    assert "continue loop_5" not in code
+    assert "for (const r19 in r20) {\n                    r23 = r19;" in code
+
+
+def test_a_continue_guard_goes_when_the_for_in_exit_test_is_already_gone():
+    """F-139, 96/1828 `recomputePluginOrdering`: the loop's exit test was dropped first (it ends the enclosing loop), so
+    `if (r11 === undefined) { continue; }` stayed in front of it with the list's `HermesPropertyIterator` definition."""
+    hasm = (Path(__file__).parent / "data" / "for_in_continue_guard_exit_dropped_96_1828.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 1828, strict=False), verbose=False, raw=False)
+
+    assert "HermesPropertyIterator" not in code
+    assert "if (r11 === undefined)" not in code

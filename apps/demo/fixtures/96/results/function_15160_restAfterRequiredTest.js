@@ -59,10 +59,6 @@ function restAfterRequiredTest(param1, param2) {
     // USED → r5 = console;
     // CODE → addr:109 | <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)
     // USED → r4 = console.log;
-    // CODE → addr:114 | <LoadParam>: <Reg8: 3, UInt8: 1>
-    // USED → r3 = param1;
-    // CODE → addr:117 | <LoadParam>: <Reg8: 2, UInt8: 2>
-    // USED → r2 = param2;
     // CODE → addr:120 | <Call4>: <Reg8: 2, Reg8: 4, Reg8: 5, Reg8: 3, Reg8: 2, Reg8: 6>
     console.log(param1, param2, r6);
     // CODE → addr:127 | <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
@@ -18,7 +20,7 @@ from ._base import RegionPass
 class _IfTests(RegionVisitor):
     """The tests of the `if`s under a region, each keyed by the address of the block it replaced."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.found: list = []
 
     def visit_IfRegion(self, node: IfRegion) -> None:
@@ -115,7 +117,7 @@ class InductionVariableNamingPass(RegionPass, RegionVisitor):
         """True if the body sets the register to something other than the counter and
         reads it afterwards (`r3 = getEnvironment(0); r3[458](...)` after the counter's
         last use): renaming every `r3` to `i` would read the wrong value there."""
-        own = [node.update.right] if isinstance(node.update, AssignmentExpression) else []
+        own: list[Any] = [node.update.right] if isinstance(node.update, AssignmentExpression) else []
 
         if isinstance(node.initializer, AssignmentExpression):
             own.append(node.initializer.right)
@@ -243,7 +245,7 @@ class InductionVariableNamingPass(RegionPass, RegionVisitor):
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _rename_expr(node, old_name: str, new_name: str):
+    def _rename_expr(node, old_name: str, new_name: str) -> Any:
         """Returns a tree with every `Identifier(name=old_name)` under
         `node` replaced by a fresh `Identifier(name=new_name)`. `node`
         itself, and every `Expression` node in the codebase, is a

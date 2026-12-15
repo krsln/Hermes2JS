@@ -106,7 +106,7 @@ class HermescFileInfo:
 
         return cls(
             version=int(values["version"]),
-            source_hash=values["source_hash"].lower(),
+            source_hash=str(values["source_hash"]).lower(),
             function_count=int(values["function_count"]),
             string_count=int(values["string_count"]),
             bigint_count=int(values["bigint_count"]),

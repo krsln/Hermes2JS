@@ -28,6 +28,8 @@ writes besides the tested one dead after M.
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import copy
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
@@ -45,7 +47,7 @@ from .ShortCircuitConditionCfgPass import ShortCircuitConditionCfgPass as _Liven
 class ValueConditionFoldCfgPass:
     _MAX_BLOCKS = 12
 
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
         self._loop_blocks = _Liveness._collect_loop_blocks(cfg)
 
@@ -196,7 +198,7 @@ class ValueConditionFoldCfgPass:
         if not isinstance(before.terminator, TerminatorConditionalBranch) or before.terminator.target <= before.address:
             return False
 
-        blocks = [b for b in m.successors if b.address != m.terminator.target]
+        blocks = [b for b in m.successors if b.address != cast(Any, m.terminator).target]
 
         return len(blocks) == 1 and blocks[0].address == before.terminator.target
 
@@ -269,7 +271,7 @@ class ValueConditionFoldCfgPass:
 
         return True
 
-    def _value(self, block: BasicBlock, m: BasicBlock, register: int, visited: list):
+    def _value(self, block: BasicBlock, m: BasicBlock, register: int, visited: list) -> Any:
         if block is m or block in visited:
             return None
 
@@ -317,6 +319,7 @@ class ValueConditionFoldCfgPass:
                     if rest is None:
                         return None
 
+                    assert last.value is not None
                     return BinaryExpression(left=last.value, operator=operator, right=rest)
 
             if any(isinstance(n, Identifier) and n.name == name for n in condition.walk()):

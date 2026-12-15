@@ -27,7 +27,8 @@ jump onto its first block.
 
 from __future__ import annotations
 
-import copy
+from typing import Any, cast
+
 import dataclasses
 
 from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
@@ -49,7 +50,7 @@ class SharedTailDuplicationCfgPass:
     _LARGE_INSTRUCTIONS = 40
     _LARGE_REGION_BLOCKS = 10
 
-    def __init__(self, cfg: CFG, regions: bool = False, per_predecessor: bool = False, large: bool = False):
+    def __init__(self, cfg: CFG, regions: bool = False, per_predecessor: bool = False, large: bool = False) -> None:
         self.cfg = cfg
         # `large`: the tail may be several times bigger. Only the last rung: raising the limit for every
         # retry restyled functions the small limit already structured (98/13397 `loadRoute`).
@@ -218,7 +219,7 @@ class SharedTailDuplicationCfgPass:
 
     # -- tails of several blocks -------------------------------------------------
 
-    def _region_that_skips(self, tail: BasicBlock):
+    def _region_that_skips(self, tail: BasicBlock) -> Any:
         """`(faller, region, end)` when the blocks from `tail` up to (not
         including) the target of the test in front of it form a small forward
         region, reached by a fall-through from that test and by forward jumps
@@ -277,7 +278,7 @@ class SharedTailDuplicationCfgPass:
         return None
 
     def _check_region(self, tail: BasicBlock, faller: BasicBlock, end: BasicBlock, region: list, index: int,
-                      closed: bool):
+                      closed: bool) -> Any:
         blocks = self.cfg.blocks
 
         if not 2 <= len(region) <= self.max_region_blocks:
@@ -439,11 +440,12 @@ class SharedTailDuplicationCfgPass:
         if exits:
             clone.terminator = clone.instructions[-1].terminator
         else:
+            assert end is not None
             clone.terminator = TerminatorJump(target=end.address)
             clone.successors = [end]
             end.predecessors.append(clone)
 
-        retargeted = dataclasses.replace(second.terminator, target=clone.address)
+        retargeted = dataclasses.replace(cast(Any, second.terminator), target=clone.address)
         for instruction in second.instructions:
             if instruction.terminator is second.terminator:
                 instruction.terminator = retargeted
@@ -516,7 +518,7 @@ class SharedTailDuplicationCfgPass:
             if pred is faller:
                 pred.successors = [clone if s is tail else s for s in pred.successors]
             else:
-                retargeted = dataclasses.replace(pred.terminator, target=clone.address)
+                retargeted = dataclasses.replace(cast(Any, pred.terminator), target=clone.address)
                 for instruction in pred.instructions:
                     if instruction.terminator is pred.terminator:
                         instruction.terminator = retargeted

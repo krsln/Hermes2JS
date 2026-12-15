@@ -14,8 +14,6 @@ async function _anon_0_(param1) {
     console.log("__BC:Functions/AsyncTests/asyncLoopTest/start");
     // CODE → addr: 36 | <LoadConstZero>: <Reg8: 1>
     r1 = 0;
-    // CODE → addr: 38 | <LoadParam>: <Reg8: 6, UInt8: 1>
-    r6 = param1;
     // CODE → addr: 44 | <GetEnvironment>: <Reg8: 5, UInt8: 2>
     r5 = getEnvironment(2);
     // LOOP → START (for_of)

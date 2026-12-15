@@ -1,0 +1,26 @@
+
+=> [Function #5563 "appendInternalExpoRouterParams" of 64 bytes]: 3 params, frame size=16, strict=1, exc handler=0, debug info=0  @ offset 0x001d16d8
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 3, UInt8: 1>
+==> 00000003: <NewObject>: <Reg8: 2>
+==> 00000005: <Mov>: <Reg8: 7, Reg8: 2>
+==> 00000008: <Mov>: <Reg8: 6, Reg8: 3>
+==> 0000000b: <CallBuiltin>: <Reg8: 4, UInt8: 46, UInt8: 3>  # Built-in function: [#46 copyDataProperties]
+==> 0000000f: <LoadParam>: <Reg8: 6, UInt8: 2>
+==> 00000012: <Mov>: <Reg8: 7, Reg8: 2>
+==> 00000015: <CallBuiltin>: <Reg8: 4, UInt8: 46, UInt8: 3>  # Built-in function: [#46 copyDataProperties]
+==> 00000019: <GetGlobalObject>: <Reg8: 4>
+==> 0000001b: <TryGetById>: <Reg8: 5, Reg8: 4, UInt8: 0, string_id: 29>  # String: 'Object' (Identifier)
+==> 00000021: <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 1, string_id: 172>  # String: 'keys' (Identifier)
+==> 00000026: <Call2>: <Reg8: 4, Reg8: 4, Reg8: 5, Reg8: 2>
+==> 0000002b: <GetByIdShort>: <Reg8: 4, Reg8: 4, UInt8: 2, string_id: 36>  # String: 'length' (Identifier)
+==> 00000030: <LoadConstZero>: <Reg8: 0>
+==> 00000032: <JStrictNotEqual>: <Addr8: 10, Reg8: 4, Reg8: 0>  # Address: 0000003c
+==> 00000036: <LoadConstUndefined>: <Reg8: 1>
+==> 00000038: <JStrictEqual>: <Addr8: 6, Reg8: 3, Reg8: 1>  # Address: 0000003e
+==> 0000003c: <Ret>: <Reg8: 2>
+==> 0000003e: <Ret>: <Reg8: 1>
+
+

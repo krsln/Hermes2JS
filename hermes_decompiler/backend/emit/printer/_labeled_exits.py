@@ -16,6 +16,8 @@ rung: any tree that printed without one keeps the shape it has.
 
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import IfRegion, LoopRegion, SequenceRegion, SwitchRegion, TryRegion
 from hermes_decompiler.ir.terminators import TerminatorConditionalBranch, TerminatorJump
@@ -120,7 +122,7 @@ class LabeledExitPlan:
         return None
 
     @staticmethod
-    def _arm_leading(node, target: int):
+    def _arm_leading(node, target: int) -> Any:
         """(is the `then` arm, index of the child) when a child of one arm of an `if` starts at `target`, else
         None. The `else` arm needs an `else`; a `then` arm without one is entered as well (a jump over its test)."""
         if not isinstance(node, IfRegion):
@@ -194,7 +196,7 @@ class LabeledExitPlan:
         if isinstance(node, IfRegion) and node.else_body is not None:
             for jumping_is_then, jumper, other in (
                     (True, node.then_body, node.else_body), (False, node.else_body, node.then_body)):
-                landings = {}
+                landings: dict[Any, Any] = {}
 
                 for position, child in enumerate(other.children):
                     address = cls._leading_address(child)

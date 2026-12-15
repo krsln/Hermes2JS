@@ -1,7 +1,5 @@
 function tryCatchFinallyBranchInFinallyTest(param1) {
     // ──────────────── Block 9 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 1, UInt8: 1>
-    // USED → r1 = param1;
     try {
         // ──────────────── Block 0 ──────────────── 
         // CODE → addr:  3 | <GetGlobalObject>: <Reg8: 0>
@@ -36,8 +34,6 @@ function tryCatchFinallyBranchInFinallyTest(param1) {
         // USED → r0 = "__BC:Exceptions/ExceptionTests/tryCatchFinallyBranchInFinallyTest/catch-block";
         // CODE → addr: 76 | <Call2>: <Reg8: 0, Reg8: 3, Reg8: 4, Reg8: 0>
         console.log("__BC:Exceptions/ExceptionTests/tryCatchFinallyBranchInFinallyTest/catch-block");
-        // CODE → addr: 81 | <Mov>: <Reg8: 0, Reg8: 1>
-        // USED → r0 = param1;
         // CODE → addr: 84 | <TryGetById>: <Reg8: 3, Reg8: 2, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
         // USED → r3 = console;
         // CODE → addr: 90 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor, IfRegion
@@ -62,7 +63,7 @@ def _always_writes(body, register: int, value) -> bool:
             if instr.dest_reg == register and instr.value is not None:
                 written = instr
 
-        return written is not None and written.value.structurally_equal(value)
+        return written is not None and written.value is not None and written.value.structurally_equal(value)
 
     for child in reversed(getattr(body, "children", ())):
         if isinstance(child, IfRegion):
@@ -152,10 +153,16 @@ class UnfoldedMergeRepairPass(RegionPass):
     keeps its inlined value.
     """
 
-    def __init__(self, graph, cfg, snapshot=None):
+    def __init__(self, graph, cfg, snapshot=None) -> None:
         super().__init__(graph, cfg)
         # The flow as it was before the structurers rewrote the edges (`FlowSnapshot`).
         self._snapshot = snapshot
+        self._index: dict[int, set] | None = None
+        self._read_index: RegisterReadIndex | None = None
+        self._tail_copies: tuple | None = None
+        self._after_the_if_cache: tuple | None = None
+        self._sibling_body: Any = None
+        self._pinned_feeders: list[tuple] = []
 
     def _drop_indexes(self) -> None:
         """Forget what was indexed about the tree: a repair rewrote nodes."""
@@ -165,6 +172,7 @@ class UnfoldedMergeRepairPass(RegionPass):
     def run(self) -> None:
         self._drop_indexes()
         self._tail_copies = None
+        self._after_the_if_cache = None
         self._sibling_body = None
         self._made: set[int] = set()  # ids of the replacement identifiers this pass created
 
@@ -242,45 +250,10 @@ class UnfoldedMergeRepairPass(RegionPass):
         # r5` carrying the arm's value) and is exactly what gets repointed.
         # An object an earlier repair of this pass created (`Identifier r0`
         # handed to every reader it repointed) is shared on purpose.
-        if id(write.value) not in self._made:
-            holders = [
-                i for b in self.cfg.blocks for i in b.instructions
-                if i.value is write.value and i.entry.opcode == write.entry.opcode
-            ]
-
-            if len(holders) > 1:
-                # The extra holders being `Mov`s that read this register are
-                # the readers of the join value; only THEY take the register
-                # (a global repoint would also hit every other register the
-                # value was copied into). Anything else is ambiguous.
-                readers = [i for i in holders if i is not write and self._is_reader_mov_of(i, write)]
-                # The `Mov` that handed the write its value (`Mov r13, r10` ...
-                # `Mov r14, r13`) holds the same node because the write COPIED
-                # it: it is the write's source, not an unrelated owner (96/4846).
-                feeders = [i for i in holders if i is not write and self._is_source_mov_of(i, write)]
-
-                # A `Mov` of a reader's register (`Mov r0, r1` after `Mov r1, r2`)
-                # holds the same node and reads the register one step on.
-                chained = self._chained_reader_movs(readers, holders)
-
-                # The write's own register went out and came back (`Mov r4, r3` ... `Mov r3, r4`).
-                round_trip = any(
-                    int(self._MOV_SOURCE_RE.match(i.entry.args).group(1)) == write.dest_reg for i in feeders
-                )
-
-                round_trip = round_trip and if_region.else_body is not None and all(
-                    any(i.dest_reg == write.dest_reg for b in self._blocks_of(arm) for i in b.instructions)
-                    for arm in (if_region.then_body, if_region.else_body)
-                )
-
-                if len(holders) - len(readers) - len(feeders) - len(chained) > 1 or not (readers or round_trip):
-                    return
-
-                # Only the write's own source shares the node (`Mov r4, r3` ... `Mov r3, r4`): nobody reads the
-                # join value through a copy, the repair below applies as for any other write.
-                if readers:
-                    self._repoint_reader_movs(write, if_region, region_blocks, arm_blocks, chained)
-                    return
+        if id(write.value) not in self._made and self._shared_value_ends_the_repair(
+                if_region, write, region_blocks, arm_blocks
+        ):
+            return
 
         # Every path writes the same thing: no phi, the inlined copy is right.
         if (
@@ -322,7 +295,7 @@ class UnfoldedMergeRepairPass(RegionPass):
         self._pinned_feeders = []
         stale_copies = self._copies_after_a_rewrite(write, old_value)
 
-        def reader_value(reader):
+        def reader_value(reader) -> Any:
             if id(reader) in stale_copies:
                 return stale_copies[id(reader)]
 
@@ -349,6 +322,52 @@ class UnfoldedMergeRepairPass(RegionPass):
 
         self._reprint_default(if_region, write)
 
+    def _shared_value_ends_the_repair(self, if_region, write, region_blocks, arm_blocks) -> bool:
+        """True when `write`'s value node is shared with other instructions and that settles the repair.
+
+        Either the sharing is ambiguous (nothing is repointed) or the readers are `Mov`s of the register and
+        are repointed here; False lets the ordinary repair go on."""
+        holders = [
+            i for b in self.cfg.blocks for i in b.instructions
+            if i.value is write.value and i.entry.opcode == write.entry.opcode
+        ]
+
+        if len(holders) > 1:
+            # The extra holders being `Mov`s that read this register are
+            # the readers of the join value; only THEY take the register
+            # (a global repoint would also hit every other register the
+            # value was copied into). Anything else is ambiguous.
+            readers = [i for i in holders if i is not write and self._is_reader_mov_of(i, write)]
+            # The `Mov` that handed the write its value (`Mov r13, r10` ...
+            # `Mov r14, r13`) holds the same node because the write COPIED
+            # it: it is the write's source, not an unrelated owner (96/4846).
+            feeders = [i for i in holders if i is not write and self._is_source_mov_of(i, write)]
+
+            # A `Mov` of a reader's register (`Mov r0, r1` after `Mov r1, r2`)
+            # holds the same node and reads the register one step on.
+            chained = self._chained_reader_movs(readers, holders)
+
+            # The write's own register went out and came back (`Mov r4, r3` ... `Mov r3, r4`).
+            round_trip = any(
+                self._mov_source_register(i) == write.dest_reg for i in feeders
+            )
+
+            round_trip = round_trip and if_region.else_body is not None and all(
+                any(i.dest_reg == write.dest_reg for b in self._blocks_of(arm) for i in b.instructions)
+                for arm in (if_region.then_body, if_region.else_body)
+            )
+
+            if len(holders) - len(readers) - len(feeders) - len(chained) > 1 or not (readers or round_trip):
+                return True
+
+            # Only the write's own source shares the node (`Mov r4, r3` ... `Mov r3, r4`): nobody reads the
+            # join value through a copy, the repair below applies as for any other write.
+            if readers:
+                self._repoint_reader_movs(write, if_region, region_blocks, arm_blocks, chained)
+                return True
+
+        return False
+
     def _copies_after_a_rewrite(self, write, value) -> dict:
         """Copies of a reader's register (`Mov r11, r7` ... `Mov r13, r11`) that run after
         the join register was written again: the copy holds the join value the reader took,
@@ -370,8 +389,8 @@ class UnfoldedMergeRepairPass(RegionPass):
         sources = readers + chained
 
         for copy in chained:
-            source = self._MOV_SOURCE_RE.match(copy.entry.args)
-            feeders = [i for i in sources if i is not copy and i.dest_reg == int(source.group(1)) and i.address < copy.address]
+            source_register = self._mov_source_register(copy)
+            feeders = [i for i in sources if i is not copy and i.dest_reg == source_register and i.address < copy.address]
 
             if not feeders:
                 continue
@@ -447,7 +466,7 @@ class UnfoldedMergeRepairPass(RegionPass):
         register = Identifier(name=f"r{write.dest_reg}")
         reaches = self._reader_reachability(write)
 
-        def reader_value(reader):
+        def reader_value(reader) -> Any:
             return register if reaches is None or reaches(reader) else write.value
 
         repoint_references(
@@ -460,7 +479,7 @@ class UnfoldedMergeRepairPass(RegionPass):
         self._drop_indexes()
         logger.debug("unfolded merge: copies of printed r%s after the if read the register", write.dest_reg)
 
-    def _reader_reachability(self, write, strict: bool = False):
+    def _reader_reachability(self, write, strict: bool = False) -> Any:
         """A predicate: can `write` run before this instruction? None when the flow is unknown."""
         if self._snapshot is None:
             return None
@@ -583,8 +602,7 @@ class UnfoldedMergeRepairPass(RegionPass):
 
         # A copy of a reader's register reads that register, not the arm's value.
         for instruction in chained:
-            source = self._MOV_SOURCE_RE.match(instruction.entry.args)
-            instruction.value = Identifier(name=f"r{int(source.group(1))}")
+            instruction.value = Identifier(name=f"r{self._mov_source_register(instruction)}")
 
         self._drop_indexes()
         write.definition_used = False
@@ -738,6 +756,37 @@ class UnfoldedMergeRepairPass(RegionPass):
     def _named_after_the_if(self, write, region_blocks) -> bool:
         """Does code after the `if` read `write`'s register BY NAME, before
         anything writes it again?"""
+        # What the arm's blocks end at and which tail copies it cannot reach do not depend on the write: one
+        # `_repair` hands the same `region_blocks` set to every write of an arm, so they are worked out once
+        # (the scan over every instruction of the arm per write was 2.8 s of 9.3 s in `UnfoldedMergeRepairPass`).
+        cached = self._after_the_if_cache
+
+        if cached is None or cached[0] is not region_blocks:
+            cached = self._after_the_if_cache = (region_blocks, *self._arm_end_and_cut_off(region_blocks))
+
+        _, arm_end, cut_off = cached
+        end = write.address if arm_end is None else arm_end
+
+        if self._read_index is None:
+            self._read_index = RegisterReadIndex(self.cfg, self.graph.root)
+
+        read_index = self._read_index
+        assert read_index is not None
+
+        return read_index.reads(write.dest_reg, end, ignore_blocks=(*region_blocks, *cut_off))
+
+    @classmethod
+    def _mov_source_register(cls, instruction) -> int:
+        """The register a `Mov` reads; callers only pass instructions that were selected as `Mov`s."""
+        match = cls._MOV_SOURCE_RE.match(instruction.entry.args)
+
+        if match is None:
+            raise ValueError(f"not a `Mov` with a register source: {instruction.entry.args!r}")
+
+        return int(match.group(1))
+
+    def _arm_end_and_cut_off(self, region_blocks) -> tuple[Any, Any]:
+        """The last instruction address of the arm (`None` when it holds none) and the tail copies it cannot reach."""
         # A `catch` laid out behind the code after the `if` (a `try` inside the arm: 98/2676, 96/9338) is not
         # where the arm ends: its blocks sit at higher addresses than the reader, which would never be "after".
         handlers = set()
@@ -753,7 +802,7 @@ class UnfoldedMergeRepairPass(RegionPass):
 
         end = max(
             (i.address for blk in region_blocks if blk not in handlers for i in blk.instructions),
-            default=write.address,
+            default=None,
         )
 
         # A COPY of a tail (SharedTailDuplicationCfgPass) keeps its original's instruction addresses, so the
@@ -778,10 +827,7 @@ class UnfoldedMergeRepairPass(RegionPass):
 
             cut_off = tuple(b for b in self._tail_copies if b not in reachable)
 
-        if self._read_index is None:
-            self._read_index = RegisterReadIndex(self.cfg, self.graph.root)
-
-        return self._read_index.reads(write.dest_reg, end, ignore_blocks=(*region_blocks, *cut_off))
+        return end, cut_off
 
     def _snapshot_handlers(self, block) -> list:
         """The catch entries a block of a try range can run into (edges the CFG does not carry)."""
@@ -799,8 +845,6 @@ class UnfoldedMergeRepairPass(RegionPass):
         Left alone when every path through the `if` writes the register (no
         path keeps the default), when nothing after the `if` names it, and
         when the default already prints."""
-        register = write.dest_reg
-
         if isinstance(write.value, ThisPlaceholder):
             return
 

@@ -16,12 +16,8 @@ function basicTemplateTest(param1, param2) {
     // USED → r6 = HermesInternal.concat;
     // CODE → addr: 33 | <LoadConstString>: <Reg8: 11, string_id: 2020>  # String: 'Hello, ' (String)
     r11 = "Hello, ";
-    // CODE → addr: 37 | <LoadParam>: <Reg8: 10, UInt8: 1>
-    r10 = param1;
     // CODE → addr: 40 | <LoadConstString>: <Reg8: 9, string_id: 1194>  # String: '! You are ' (String)
     r9 = "! You are ";
-    // CODE → addr: 44 | <LoadParam>: <Reg8: 8, UInt8: 2>
-    r8 = param2;
     // CODE → addr: 47 | <LoadConstString>: <Reg8: 7, string_id: 979>  # String: ' years old.' (String)
     r7 = " years old.";
     // CODE → addr: 51 | <Call>: <Reg8: 3, Reg8: 6, UInt8: 5>

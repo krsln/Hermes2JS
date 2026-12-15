@@ -2,8 +2,6 @@ function tag(param1) {
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateEnvironment>: <Reg8: 0>
     r0 = createEnvironment();
-    // CODE → addr:  2 | <LoadParam>: <Reg8: 3, UInt8: 1>
-    // USED → r3 = param1;
     // CODE → addr:  7 | <GetArgumentsLength>: <Reg8: 6, Reg8: 7>
     r6 = arguments.length;
     // CODE → addr: 10 | <GetGlobalObject>: <Reg8: 1>

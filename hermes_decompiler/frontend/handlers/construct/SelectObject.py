@@ -1,3 +1,4 @@
+from hermes_decompiler.ir import Expression
 from hermes_decompiler.frontend.handlers import OpcodeHandler, OpcodeContext, ArgsPattern, sequence, REG
 from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import (
@@ -39,7 +40,7 @@ class SelectObject(OpcodeHandler):
         # and preserve the NewExpression directly, matching JavaScript's `new`
         # constructor semantics.
         if state_selector and isinstance(selector_value, NewExpression):
-            expression = selector_value
+            expression: Expression = selector_value
             state_selector.mark_read()
             state_selector.mark_used()
         elif (
@@ -59,6 +60,7 @@ class SelectObject(OpcodeHandler):
             # the call past them. It keeps its own statement (referencing the
             # register pins it) and this opcode becomes a plain alias of it.
             expression = self.get_register_reference(ctx.analysis, selector_reg)
+            assert state_obj is not None
             state_obj.mark_read()
             state_obj.mark_used()
         elif state_obj and isinstance(obj_value, NewExpression):

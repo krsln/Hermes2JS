@@ -15,6 +15,8 @@ file apps/testy/96/index.android.bundle
 # index.android.bundle: Hermes JavaScript bytecode, version 96
 file apps/testy/98/index.android.bundle
 # index.android.bundle: Hermes JavaScript bytecode, version 98
+file apps/testy/99/index.android.bundle
+# index.android.bundle: Hermes JavaScript bytecode, version 99
  
 # hermes-dec
 # 96 & 98
@@ -22,11 +24,13 @@ file apps/testy/98/index.android.bundle
 #python vendor/hermes-dec/src/hermes_dec/decompilation/hbc_decompiler.py apps/testy/96/index.android.bundle apps/testy/96/output/output.js
 python vendor/hermes-dec/src/hermes_dec/disassembly/hbc_disassembler.py apps/testy/96/index.android.bundle apps/testy/96/output/output.hasm
 python vendor/hermes-dec/src/hermes_dec/disassembly/hbc_disassembler.py apps/testy/98/index.android.bundle apps/testy/98/output/output.hasm
+python vendor/hermes-dec/src/hermes_dec/disassembly/hbc_disassembler.py apps/testy/99/index.android.bundle apps/testy/99/output/output.hasm
 
 # hermes-disassembler
-# 96 & 98
+# 96 & 98 & 99
 python scripts/run-hermes-disassembler.py apps/testy/96/index.android.bundle apps/testy/96/output/disassembler-output.hasm
 python scripts/run-hermes-disassembler.py apps/testy/98/index.android.bundle apps/testy/98/output/disassembler-output.hasm
+python scripts/run-hermes-disassembler.py apps/testy/99/index.android.bundle apps/testy/99/output/disassembler-output.hasm
 ```
 
 ## Step—2 Split
@@ -48,18 +52,24 @@ python scripts/split_output_file.py -i apps/testy/96/output/disassembler-output.
 python scripts/split_output_file.py -i apps/testy/98/output/output.hasm -o apps/testy/98/output/sections
 python scripts/split_output_file.py -i apps/testy/98/output/disassembler-output.hasm -o apps/testy/98/output/sections
 # Total sections: 14267
+python scripts/split_output_file.py -i apps/testy/99/output/disassembler-output.hasm -o apps/testy/99/output/sections
+
 ```
 
 ## Step—3 Copy sections to fixtures
 
 ```shell
-# section_15042-15216
+# 96 section_15042-15216
 cp apps/testy/96/output/sections/function_{15042..15216}_*.hasm apps/demo/fixtures/96/sections/
 
-# section_9446-9542
+# 98 section_9446-9542
 cp apps/testy/98/output/sections/function_{9446..9542}_*.hasm apps/demo/fixtures/98/sections/
 cp apps/testy/98/output/sections/function_{12469..12489}_*.hasm apps/demo/fixtures/98/sections/
 cp apps/testy/98/output/sections/function_{13737..13746}_*.hasm apps/demo/fixtures/98/sections/
+
+# 99 section_10366..10462
+cp apps/testy/99/output/sections/function_{10366..10462}_*.hasm apps/demo/fixtures/99/sections/
+
 ```
 
 ## Step—4 Decompile
@@ -110,15 +120,30 @@ python scripts/decompile_sections.py -i ./apps/demo/fixtures/98/sections -o ./ap
 # WARNING 6
 python scripts/decompile_sections.py -i ./apps/demo/fixtures/98/sections -o ./apps/demo/fixtures/98/results --no-verbose
 
-# ———— whole sections ———————————————————————————————————————————————————
+```
+
+# Testy - whole sections
+
+```shell
 ## 96
 python scripts/decompile_sections.py -i ./apps/testy/96/output/sections/ -o ./apps/testy/96/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/96/output/sections/ -o ./apps/testy/96/output/results/ --log-level WARNING
-# WARNING  | 63
+# WARNING  | count: 63
+# Elapsed: 2m 10s
+
 ## 98
 python scripts/decompile_sections.py -i ./apps/testy/98/output/sections/ -o ./apps/testy/98/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/98/output/sections/ -o ./apps/testy/98/output/results/ --log-level WARNING
-# WARNING  | 63
+# WARNING  | count: 60
+# Elapsed: 3m 49s
+
+## 99
+python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/
+python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/ --log-level WARNING
+# WARNING  | count: 68
+# Elapsed: 3m 47s
+
 ```
  
 
+ 

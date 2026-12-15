@@ -4,7 +4,7 @@ from hermes_decompiler.backend.regions._base import Region, SequenceRegion
 
 class TryRegion(Region):
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         self._try_body = SequenceRegion()
@@ -60,7 +60,7 @@ class TryRegion(Region):
 
 class CatchRegion(Region):
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         self.exception: str | None = None
@@ -96,7 +96,7 @@ class CatchRegion(Region):
 
 class FinallyRegion(Region):
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         self._body = SequenceRegion()

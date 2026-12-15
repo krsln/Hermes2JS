@@ -9,6 +9,8 @@ safely importable from both without coupling them to each other.
 
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import IfRegion, SequenceRegion
 from hermes_decompiler.backend.transforms.shared import is_unfolded_literal_definition, prints_definition
@@ -77,7 +79,7 @@ def is_negation(expr) -> bool:
     return getattr(expr, "operator", None) == UnaryOperator.LOGICAL_NOT
 
 
-def unwrap_negation(expr):
+def unwrap_negation(expr) -> Any:
     """Return the operand of a negation expression, or expr unchanged."""
     if isinstance(expr, UnaryExpression):
         return expr.operand
@@ -153,7 +155,7 @@ def same_case_subject(condition, other) -> bool:
     `v === null` are two ordinary tests that merely both use a constant.
     """
 
-    def subject(c):
+    def subject(c) -> Any:
         if not is_constant_comparison(c):
             return None
 
@@ -173,7 +175,7 @@ def same_constant_test(condition, other) -> bool:
     if not (is_constant_comparison(condition) and is_constant_comparison(other)):
         return False
 
-    def constant(c):
+    def constant(c) -> Any:
         return c.right if isinstance(c.right, (Literal, UndefinedLiteral)) else c.left
 
     return same_case_subject(condition, other) and constant(condition).structurally_equal(constant(other))

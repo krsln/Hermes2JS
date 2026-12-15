@@ -536,7 +536,7 @@ def test_arm_write_read_by_a_mov_is_printed_and_the_reader_names_the_register():
     code = _code(_SCROLL_TO_HASM, 5704)
 
     assert "if (!r5) {\n            r5 = 0;\n        }" in code
-    assert "r11 = r5;" in code
+    assert "r0 = r2.scrollTo(r2, r3, r5, r4, r9);" in code  # the Mov `r11 = r5` folds into the call that reads it
     assert "if (!r5) {\n        }" not in code
 
 
@@ -933,7 +933,7 @@ def test_a_copied_temporary_that_is_read_later_stays():
     hasm = (Path(__file__).parent / "data" / "live_temporary_copy_96_599.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 599, strict=False), verbose=False, raw=False)
 
-    assert "r0 = [];\n    r12 = r0;" in out
+    assert "r0 = [];\n    r3 = arraySpread(r0, r4, 0);" in out  # the window copy `r12 = r0` folds into the call
     assert "r12 = [];" not in out
 
 
@@ -943,3 +943,117 @@ def test_a_copied_temporary_that_ends_an_arm_is_folded():
 
     assert 'r0 = { "default": param1 };' in out
     assert "r1 = { " not in out
+
+
+def test_a_copy_read_once_by_the_next_instruction_is_folded_into_the_read():
+    """F-31, 96/12859 `Background`: `r0 = {  }; r9 = r0; r6 = copyDataProperties(r9, r8);` with `r9` dead afterwards
+    and `r0` still live. The copy goes and the call reads `r0`."""
+    from pathlib import Path
+
+    from hermes_decompiler.Decompiler import Decompiler
+
+    hasm = (Path(__file__).parent / "data" / "copy_forward_96_12859.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 12859, strict=False), verbose=False, raw=False)
+
+    assert "r6 = copyDataProperties(r0, r8);" in code
+    assert "r9" not in code
+
+
+def test_a_window_copy_is_folded_past_the_other_copies_that_fill_the_window():
+    """F-31, 96/11733 `RotateOutUpLeft`: `r13 = r0; r12 = r7; r6 = arraySpread(r13, r12, 0)` - the call window is
+    filled by copies, each read once by the call and dead afterwards, so the call reads `r0` and `r7` itself."""
+    from pathlib import Path
+
+    from hermes_decompiler.Decompiler import Decompiler
+
+    hasm = (Path(__file__).parent / "data" / "copy_forward_window_96_11733.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 11733, strict=False), verbose=False, raw=False)
+
+    assert "r6 = arraySpread(r0, r7, 0);" in code
+    assert "r13 = r0;" not in code and "r12 = r7;" not in code
+
+
+def test_a_restore_that_changes_nothing_is_removed():
+    """F-31, 96/2645 `renderRootConcurrent`: `r12 = r16; if (null !== r16) { r16 = r12; ... }` - `r16` is not written
+    between the save and the restore, so the restore is a no-op. The save stays because `r12` is read elsewhere."""
+    from pathlib import Path
+
+    from hermes_decompiler.Decompiler import Decompiler
+
+    hasm = (Path(__file__).parent / "data" / "redundant_restore_96_2645.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2645, strict=False), verbose=False, raw=False)
+
+    assert "r16 = r12;" not in code
+    assert "r12 = r16;" in code
+
+
+def test_a_dead_copy_of_a_parameter_is_removed():
+    """F-31, 96/9911: `r3 = param1;` is never read (the register is not named again), so the line is dead like any
+    other `rN = rM;` copy whose destination nothing reads."""
+    hasm = (Path(__file__).parent / "data" / "dead_param_copy_96_9911.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 9911, strict=False), verbose=False, raw=False)
+
+    assert "r3 = param1;" not in code
+    assert "r5 = r0[0][param1];" in code
+
+
+def test_a_default_parameter_ternary_reads_the_argument_not_a_copy():
+    """F-140, 96/10196 `initialCalculations`: `r3 = arguments[0]; r6 = r3 === undefined ? 0 : arguments[0]` - the copy
+    only feeds the test, and nothing writes `arguments[0]`, so the test reads it directly."""
+    hasm = (Path(__file__).parent / "data" / "argument_default_ternary_96_10196.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 10196, strict=False), verbose=False, raw=False)
+
+    assert "r6 = arguments[0] === undefined ? 0 : arguments[0];" in code
+    assert "r3 = arguments[0];" not in code
+
+
+def test_a_copy_read_by_a_block_no_edge_reaches_is_kept():
+    """F-403, 98/2462 `dispatchResponderEvent`: `r16 = r13` feeds `new r7(..., r16, ...)`, a block the CFG successor
+    edges no longer reach. The fold removed the copy and the `new` kept naming `r16` (never assigned)."""
+    hasm = (Path(__file__).parent / "data" / "unreached_block_reads_copy_98_2462.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2462, strict=False), verbose=False, raw=False)
+
+    assert "new r7(r19, r18, param3, r16, r2.touchHistory)" in code
+    assert "r16 = r13;" in code
+
+
+def test_a_ternary_default_is_not_printed_ahead_of_the_register_it_tests():
+    """F-31/F-13 scan, 96/14986: `r1 = !r3.default ? true : r3.default.isDevice;` printed at the top of the function
+    (where the constant `true` was loaded), above `r3 = ...`. Instructions that never name the merged value are no
+    readers: asking about them reported stale readers and kept the fold's own statement printing."""
+    hasm = (Path(__file__).parent / "data" / "ternary_reader_probe_96_14986.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 14986, strict=False), verbose=False, raw=False)
+
+    assert "r1 = !r3.default ? true" not in code
+    assert "r2[4] = !r3.default ? true : r3.default.isDevice;" in code
+
+
+def test_a_boolean_chain_copy_that_names_its_register_keeps_the_chain_printed():
+    """F-31 scan, 96/6231: `r11 = r13 + r1;` named a register no statement assigned. The chain's arm value `0` was
+    repointed into `Add r1 = r13 + 0`, which redefines r1 itself, so the reader got the register while the
+    chain `r1 = r0.right || 0` stayed consumed and never printed."""
+    hasm = (Path(__file__).parent / "data" / "boolean_chain_stale_reader_96_6231.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 6231, strict=False), verbose=False, raw=False)
+
+    assert "r0.right || 0" in code
+
+
+def test_a_look_alike_in_another_case_is_not_a_reader_of_the_merged_ternary():
+    """F-31 scan, 96/9349 `cmp`: `r1 = r3 !== "object" ? param1 : r1 !== "object" ? param1 : param1.version;`. The `!==`
+    case's `param1.version` looks like the `===` case's arm value; the structural repoint reached into a block no path
+    from the fold leads to and put one case's ternary into the other."""
+    hasm = (Path(__file__).parent / "data" / "ternary_pair_cmp_96_9349.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 9349, strict=False), verbose=False, raw=False)
+
+    assert 'r1 = r3 !== "object" ? param1 : param1.version;' in code
+    assert 'r1 !== "object" ? param1 : param1.version;\n' not in code.split('case "!==":')[0]
+
+
+def test_a_ternary_is_not_folded_into_its_own_alternate_again():
+    """F-31 scan, 96/7096: `r3 = arguments.length <= 0 ? undefined : arguments.length <= 0 ? undefined : arguments[0];`.
+    The read already held the folded ternary, and its `arguments[0]` matched the next fold's arm value again."""
+    hasm = (Path(__file__).parent / "data" / "ternary_repeated_fold_96_7096.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 7096, strict=False), verbose=False, raw=False)
+
+    assert "undefined : arguments.length <= 0 ? undefined" not in code
+    assert "r3 = arguments.length <= 0 ? undefined : arguments[0];" in code

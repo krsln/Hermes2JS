@@ -1,5 +1,5 @@
-from .OpcodeParser import *
-from .FunctionMetadataParser import *
+from .OpcodeParser import OpcodeParser
+from .FunctionMetadataParser import FunctionMetadataParser
 
 __all__ = [
     "OpcodeParser",

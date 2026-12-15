@@ -15,7 +15,8 @@ conditional branch on the same register, with no write of that register in betwe
 
 from __future__ import annotations
 
-import dataclasses
+from typing import Any
+
 
 from hermes_decompiler.backend.analysis.cfg import CFG
 from hermes_decompiler.ir.expressions import Identifier, UnaryExpression
@@ -25,7 +26,7 @@ from hermes_decompiler.ir.terminators import TerminatorConditionalBranch, Termin
 class DecidedTestThreadingCfgPass:
     _MAX_CHAIN = 8
 
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
 
     def run(self) -> int:
@@ -45,7 +46,7 @@ class DecidedTestThreadingCfgPass:
         return threaded
 
     @staticmethod
-    def _register_test(condition):
+    def _register_test(condition) -> Any:
         """`(register, negated)` for `rN` / `!rN`, else None."""
         negated = False
 
@@ -132,7 +133,7 @@ class DecidedTestThreadingCfgPass:
             if i.value is not None
         )
 
-    def _known_truth(self, block, register: int, negated: bool):
+    def _known_truth(self, block, register: int, negated: bool) -> bool | None:
         """Is `rN` (as `block` tests it) known to be true / false on the unique way in?"""
         current = block
 

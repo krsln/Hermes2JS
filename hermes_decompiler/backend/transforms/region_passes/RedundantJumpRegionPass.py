@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
+from hermes_decompiler.backend.regions.LoopKind import LoopKind
 from hermes_decompiler.backend.regions import IfRegion, RegionVisitor, LoopRegion, SequenceRegion, SwitchRegion, \
     TryRegion
 from hermes_decompiler.core.logging import get_logger
@@ -250,6 +251,7 @@ class RedundantJumpRegionPass(RegionPass, RegionVisitor):
                     isinstance(block, BasicBlock) and isinstance(next_sibling, BasicBlock)
                     and self._is_redundant_jump(block, next_sibling)
             ):
+                assert isinstance(block.terminator, TerminatorJump)
                 self._clear_trailing_jump(block, block.terminator)
 
                 if block.instructions:
@@ -439,6 +441,8 @@ class RedundantJumpRegionPass(RegionPass, RegionVisitor):
         if node.default_body is not None:
             candidates.append(node.default_body)
 
+        self._strip_fall_through_jumps(node)
+
         for body in candidates:
             if not body.children or not isinstance(body.children[-1], BasicBlock):
                 continue
@@ -464,6 +468,24 @@ class RedundantJumpRegionPass(RegionPass, RegionVisitor):
                     "switch statement.",
                     block.id, block.address,
                 )
+
+    def _strip_fall_through_jumps(self, node: SwitchRegion) -> None:
+        """A case printed right in front of the next case (or of `default:`) that ends in the jump to that
+        case's entry: the jump is the fall-through itself (99/2738: `case 7: ...; default: ...`)."""
+        entries = [case.entry_address for case in node.cases[1:]] + [node.default_entry_address]
+
+        for case, entry in zip(node.cases, entries):
+            body = case.body
+
+            if not case.falls_through or entry is None or not body.children or not isinstance(body.children[-1],
+                                                                                              BasicBlock):
+                continue
+
+            block = body.children[-1]
+            terminator = block.terminator
+
+            if isinstance(terminator, TerminatorJump) and terminator.target == entry:
+                self._clear_trailing_jump(block, terminator)
 
     def _reaches_exit(self, target: int, exit_address: int) -> bool:
         """Is `target` the exit address, or an emptied block that only runs on into it?
@@ -638,7 +660,23 @@ class RedundantJumpRegionPass(RegionPass, RegionVisitor):
             # so keep climbing from whatever wraps it (the compound
             # region `parent` is itself a try_body/case-body/etc. slot
             # of).
-            node = parent.parent
+            wrapper = parent.parent
+
+            if isinstance(wrapper, LoopRegion) and wrapper.body is parent:
+                # The end of a loop body runs into the next iteration: the loop's header (99/3538: `try { f() }
+                # catch (e) {...}` last in a `for...of`, whose body jumped to the header through two empty blocks).
+                # Only where the back edge is the header itself: a `for` with an update, or a `do...while` test,
+                # sits in between.
+                if (
+                        wrapper.loop_kind in (LoopKind.FOR_OF, LoopKind.FOR_IN, LoopKind.WHILE, LoopKind.ENDLESS)
+                        and wrapper.update_block is None
+                        and wrapper.header_block is not None
+                ):
+                    return wrapper.header_block.address
+
+                return None
+
+            node = wrapper
 
         return None
 

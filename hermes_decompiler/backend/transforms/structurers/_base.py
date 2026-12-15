@@ -28,7 +28,7 @@ class RegionStructurer(ABC):
     does not extend this class.
     """
 
-    def __init__(self, graph: RegionGraph, cfg):
+    def __init__(self, graph: RegionGraph, cfg) -> None:
         self.graph = graph
         self.cfg = cfg
 
@@ -55,7 +55,7 @@ class _RegionTreeDumper(RegionVisitor):
     call, since indentation is tracked as an instance state.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._indent = 0
 
     def _prefix(self) -> str:

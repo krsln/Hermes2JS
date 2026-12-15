@@ -2,6 +2,43 @@
 
 ## [Unreleased]
 
+## - 2026-12-15
+
+### Added
+
+* Added initial Hermes bytecode version 99 support to the disassembler, including opcode and built-in metadata tables.
+* Added Hermes 99 opcode and built-in table generation instructions.
+* Added Hermes 99 preparation, decompilation, and section-decompilation targets to the Makefile.
+* Added `prepare-all`, `decompile-all`, and `decompile-sections-all` targets for working across Hermes 96, 98, and 99.
+* Added a React Native 0.88 / Expo SDK 58 test project targeting Hermes bytecode version 99.
+* Added automated GitHub Actions CI for Python 3.11 and 3.13, running lint, type checks, and tests.
+* Added `make setup` and `make types` development targets.
+* Added new regression fixtures for Hermes 99, register propagation, loop handling, destructuring, generators, and
+  exception-handling paths.
+
+### Changed
+
+* Extended disassembler metadata and formatting support for Hermes bytecode version 99.
+* Updated the decompiler and disassembler to handle additional opcode, operand, and metadata cases.
+* Improved register analysis and value propagation across copied registers, branch joins, and control-flow boundaries.
+* Improved loop reconstruction, including `for-in` iteration, loop-carried values, induction-variable aliases, and
+  conditional exits.
+* Improved nested `if` merging and boolean-chain reconstruction.
+* Improved conditional-expression and short-circuit folding while preserving register values and branch semantics.
+* Improved generator re-entry and resumed-value handling.
+* Improved iterator cleanup and destructuring reconstruction, including object rest/default patterns.
+* Improved exception handling around catch registers, rethrows, and `try/finally` control-flow paths.
+* Improved CFG verification, flow auditing, and diagnostic reporting.
+* Expanded lint and type-check coverage to include both `hermes_decompiler` and `hermes_disassembler`.
+* Updated the development requirements to Python 3.11 or newer.
+* Updated test-project documentation with current React Native and Expo SDK / Hermes bytecode version mappings.
+* Updated Hermes 96 and 98 demo outputs and added Hermes 99 demo fixtures and results.
+
+### Fixed
+
+* Fixed register-value propagation when a copied value is read after a branch or control-flow join.
+* Fixed stale register reads and incorrect substitutions caused by later register definitions
+
 ## - 2026-12-01
 
 ### Added

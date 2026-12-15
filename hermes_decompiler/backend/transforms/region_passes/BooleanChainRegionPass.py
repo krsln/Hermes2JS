@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
@@ -87,7 +89,7 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
 
     # ------------------------------------------------------------------
 
-    def _fold_sequence(self, region: SequenceRegion):
+    def _fold_sequence(self, region: SequenceRegion) -> None:
 
         # Empty BasicBlocks (no instructions - merge/passthrough points
         # left behind by IfStructurer) render nothing and would
@@ -115,37 +117,12 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
         if not isinstance(block, BasicBlock) or not isinstance(if_region, IfRegion):
             return False
 
-        if if_region.else_body is not None:
+        shape = self._fold_shape(block, if_region)
+
+        if shape is None:
             return False
 
-        if not block.instructions:
-            return False
-
-        last = block.instructions[-1]
-
-        if last.dest_reg is None or not isinstance(last.value, Expression):
-            return False
-
-        then_children = if_region.then_body.children
-
-        if len(then_children) != 1:
-            return False
-
-        then_block = then_children[0]
-
-        if not isinstance(then_block, BasicBlock):
-            return False
-
-        if not then_block.instructions:
-            return False
-
-        then_result = then_block.instructions[-1]
-
-        if then_result.dest_reg != last.dest_reg:
-            return False
-
-        if not isinstance(then_result.value, Expression):
-            return False
+        last, then_block, then_result = shape
 
         # A definition that is PRINTED (nothing folded it into a reader) is
         # deleted with the IfRegion; `then_result` names its register as `rN`
@@ -156,9 +133,138 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
         if tail_value is None:
             return self._decline(last, then_result, then_block, if_region)
 
+        if not self._earlier_instructions_survive(if_region, last, then_block, then_result, tail_value):
+            return self._decline(last, then_result, then_block, if_region)
+
+        condition = if_region.condition
+
+        if condition is None:
+            return False
+
+        # What does the `if` test? The value built so far: `r = a && b; if (!r)`
+        # tests `a && b` as a whole, and once the earlier fold has been
+        # repointed into the condition that is exactly what it holds.
+        #
+        # A condition read that no fold has repointed still carries the
+        # arm's own value - the chain's RIGHT operand `b` - so that is
+        # accepted too. (It is the weaker match: `!b` alone is not `!(a && b)`
+        # when `a` is falsy, which is why the whole value is tried first.)
+        chain = self._chain_operator(condition, last)
+
+        if chain is None:
+            return self._decline(last, then_result, then_block, if_region)
+
+        operator, tested_by_register = chain
+
+        old_tail_expr = then_result.value
+        old_last_value = last.value
+        last.value = BinaryExpression(left=old_last_value, operator=operator, right=tail_value)
+
+        # The fold result must be printed as `rN = ...`: see `reclaim_definition`.
+        reclaim_definition(
+            self.cfg, self.graph.root, last, old_last_value, then_result,
+            ignore_blocks={then_block}, ignore_regions={if_region},
+        )
+
+        # The fold result is PRINTED (`r3 = f(x, r3) && a !== b`) and a later
+        # reader holds a copy of the arm's value (`Mov r2, r3` at the join):
+        # copying the whole chain there would evaluate the call a SECOND time
+        # and read `r3` after the statement above has already replaced it
+        # (`r0 = r5(param1, r3) && ...`, `isArrayish` 96/12935). The register
+        # holds the merged value from here on, so the copy reads it by name.
+        replacement: Expression = last.value
+
+        if not last.definition_used and self._copy_would_reevaluate(old_last_value, last.dest_reg):
+            replacement = Identifier(name=f"r{last.dest_reg}")
+
+        sibling = sibling_arm_instructions(self.graph.root, then_result)
+        handed_register = False
+
+        def reader_value(reader):
+            nonlocal handed_register
+
+            if reader in sibling:
+                return old_tail_expr
+
+            value = self._copy_for_reader(replacement, last, then_result, reader)
+
+            if isinstance(value, Identifier) and value.name == f"r{last.dest_reg}":
+                handed_register = True
+
+            return value
+
+        repoint_references(
+            self.cfg,
+            self.graph.root,
+            old_tail_expr,
+            replacement,
+            min_block_id=then_block.id,
+            exclude={then_result, last},
+            # Identity only when the arm's value was rewritten to the register-free
+            # `tail_value` (its `old_tail_expr` names registers - `r3 != null` -
+            # that a LATER arm re-defines under the very same text), or when the
+            # test named the register: no copy of the arm's value was inlined
+            # anywhere then, and a structural match would hit an unrelated
+            # identical literal (`[]`).
+            structural=tail_value is old_tail_expr and not tested_by_register,
+            # A look-alike of the arm's value in the sibling arm is another path's value
+            # (96/2065: the second copy of a chain read `A && (A && B)`).
+            reader_value=reader_value,
+            reached_from=then_block,
+        )
+
+        # A later reader that names the register (`r9 = r4`, kept as a read
+        # because the operands were redefined in between) needs the fold
+        # result as a statement of its own.
+        if last.definition_used and (handed_register or _reads_register_by_name(
+                self.cfg, last.dest_reg, max(last.entry.address, then_result.entry.address), root=self.graph.root,
+        )):
+            last.definition_used = False
+
+        return True
+
+    @staticmethod
+    def _fold_shape(block, if_region) -> Any:
+        """`(last, then_block, then_result)` of `r = A; if (...) { r = B }`, None for any other shape."""
+        if if_region.else_body is not None:
+            return None
+
+        if not block.instructions:
+            return None
+
+        last = block.instructions[-1]
+
+        if last.dest_reg is None or not isinstance(last.value, Expression):
+            return None
+
+        then_children = if_region.then_body.children
+
+        if len(then_children) != 1:
+            return None
+
+        then_block = then_children[0]
+
+        if not isinstance(then_block, BasicBlock):
+            return None
+
+        if not then_block.instructions:
+            return None
+
+        then_result = then_block.instructions[-1]
+
+        if then_result.dest_reg != last.dest_reg:
+            return None
+
+        if not isinstance(then_result.value, Expression):
+            return None
+
+        return last, then_block, then_result
+
+    def _earlier_instructions_survive(self, if_region, last, then_block, then_result, tail_value) -> bool:
+        """False when an instruction before the arm's value would be lost (or still be read) once the arm is folded."""
         for earlier in then_block.instructions[:-1]:
             if not is_pure(earlier):
-                return self._decline(last, then_result, then_block, if_region)
+                return False
 
             # The fold below keeps ONLY `then_result.value` and deletes the
             # whole IfRegion, so an earlier instruction survives only if
@@ -169,7 +275,7 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
             if has_side_effects(earlier.value) and not self._is_operand_of(
                     earlier.value, then_result.value
             ):
-                return self._decline(last, then_result, then_block, if_region)
+                return False
 
             # A write to ANOTHER register is deleted with the arm as well. When
             # code after the `if` holds its value inline (`r8 = r18; r2 = r4 ||
@@ -187,21 +293,12 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
                 ignore_regions={if_region},
             )
             ):
-                return self._decline(last, then_result, then_block, if_region)
+                return False
 
-        condition = if_region.condition
+        return True
 
-        if condition is None:
-            return False
-
-        # What does the `if` test? The value built so far: `r = a && b; if (!r)`
-        # tests `a && b` as a whole, and once the earlier fold has been
-        # repointed into the condition that is exactly what it holds.
-        #
-        # A condition read that no fold has repointed still carries the
-        # arm's own value - the chain's RIGHT operand `b` - so that is
-        # accepted too. (It is the weaker match: `!b` alone is not `!(a && b)`
-        # when `a` is falsy, which is why the whole value is tried first.)
+    def _chain_operator(self, condition, last) -> Any:
+        """`(operator, tested_by_register)` of the fold, None when the `if` does not test the chain built so far."""
         tested = [last.value]
         tail = self._chain_tail(last.value)
 
@@ -222,63 +319,11 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
                     break
 
             else:
-                return self._decline(last, then_result, then_block, if_region)
+                return None
 
-        old_tail_expr = then_result.value
-        old_last_value = last.value
-        last.value = BinaryExpression(left=old_last_value, operator=operator, right=tail_value)
+        return operator, tested_by_register
 
-        # The fold result must be printed as `rN = ...`: see `reclaim_definition`.
-        reclaim_definition(
-            self.cfg, self.graph.root, last, old_last_value, then_result,
-            ignore_blocks={then_block}, ignore_regions={if_region},
-        )
-
-        # The fold result is PRINTED (`r3 = f(x, r3) && a !== b`) and a later
-        # reader holds a copy of the arm's value (`Mov r2, r3` at the join):
-        # copying the whole chain there would evaluate the call a SECOND time
-        # and read `r3` after the statement above has already replaced it
-        # (`r0 = r5(param1, r3) && ...`, `isArrayish` 96/12935). The register
-        # holds the merged value from here on, so the copy reads it by name.
-        replacement = last.value
-
-        if not last.definition_used and self._copy_would_reevaluate(old_last_value, last.dest_reg):
-            replacement = Identifier(name=f"r{last.dest_reg}")
-
-        sibling = sibling_arm_instructions(self.graph.root, then_result)
-
-        repoint_references(
-            self.cfg,
-            self.graph.root,
-            old_tail_expr,
-            replacement,
-            min_block_id=then_block.id,
-            exclude={then_result, last},
-            # Identity only when the arm's value was rewritten to the register-free
-            # `tail_value` (its `old_tail_expr` names registers - `r3 != null` -
-            # that a LATER arm re-defines under the very same text), or when the
-            # test named the register: no copy of the arm's value was inlined
-            # anywhere then, and a structural match would hit an unrelated
-            # identical literal (`[]`).
-            structural=tail_value is old_tail_expr and not tested_by_register,
-            # A look-alike of the arm's value in the sibling arm is another path's value
-            # (96/2065: the second copy of a chain read `A && (A && B)`).
-            reader_value=lambda reader: (
-                old_tail_expr if reader in sibling else self._copy_for_reader(replacement, last, then_result, reader)
-            ),
-        )
-
-        # A later reader that names the register (`r9 = r4`, kept as a read
-        # because the operands were redefined in between) needs the fold
-        # result as a statement of its own.
-        if last.definition_used and _reads_register_by_name(
-                self.cfg, last.dest_reg, max(last.entry.address, then_result.entry.address), root=self.graph.root,
-        ):
-            last.definition_used = False
-
-        return True
-
-    def _copy_for_reader(self, replacement: Expression, last, then_result, reader):
+    def _copy_for_reader(self, replacement: Expression, last, then_result, reader) -> Any:
         """The merged expression for a reader that stands after one of the registers it names is written again
         (`ForwardRef`: `r4 = r2.displayName || r1.name || ""`, then `r1 = "ForwardRef"; r2 = ""`, then `if ("" !== r4)`):
         a copy would read the NEW `r1`/`r2`, so the reader keeps the register that holds the merged value."""
@@ -321,7 +366,7 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
         return any(isinstance(node, Identifier) and node.name == name for node in head.walk())
 
     @staticmethod
-    def _register_test_operator(condition, register: int):
+    def _register_test_operator(condition, register: int) -> Any:
         """`if (!rN)` / `if (rN)` straight after the write of `rN` tests the
         value built so far by name (a join value the reader could not inline:
         `r0 = a; if (!r0) r0 = b; if (!r0) r0 = c`), which is `a || b` for the
@@ -349,12 +394,15 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
         return False
 
     @staticmethod
-    def _is_operand_of(target: Node, root: Node) -> bool:
+    def _is_operand_of(target: Node | None, root: Node | None) -> bool:
         """True if `target` occurs inside `root`'s expression tree: by
         identity, or - for a non-trivial `target` - by structural
         equality (see `shared._repoint.repoint_node` for why trivial nodes never match
         structurally).
         """
+        if target is None or root is None:
+            return root is target
+
         if root is target:
             return True
 

@@ -21,7 +21,7 @@ echo "sdk.dir=/Users/mehmet/Library/Android/sdk" > local.properties
 # android/gradle/wrapper/gradle-wrapper.properties
 # distributionUrl=https\://services.gradle.org/distributions/gradle-8.13-bin.zip
 
-#which node
+# which node
 # android/gradle.properties
 # NODE_BINARY=/usr/local/bin/node
 
@@ -31,5 +31,9 @@ echo "sdk.dir=/Users/mehmet/Library/Android/sdk" > local.properties
 
 # /android/app/build/generated/assets/react/release/index.android.bundle
 # android/app/build/outputs/apk/release/app-release.apk
+
+file app/build/generated/assets/react/release/index.android.bundle
+file index.android.bundle
+
 ```
   
