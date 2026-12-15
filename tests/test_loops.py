@@ -1277,3 +1277,13 @@ def test_a_for_in_after_a_continue_guard_ends_the_loop_by_itself():
     assert "HermesPropertyIterator" not in code
     assert "continue loop_5" not in code
     assert "for (const r19 in r20) {\n                    r23 = r19;" in code
+
+
+def test_a_continue_guard_goes_when_the_for_in_exit_test_is_already_gone():
+    """F-139, 96/1828 `recomputePluginOrdering`: the loop's exit test was dropped first (it ends the enclosing loop), so
+    `if (r11 === undefined) { continue; }` stayed in front of it with the list's `HermesPropertyIterator` definition."""
+    hasm = (Path(__file__).parent / "data" / "for_in_continue_guard_exit_dropped_96_1828.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 1828, strict=False), verbose=False, raw=False)
+
+    assert "HermesPropertyIterator" not in code
+    assert "if (r11 === undefined)" not in code
