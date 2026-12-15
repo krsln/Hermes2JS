@@ -728,7 +728,9 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         while node is not None and not isinstance(node, LoopRegion):
             node = getattr(node, "parent", None)
 
-        if exit_test is None or target is None or node is not target:
+        # (An exit test already dropped by `_drop_exit_test` proved the same thing: nothing follows the loop up to
+        # the latch the guard's `continue` goes to.)
+        if target is None or node is not target:
             return False
 
         register = int(condition.left.name[1:])
@@ -759,8 +761,10 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         if read_later:
             return False
 
-        loop.body.children.remove(exit_test)
-        loop.body.invalidate_coverage()
+        if exit_test is not None:
+            loop.body.children.remove(exit_test)
+            loop.body.invalidate_coverage()
+
         sequence.children.remove(guard)
         sequence.invalidate_coverage()
         block.instructions.remove(instr)
