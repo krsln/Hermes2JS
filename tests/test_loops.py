@@ -1287,3 +1287,16 @@ def test_a_continue_guard_goes_when_the_for_in_exit_test_is_already_gone():
 
     assert "HermesPropertyIterator" not in code
     assert "if (r11 === undefined)" not in code
+
+
+def test_a_for_in_header_that_re_primes_a_member_read_is_still_a_for_in():
+    """F-139, 98/2140 `getNativeComponentAttributes`: the header copies a member read (`r11 = r8.bubblingEventTypes`)
+    before `.next()`; the loop stayed a `while (!(r12 === undefined))` that tested a register nothing had set, so it
+    never ran."""
+    hasm = (Path(__file__).parent / "data" / "for_in_carried_member_copy_98_2140.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2140, strict=False), verbose=False, raw=False)
+
+    assert "while (!(r12 === undefined))" not in code
+    assert "for (const r12 in r14) {" in code
+    # the inner loop whose done test is a `continue` of the outer one stays as it is
+    assert "continue loop_93;" in code
