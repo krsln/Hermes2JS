@@ -581,6 +581,10 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         if not isinstance(arm, SequenceRegion) or not isinstance(guard, IfRegion):
             return
 
+        if guard.else_body is arm:
+            self._merge_inverted_guard(loop, guard)
+            return
+
         if guard.then_body is not arm or guard.else_body is not None:
             return
 
@@ -670,6 +674,109 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         index = outer.children.index(guard)
         outer.children[index] = loop
         loop.parent = outer
+        outer.invalidate_coverage()
+        block.instructions.remove(instr)
+
+    def _merge_inverted_guard(self, loop: LoopRegion, guard: IfRegion) -> None:
+        """`if (rN === undefined) { A; continue; } else { for (k in obj) { if (rK === undefined) continue outer; ... } }`
+        -> `for (k in obj) { ... } A;`
+
+        `GetPNameList` is `undefined` for a null/undefined object and the loop then runs zero times, so both ways meet
+        at the code after the loop, which the structurer printed in the guard's `then` arm and reached from the loop by
+        a labeled `continue`: for an object with keys `A` never ran (96/1132 `processBoxShadow` lost its `push`).
+        Only when the `then` arm is that one block of code ending in the plain `continue` of the loop the `for-in` ends,
+        the loop's exit test is the `continue` to that same loop, and nothing reads the list register afterwards."""
+        condition = guard.condition
+        arm = loop.parent
+
+        if not (
+                isinstance(condition, BinaryExpression)
+                and condition.operator == BinaryOperator.STRICT_EQUAL
+                and isinstance(condition.left, Identifier)
+                and isinstance(condition.right, UndefinedLiteral)
+                and condition.left.name[0] == "r"
+                and condition.left.name[1:].isdigit()
+                and isinstance(arm, SequenceRegion)
+                and [c for c in arm.children if not (isinstance(c, BasicBlock) and not c.instructions)] == [loop]
+        ):
+            return
+
+        outer = guard.parent
+        then_blocks: Any = guard.then_body.children if isinstance(guard.then_body, SequenceRegion) else None
+
+        if not (
+                isinstance(outer, SequenceRegion)
+                and guard in outer.children
+                and then_blocks
+                and all(isinstance(c, BasicBlock) for c in then_blocks)
+        ):
+            return
+
+        statements = [(b, i) for b in then_blocks for i in b.instructions if i.statement is not None]
+
+        if not (
+                len(statements) == 1
+                and isinstance(statements[0][1].statement, ContinueStatement)
+                and statements[0][1].statement.label is None
+                and statements[0][0] is then_blocks[-1]
+                and statements[0][1] is then_blocks[-1].instructions[-1]
+        ):
+            return
+
+        exit_test = self._exit_test(loop)
+        target = self._enclosing_loop_it_ends(loop)
+
+        if exit_test is None or target is None:
+            return
+
+        # The `then` arm's bare `continue` must land on the same loop the exit test names.
+        node: Any = guard
+
+        while node is not None and not isinstance(node, LoopRegion):
+            node = getattr(node, "parent", None)
+
+        if node is not target:
+            return
+
+        register = int(condition.left.name[1:])
+        definition = None
+
+        for block in self.cfg.blocks:
+            for instr in block.instructions:
+                if (
+                        instr.dest_reg == register
+                        and instr.handler == "GetPNameList"
+                        and self._match_call(instr.value, "HermesPropertyIterator") is loop.iterable
+                        and (definition is None or instr.address > definition[1].address)
+                ):
+                    definition = (block, instr)
+
+        if definition is None:
+            return
+
+        block, instr = definition
+        live = SimpleNamespace(blocks=[b for b in self.cfg.blocks if b in self.graph.root.covered_blocks])
+        guard.condition = None
+
+        try:
+            read_later = _reads_register_by_name(live, register, instr.address, root=self.graph.root)
+        finally:
+            guard.condition = condition
+
+        if read_later:
+            return
+
+        statements[0][1].statement = None
+        loop.body.children.remove(exit_test)
+        loop.body.invalidate_coverage()
+
+        index = outer.children.index(guard)
+        outer.children[index:index + 1] = [loop, *then_blocks]
+        loop.parent = outer
+
+        for moved in then_blocks:
+            moved.parent = outer
+
         outer.invalidate_coverage()
         block.instructions.remove(instr)
 
