@@ -1057,3 +1057,14 @@ def test_a_ternary_is_not_folded_into_its_own_alternate_again():
 
     assert "undefined : arguments.length <= 0 ? undefined" not in code
     assert "r3 = arguments.length <= 0 ? undefined : arguments[0];" in code
+
+
+def test_a_string_written_by_one_arm_of_a_join_is_not_inlined_into_later_reads():
+    """98/11875 `filterTs6`: `r12 = ""` on one arm and `r12 = r6[2]` on the other; the tests after the join printed
+    `"" === "deg"`, `"" !== "px"` and so on, as if the unit were always empty."""
+    hasm = (Path(__file__).parent / "data" / "string_merge_after_else_arm_98_11875.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 11875, strict=False), verbose=False, raw=False)
+
+    assert '"" === "deg"' not in code
+    assert '"" !== "px"' not in code
+    assert 'r12 === "deg"' in code

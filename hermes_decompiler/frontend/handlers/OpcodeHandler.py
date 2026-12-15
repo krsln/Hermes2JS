@@ -202,6 +202,14 @@ class OpcodeHandler(ABC):
         return earlier.handler == "Mov" and earlier.value != value
 
     @staticmethod
+    def _string_is_a_merge(analysis: AnalysisState, state) -> bool:
+        """A string constant the `else` arm of a join wrote, read after the join: the read sees both arms."""
+        return bool(
+            isinstance(state.value, StringLiteral) and state.handler == "LoadConstString"
+            and analysis.is_else_arm_value_passed(state)
+        )
+
+    @staticmethod
     def _null_is_a_merge(analysis: AnalysisState, state) -> bool:
         """The `null` a read sees is only one path's value: a join of paths that carry other values (F-349, F-350,
         F-351); the read names the register. Branch tests too (98/2671 `null !== null`)."""
@@ -398,6 +406,14 @@ class OpcodeHandler(ABC):
                 and analysis.is_join_value(state) and state.version > 0
                 and analysis.current_entry is not None and analysis.current_entry.opcode.startswith("Jmp")
         ):
+            state.mark_read()
+            state.materialize()
+            analysis.history.get(state.definition.name, ())[state.version - 1].materialize()
+            return Identifier(name=f"r{reg}")
+
+        # `if (c) { r12 = m[2] } else { r12 = "" }` (the `else` arm laid out after the `then` arm's jump) read after the
+        # join: the `""` is what only one path wrote (98/11875 `filterTs6`: `"" === "deg"`).
+        if cls._string_is_a_merge(analysis, state):
             state.mark_read()
             state.materialize()
             analysis.history.get(state.definition.name, ())[state.version - 1].materialize()
@@ -628,7 +644,7 @@ class OpcodeHandler(ABC):
         # definition being read).
         value = state.value
         # _CONDITION_ARGUMENT_INLINE_OPCODES
-        if analysis.may_inline(state) and not (isinstance(value, NullLiteral) and cls._null_is_a_merge(analysis, state)) and not cls._parameter_is_rewritten(analysis, state,
+        if analysis.may_inline(state) and not (isinstance(value, NullLiteral) and cls._null_is_a_merge(analysis, state)) and not cls._string_is_a_merge(analysis, state) and not cls._parameter_is_rewritten(analysis, state,
                                                                           reg) and state.handler in frozenset({
             "LoadParam",
             "LoadConstZero",
