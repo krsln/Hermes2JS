@@ -354,6 +354,27 @@ class AnalysisState:
             start < address < end < current for start, end in self.skip_ranges
         )
 
+    def is_else_arm_value_passed(self, state: RegisterState) -> bool:
+        """The definition starts an `else` arm (a forward jump lands exactly on it) and the `then` arm's jump over
+        it ended BEFORE the current read: the register holds what either arm wrote, so the arm's value alone is not
+        what it holds (`if (c) { r12 = m[2] } else { r12 = "" }` read after the join, 98/11875). A default
+        (`r = a; if (!r) r = "x"`) is skipped by its jump, not landed on, so it is not this shape."""
+        current = self.current_address
+
+        if current is None or state.version == 0:
+            return False
+
+        address = state.definition.address
+
+        # (two constants fold into one `?:`, which needs the value inlined: `c ? "black" : "white"`)
+        if self.history.get(state.definition.name, ())[state.version - 1].handler.startswith("LoadConst"):
+            return False
+
+        return (
+            any(end == address for _, end in self.skip_ranges)
+            and any(start < address < end < current for start, end in self.skip_ranges)
+        )
+
     def is_nested_join_value(self, state: RegisterState) -> bool:
         """The definition sits inside two or more forward jumps that all end at or
         before the current read, and an earlier definition exists: three or more
