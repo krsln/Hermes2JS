@@ -279,10 +279,13 @@ class RegionPrinter:
 
     def _emit_crossed_if(self, region: IfRegion, lines: list[str]) -> None:
         """An `if` whose one arm jumps onto the first block of the other (`_labeled_exits`)."""
-        jumping_is_then, label, join, inline = self._plan.crossed[id(region)]
+        plan = self._plan
+        assert plan is not None and region.condition is not None
+        jumping_is_then, label, join, inline = plan.crossed[id(region)]
         jumper = region.then_body if jumping_is_then else region.else_body
         other = region.else_body if jumping_is_then else region.then_body
         condition = region.condition if jumping_is_then else negate_condition(region.condition)
+        assert other is not None
 
         if inline:
             # `join` and `label` were opened in front of the code that jumps (the sequence prints them).
@@ -297,7 +300,7 @@ class RegionPrinter:
 
                 self.ctx.write(lines, "}")
 
-            if id(region) in self._plan.crossed_at:
+            if id(region) in plan.crossed_at:
                 # the landing is in the middle of the arm: the arm's own sequence closes the labeled block
                 self._emit_region(other, lines)
                 self.ctx.indent -= 1
@@ -308,7 +311,9 @@ class RegionPrinter:
             self._emit_region(other, lines)
             return
 
-        if id(region) in self._plan.crossed_at:
+        assert jumper is not None
+
+        if id(region) in plan.crossed_at:
             # the jumps land in the middle of the other arm: the part in front of the landing goes into the labeled
             # block (its sequence closes it), the rest follows it
             self.ctx.write(lines, f"{join}: {{")

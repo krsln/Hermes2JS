@@ -5,7 +5,7 @@ from hermes_decompiler.ir import Expression
 
 class IfRegion(Region):
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         self.condition: Expression | None = None
@@ -13,7 +13,7 @@ class IfRegion(Region):
         # The block whose conditional branch this region replaced (set by `_DominanceIfBuilder`). The block itself
         # is left empty and dropped from the tree, so this is the only trace of it: the try structurer looks for
         # the block a catch merges into by identity (98/171).
-        self.source_block = None
+        self.source_block: BasicBlock | None = None
 
         self._then_body = SequenceRegion()
         self._then_body.parent = self

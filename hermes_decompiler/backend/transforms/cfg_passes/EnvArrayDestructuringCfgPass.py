@@ -31,13 +31,15 @@ in the function touches the temporaries `Q` and `S`.
 
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
 from hermes_decompiler.backend.transforms.cfg_passes._generator_dispatch import _operands
 from hermes_decompiler.backend.transforms.cfg_passes.ArrayDestructuringCfgPass import (
     ArrayDestructuringCfgPass, _Ctx, _handlers, _only_successor, _taken_fall,
 )
 from hermes_decompiler.backend.transforms.shared._repoint import _reads_register_by_name
-from hermes_decompiler.ir.expressions import ArrayExpression, AssignmentExpression
+from hermes_decompiler.ir.expressions import ArrayExpression, AssignmentExpression, CallExpression, SpreadElement
 from hermes_decompiler.ir.Operators import AssignmentOperator
 from hermes_decompiler.ir.terminators import TerminatorJump
 
@@ -46,7 +48,7 @@ _ENV_OPS = ("LoadFromEnvironment", "StoreToEnvironment", "StoreNPToEnvironment")
 
 
 class EnvArrayDestructuringCfgPass:
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
 
     def run(self) -> int:
@@ -72,72 +74,13 @@ class EnvArrayDestructuringCfgPass:
 
     # ------------------------------------------------------------------
 
-    def _match(self, head: BasicBlock, bi: int):
-        begin = head.instructions[bi]
-        ops = _operands(begin)
+    def _match(self, head: BasicBlock, bi: int) -> Any:
+        opening = self._match_opening(head, bi)
 
-        if len(ops) != 2:
+        if opening is None:
             return None
 
-        it, src = ops
-        tail = head.instructions[bi + 1:]
-
-        if [i.handler for i in tail[:7]] != [
-            "StoreToEnvironment", "LoadConstUndefined", "StoreNPToEnvironment",
-            "Mov", "IteratorNext", "Mov", "StrictEq",
-        ] or len(tail) != 8 or tail[-1].handler not in _JMP_TRUE:
-            return None
-
-        save, undef, init, mov_f, nxt, mov_x, eq, jmp = tail
-        save_ops, undef_ops, init_ops = _operands(save), _operands(undef), _operands(init)
-        f_ops, n_ops, x_ops, e_ops, j_ops = (
-            _operands(mov_f), _operands(nxt), _operands(mov_x), _operands(eq), _operands(jmp)
-        )
-
-        if not (
-                len(save_ops) == 3 and len(init_ops) == 3 and len(undef_ops) == 1 and len(f_ops) == 2
-                and len(n_ops) == 3 and len(x_ops) == 2 and len(e_ops) == 3 and len(j_ops) == 2
-        ):
-            return None
-
-        env, slot_q, saved = save_ops
-        u = undef_ops[0]
-        env2, slot_s, init_value = init_ops
-        f, f_it = f_ops
-        v, n_it, n_t = n_ops
-        x, x_f = x_ops
-        flag, eq_x, eq_u = e_ops
-
-        if (
-                env2 != env or init_value != u or f_it != it or n_it != f or n_t != saved
-                or saved != src or x_f != f or eq_x != x or eq_u != u or j_ops[1] != flag
-                or slot_q == slot_s
-        ):
-            return None
-
-        # The iterable is first saved into Q too (`Mov src <- o` precedes the begin).
-        drop_before = []
-        before = head.instructions[:bi]
-
-        if before and before[-1].handler == "Mov":
-            mv = _operands(before[-1])
-
-            if len(mv) == 2 and mv[0] == src and len(before) >= 2 and before[-2].handler == "StoreToEnvironment":
-                st = _operands(before[-2])
-
-                if len(st) == 3 and st[0] == env and st[1] == slot_q and st[2] == mv[1]:
-                    drop_before = [before[-2]]
-
-        branch = _taken_fall(head)
-
-        if branch is None:
-            return None
-
-        taken, fall = branch
-        a1_ops = _operands(fall.instructions[0]) if _handlers(fall) == ["StoreToEnvironment"] else None
-
-        if a1_ops != [env, slot_s, v] or _only_successor(fall) is not taken:
-            return None
+        it, src, u, env, slot_q, slot_s, v, flag, f, x, tail, drop_before, taken, fall = opening
 
         drop = [fall]
         flags = {flag}
@@ -145,7 +88,7 @@ class EnvArrayDestructuringCfgPass:
         written = {it, src, u, f, v, x, flag}
         targets = []
         cur = taken
-        undefined = u
+        undefined: int | None = u
         slot_t = None
         seen: set[int] = set()
 
@@ -164,7 +107,7 @@ class EnvArrayDestructuringCfgPass:
             l1, l2, st = (_operands(i) for i in insts[:3])
 
             if (
-                    len(l1) != 3 or len(l2) != 3 or len(st) != 3 or l1[1] != env2 and False
+                    len(l1) != 3 or len(l2) != 3 or len(st) != 3
                     or l2[1] != env or l2[2] != slot_s or st[0] != l1[0] or st[2] != l2[0]
             ):
                 return None
@@ -231,73 +174,170 @@ class EnvArrayDestructuringCfgPass:
                 break
 
             # N: fetch the next element.
-            nb = fall
-            n_insts = list(nb.instructions)
-            expected = ["LoadFromEnvironment", "Mov", "IteratorNext", "StrictEq"]
+            step = self._fetch_next(fall, taken, env, slot_q, slot_s, flags, iters, written, undefined, drop)
 
-            if [i.handler for i in n_insts[:4]] != expected or n_insts[-1].handler not in _JMP_TRUE:
+            if step is None:
                 return None
 
-            ld, mv, nx, se = (_operands(i) for i in n_insts[:4])
-
-            if (
-                    len(ld) != 3 or ld[1] != env or ld[2] != slot_q or len(mv) != 2 or mv[1] not in iters
-                    or len(nx) != 3 or nx[1] != mv[0] or nx[2] != ld[0] or len(se) != 3
-                    or se[1] != mv[0] or se[2] != undefined
-            ):
-                return None
-
-            iters.add(mv[0])
-            flags = {se[0]}
-            iters_extra = set()
-            written.update({ld[0], mv[0], nx[0], se[0]})
-
-            if se[0] == undefined:
-                undefined = None
-
-            for instruction in n_insts[4:-1]:
-                o = _operands(instruction)
-
-                if instruction.handler == "Mov" and len(o) == 2 and (o[1] in flags or o[1] in iters):
-                    (flags if o[1] in flags else iters).add(o[0])
-                    written.add(o[0])
-                else:
-                    return None
-
-            n_jump = _operands(n_insts[-1])
-
-            if len(n_jump) != 2 or n_jump[1] not in flags:
-                return None
-
-            n_branch = _taken_fall(nb)
-
-            if n_branch is None or n_branch[0] is not taken:
-                return None
-
-            ab = n_branch[1]
-            a_insts = list(ab.instructions)
-
-            if not a_insts or a_insts[0].handler != "StoreToEnvironment" or _only_successor(ab) is not taken:
-                return None
-
-            a_ops = _operands(a_insts[0])
-
-            if a_ops != [env, slot_s, nx[0]]:
-                return None
-
-            for instruction in a_insts[1:]:
-                o = _operands(instruction)
-
-                if instruction.handler == "Mov" and len(o) == 2 and (o[1] in flags or o[1] in iters):
-                    (flags if o[1] in flags else iters).add(o[0])
-                    written.add(o[0])
-                else:
-                    return None
-
-            drop.extend([nb, ab])
+            flags, undefined = step
             cur = taken
-            del iters_extra
 
+        return self._close_the_match(
+            head, it, env, slot_q, slot_s, tail, drop, drop_before, written, targets, join
+        )
+
+    def _match_opening(self, head: BasicBlock, bi: int) -> Any:
+        """The head block (`IteratorBegin` .. the first test) and the block that stores element 0: returns what
+        `_match` carries on with, or None."""
+        begin = head.instructions[bi]
+        ops = _operands(begin)
+
+        if len(ops) != 2:
+            return None
+
+        it, src = ops
+        tail = head.instructions[bi + 1:]
+
+        if [i.handler for i in tail[:7]] != [
+            "StoreToEnvironment", "LoadConstUndefined", "StoreNPToEnvironment",
+            "Mov", "IteratorNext", "Mov", "StrictEq",
+        ] or len(tail) != 8 or tail[-1].handler not in _JMP_TRUE:
+            return None
+
+        save, undef, init, mov_f, nxt, mov_x, eq, jmp = tail
+        save_ops, undef_ops, init_ops = _operands(save), _operands(undef), _operands(init)
+        f_ops, n_ops, x_ops, e_ops, j_ops = (
+            _operands(mov_f), _operands(nxt), _operands(mov_x), _operands(eq), _operands(jmp)
+        )
+
+        if not (
+                len(save_ops) == 3 and len(init_ops) == 3 and len(undef_ops) == 1 and len(f_ops) == 2
+                and len(n_ops) == 3 and len(x_ops) == 2 and len(e_ops) == 3 and len(j_ops) == 2
+        ):
+            return None
+
+        env, slot_q, saved = save_ops
+        u = undef_ops[0]
+        env2, slot_s, init_value = init_ops
+        f, f_it = f_ops
+        v, n_it, n_t = n_ops
+        x, x_f = x_ops
+        flag, eq_x, eq_u = e_ops
+
+        if (
+                env2 != env or init_value != u or f_it != it or n_it != f or n_t != saved
+                or saved != src or x_f != f or eq_x != x or eq_u != u or j_ops[1] != flag
+                or slot_q == slot_s
+        ):
+            return None
+
+        # The iterable is first saved into Q too (`Mov src <- o` precedes the begin).
+        drop_before = []
+        before = head.instructions[:bi]
+
+        if before and before[-1].handler == "Mov":
+            mv = _operands(before[-1])
+
+            if len(mv) == 2 and mv[0] == src and len(before) >= 2 and before[-2].handler == "StoreToEnvironment":
+                st = _operands(before[-2])
+
+                if len(st) == 3 and st[0] == env and st[1] == slot_q and st[2] == mv[1]:
+                    drop_before = [before[-2]]
+
+        branch = _taken_fall(head)
+
+        if branch is None:
+            return None
+
+        taken, fall = branch
+        a1_ops = _operands(fall.instructions[0]) if _handlers(fall) == ["StoreToEnvironment"] else None
+
+        if a1_ops != [env, slot_s, v] or _only_successor(fall) is not taken:
+            return None
+
+        return it, src, u, env, slot_q, slot_s, v, flag, f, x, tail, drop_before, taken, fall
+
+    def _fetch_next(
+            self, fall: BasicBlock, taken: BasicBlock, env: int, slot_q: int, slot_s: int, flags: set[int],
+            iters: set[int], written: set[int], undefined: int | None, drop: list,
+    ) -> tuple[set[int], int | None] | None:
+        """The `N` block that fetches the next element, and the block `ab` that stores it: grows `iters`, `written`
+        and `drop` in place; returns the new `(flags, undefined)`, or None when the shape is not this one."""
+        nb = fall
+        n_insts = list(nb.instructions)
+        expected = ["LoadFromEnvironment", "Mov", "IteratorNext", "StrictEq"]
+
+        if [i.handler for i in n_insts[:4]] != expected or n_insts[-1].handler not in _JMP_TRUE:
+            return None
+
+        ld, mv, nx, se = (_operands(i) for i in n_insts[:4])
+
+        if (
+                len(ld) != 3 or ld[1] != env or ld[2] != slot_q or len(mv) != 2 or mv[1] not in iters
+                or len(nx) != 3 or nx[1] != mv[0] or nx[2] != ld[0] or len(se) != 3
+                or se[1] != mv[0] or se[2] != undefined
+        ):
+            return None
+
+        iters.add(mv[0])
+        flags = {se[0]}
+        written.update({ld[0], mv[0], nx[0], se[0]})
+
+        if se[0] == undefined:
+            undefined = None
+
+        for instruction in n_insts[4:-1]:
+            o = _operands(instruction)
+
+            if instruction.handler == "Mov" and len(o) == 2 and (o[1] in flags or o[1] in iters):
+                (flags if o[1] in flags else iters).add(o[0])
+                written.add(o[0])
+            else:
+                return None
+
+        n_jump = _operands(n_insts[-1])
+
+        if len(n_jump) != 2 or n_jump[1] not in flags:
+            return None
+
+        n_branch = _taken_fall(nb)
+
+        if n_branch is None or n_branch[0] is not taken:
+            return None
+
+        ab = n_branch[1]
+        a_insts = list(ab.instructions)
+
+        if not a_insts or a_insts[0].handler != "StoreToEnvironment" or _only_successor(ab) is not taken:
+            return None
+
+        a_ops = _operands(a_insts[0])
+
+        if a_ops != [env, slot_s, nx[0]]:
+            return None
+
+        for instruction in a_insts[1:]:
+            o = _operands(instruction)
+
+            if instruction.handler == "Mov" and len(o) == 2 and (o[1] in flags or o[1] in iters):
+                (flags if o[1] in flags else iters).add(o[0])
+                written.add(o[0])
+            else:
+                return None
+
+        drop.extend([nb, ab])
+
+        return flags, undefined
+
+    # ------------------------------------------------------------------
+
+    def _close_the_match(
+            self, head, it, env, slot_q, slot_s, tail, drop, drop_before, written, targets, join,
+    ) -> Any:
+        """The checks after the element loop: no outside block jumps into the dropped ones, nothing else touches
+        the two slots, the temporaries are dead afterwards and the handler plan needs no cleanup.
+
+        Returns `(targets, drop, join, drop_before, removed_handlers)` or None."""
         dropped_ids = {b.id for b in drop}
 
         for block in drop:
@@ -344,13 +384,13 @@ class EnvArrayDestructuringCfgPass:
 
         return targets, drop, join, drop_before, removed_handlers
 
-    # ------------------------------------------------------------------
-
     def _apply(self, head: BasicBlock, bi: int, match) -> None:
         targets, drop, join, drop_before, removed_handlers = match
 
         begin = head.instructions[bi]
+        assert isinstance(begin.value, CallExpression)
         source = begin.value.arguments[0]
+        assert not isinstance(source, SpreadElement)
 
         pattern = AssignmentExpression(
             left=ArrayExpression(elements=tuple(targets)),

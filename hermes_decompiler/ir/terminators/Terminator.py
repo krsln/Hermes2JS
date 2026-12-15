@@ -35,7 +35,7 @@ class TerminatorConditionalBranch(Terminator):
     target: int
 
     @property
-    def targets(self):
+    def targets(self) -> tuple[int, ...]:
         return (self.target,)
 
 
@@ -44,7 +44,7 @@ class TerminatorJump(Terminator):
     target: int
 
     @property
-    def targets(self):
+    def targets(self) -> tuple[int, ...]:
         return (self.target,)
 
 
@@ -53,7 +53,7 @@ class TerminatorReturn(Terminator):
     value: Expression | None
 
     @property
-    def targets(self):
+    def targets(self) -> tuple[int, ...]:
         return ()
 
 
@@ -62,7 +62,7 @@ class TerminatorThrow(Terminator):
     value: Expression | None
 
     @property
-    def targets(self):
+    def targets(self) -> tuple[int, ...]:
         return ()
 
 
@@ -73,7 +73,7 @@ class TerminatorSwitch(Terminator):
     default_target: int | None
 
     @property
-    def targets(self):
+    def targets(self) -> tuple[int, ...]:
         targets = set(self.case_map.values())
 
         if self.default_target is not None:

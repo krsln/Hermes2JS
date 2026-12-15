@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+from typing import Any
 
 from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
@@ -46,7 +47,7 @@ from hermes_decompiler.ir import Node
 from hermes_decompiler.ir.expressions import AwaitExpression, Identifier, YieldExpression
 from hermes_decompiler.ir.expressions.Literals import BooleanLiteral, NullLiteral, NumericLiteral, StringLiteral
 from hermes_decompiler.ir.terminators import (
-    TerminatorConditionalBranch, TerminatorJump, TerminatorReturn, TerminatorThrow,
+    TerminatorConditionalBranch, TerminatorJump, TerminatorThrow,
 )
 
 logger = get_logger(__name__)
@@ -54,7 +55,7 @@ logger = get_logger(__name__)
 _PARAM_RE = re.compile(r"UInt8:\s*(-?\d+)")
 
 
-def _literal_expression(value):
+def _literal_expression(value) -> Any:
     """
     The IR literal node for a value Hermes baked directly into a
     NewObjectWithBuffer template - i.e. a yielded/awaited expression that
@@ -120,7 +121,7 @@ class GeneratorStateDispatchCfgPass:
     leaving the whole function in its raw, merely-ugly form.
     """
 
-    def __init__(self, cfg: CFG, dispatch: GeneratorDispatch, is_async: bool):
+    def __init__(self, cfg: CFG, dispatch: GeneratorDispatch, is_async: bool) -> None:
         self.cfg = cfg
         self.dispatch = dispatch
         self.is_async = is_async
@@ -129,7 +130,7 @@ class GeneratorStateDispatchCfgPass:
         by_address = {block.address: block for block in self.cfg.blocks}
 
         entry_address = self.dispatch.dispatch_targets.get(0)
-        entry_block = by_address.get(entry_address)
+        entry_block = by_address.get(entry_address) if entry_address is not None else None
 
         if entry_block is None:
             logger.debug(
@@ -194,11 +195,17 @@ class GeneratorStateDispatchCfgPass:
         prelude = self._read_prelude()
 
         # Nothing above this point touched `cfg`.
-        for site, continuation, cut_index, result in foldable:
-            self._apply_fold(site, continuation, cut_index, result)
-
+        #
+        # The re-entries are threaded FIRST: `_reentry_jumps` validated each target's exit closure against the
+        # CFG as it is now, and folding the sites rewires edges (98/99 section 14839: a site's continuation
+        # becomes a predecessor of the exit's loop head, so the closure stops being acyclic and `_thread_reentry`
+        # found nothing to copy -> `KeyError`). The copies are exit code only (no suspend sites), so the folds
+        # are unaffected by them.
         for block, target in reentries:
             self._thread_reentry(block, target)
+
+        for site, continuation, cut_index, result in foldable:
+            self._apply_fold(site, continuation, cut_index, result)
 
         # What else the prologue defined (`r9 = getParentEnvironment(1)`, `r8 = getEnvironment(r10, 1)`, constants)
         # is read by the body too (98/13832 `pull`: `r1[2] = r9`, 98/14155: `await r8[0]`); it goes with the
@@ -220,6 +227,7 @@ class GeneratorStateDispatchCfgPass:
             for instruction in reversed(outer_defs):
                 if (
                         not any(instruction in b.instructions for b in self.cfg.blocks)
+                        and instruction.dest_reg is not None
                         and self._is_read(instruction.dest_reg)
                 ):
                     entry_block.instructions.insert(0, instruction)
@@ -336,7 +344,7 @@ class GeneratorStateDispatchCfgPass:
     # Protocol bookkeeping that outlives the dispatch
     # ------------------------------------------------------------------
 
-    def _read_prelude(self):
+    def _read_prelude(self) -> Any:
         """`(env instruction, env register, state slot, state mirror register)`
         of the dispatch prologue:
 
@@ -589,7 +597,7 @@ class GeneratorStateDispatchCfgPass:
         env_reg = prelude[1]
         head = min(dispatch_blocks, key=lambda b: b.address)
         inside = {b.id for b in dispatch_blocks}
-        constants: dict[int, list[int]] = {}
+        constants: dict[int, list[int | None]] = {}
 
         for block in self.cfg.blocks:
             for instruction in block.instructions:
@@ -640,6 +648,7 @@ class GeneratorStateDispatchCfgPass:
         """
         blocks = self.cfg.blocks
         closure = self._closure(target)
+        assert closure, "re-entry target's exit closure was validated by `_reentry_jumps`"
         first_id = max(b.id for b in blocks) + 1
         base = max(b.address for b in blocks) + 1
         clones = {b: BasicBlock(first_id + n, base + n) for n, b in enumerate(closure)}
@@ -721,7 +730,7 @@ class GeneratorStateDispatchCfgPass:
     # Per-site folding
     # ------------------------------------------------------------------
 
-    def _fold_site(self, site: SuspendSite, continuation: BasicBlock) -> OpcodeResult | None:
+    def _fold_site(self, site: SuspendSite, continuation: BasicBlock) -> tuple[int, OpcodeResult] | None:
         """
         Parse (without mutating) what `site.block` would become.
 
@@ -786,7 +795,7 @@ class GeneratorStateDispatchCfgPass:
     def _extract_yield_value(
             block: BasicBlock,
             result_index: int,
-    ):
+    ) -> Any:
         """
         What the source actually yielded/awaited, and where to cut.
 
@@ -857,7 +866,7 @@ class GeneratorStateDispatchCfgPass:
                 # and stays in front of the suspend: the cut moves behind the last element store.
                 for later in range(end, result_index):
                     if block.instructions[later].handler in _FILL_HANDLERS and (
-                            (_operands(block.instructions[later]) or [None])[0] == value_reg
+                            (_operands(block.instructions[later]) or [-1])[0] == value_reg
                     ):
                         end = later + 1
 

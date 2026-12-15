@@ -2,8 +2,6 @@ function function_15074(param1, param2, param3, param4, param5, param6, param7) 
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateEnvironment>: <Reg8: 0>
     r0 = createEnvironment();
-    // CODE → addr:  2 | <LoadParam>: <Reg8: 1, UInt8: 6>
-    // USED → r1 = param6;
     // CODE → addr:  5 | <CreateClosure>: <Reg8: 2, Reg8: 0, function_id: 15087>  # Function: [#15087 mayThrow of 52 bytes]: 2 params @ offset 0x0026902a
     // USED → r2 = mayThrow;
     // CODE → addr: 10 | <StoreToEnvironment>: <Reg8: 0, UInt8: 0, Reg8: 2>

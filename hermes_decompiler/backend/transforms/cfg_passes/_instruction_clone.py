@@ -7,12 +7,14 @@ copies, never shared.
 
 from __future__ import annotations
 
+from typing import Any
+
 import copy
 
 _COPY = object()
 
 
-def clone_instruction(instruction, *, terminator=_COPY, memo=None, statement: bool = True):
+def clone_instruction(instruction, *, terminator=_COPY, memo=None, statement: bool = True) -> Any:
     """A copy of `instruction` that shares no value node with it.
 
     `terminator`: left out, the terminator is copied (a copy of it, not the object); `None`, the clone has none;

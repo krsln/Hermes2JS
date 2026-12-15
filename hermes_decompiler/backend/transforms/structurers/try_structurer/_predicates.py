@@ -27,6 +27,8 @@ instr, block)` triples rather than flat value lists.
 
 from __future__ import annotations
 
+from typing import Any
+
 import re
 
 from hermes_decompiler.backend.regions import IfRegion, SequenceRegion
@@ -46,7 +48,7 @@ def triples_for_block(block: BasicBlock) -> list:
     return [(i.value, i, block) for i in block.instructions if i.value is not None]
 
 
-def find_run_match(candidates: list, candidate_block: BasicBlock, item_triples: list):
+def find_run_match(candidates: list, candidate_block: BasicBlock, item_triples: list) -> Any:
     """Does any contiguous run of `candidates` (instructions of
     `candidate_block`) register-aware-match `item_triples`? Returns
     the matching `(start, end)` exclusive index range within
@@ -83,8 +85,6 @@ def strip_duplicate_run(region: SequenceRegion, item_triples: list) -> None:
 
     if not item_triples:
         return
-
-    n = len(item_triples)
 
     for block in list(region.covered_blocks):
 
@@ -203,7 +203,7 @@ def _items_structurally_equal(a, b, loose: bool = False) -> bool:
         if (a_else is None) != (b_else is None):
             return False
 
-        if a_else is not None and not _sequence_structurally_equal(a_else, b_else, loose):
+        if a_else is not None and b_else is not None and not _sequence_structurally_equal(a_else, b_else, loose):
             return False
 
         return True
@@ -298,7 +298,7 @@ def _block_value_instr_pairs(block: BasicBlock, loose: bool = False) -> list:
     ]
 
 
-def _match_span_window(window: list, span: list, loose: bool = False):
+def _match_span_window(window: list, span: list, loose: bool = False) -> Any:
     """Try to match `window` (a same-length slice of some region's
     children) against `span`. Returns a per-item removal plan (a list
     the same length as `span`) on success, or None on failure.

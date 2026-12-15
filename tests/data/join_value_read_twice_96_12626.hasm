@@ -1,0 +1,59 @@
+
+=> [Function #12626 "removeParams" of 192 bytes]: 3 params, frame size=18, strict=1, exc handler=0, debug info=0  @ offset 0x0022a9d9
+
+Bytecode listing:
+
+==> 00000000: <CreateEnvironment>: <Reg8: 3>
+==> 00000002: <LoadParam>: <Reg8: 8, UInt8: 1>
+==> 00000005: <LoadParam>: <Reg8: 6, UInt8: 2>
+==> 00000008: <StoreToEnvironment>: <Reg8: 3, UInt8: 0, Reg8: 6>
+==> 0000000c: <LoadConstUndefined>: <Reg8: 5>
+==> 0000000e: <JmpTrue>: <Addr8: 5, Reg8: 8>  # Address: 00000013
+==> 00000011: <Ret>: <Reg8: 5>
+==> 00000013: <LoadConstString>: <Reg8: 2, string_id: 190>  # String: 'params' (Identifier)
+==> 00000017: <IsIn>: <Reg8: 0, Reg8: 2, Reg8: 8>
+==> 0000001b: <LoadConstUndefined>: <Reg8: 4>
+==> 0000001d: <JmpFalse>: <Addr8: 36, Reg8: 0>  # Address: 00000041
+==> 00000020: <GetByIdShort>: <Reg8: 0, Reg8: 8, UInt8: 1, string_id: 190>  # String: 'params' (Identifier)
+==> 00000025: <TypeOf>: <Reg8: 1, Reg8: 0>
+==> 00000028: <LoadConstString>: <Reg8: 0, string_id: 7532>  # String: 'object' (Identifier)
+==> 0000002c: <LoadConstUndefined>: <Reg8: 4>
+==> 0000002e: <JStrictNotEqual>: <Addr8: 19, Reg8: 1, Reg8: 0>  # Address: 00000041
+==> 00000032: <GetByIdShort>: <Reg8: 0, Reg8: 8, UInt8: 1, string_id: 190>  # String: 'params' (Identifier)
+==> 00000037: <LoadConstUndefined>: <Reg8: 4>
+==> 00000039: <JmpFalse>: <Addr8: 8, Reg8: 0>  # Address: 00000041
+==> 0000003c: <GetByIdShort>: <Reg8: 4, Reg8: 8, UInt8: 1, string_id: 190>  # String: 'params' (Identifier)
+==> 00000041: <LoadConstUndefined>: <Reg8: 1>
+==> 00000043: <JmpFalse>: <Addr8: 16, Reg8: 4>  # Address: 00000053
+==> 00000046: <GetEnvironment>: <Reg8: 0, UInt8: 0>
+==> 00000049: <LoadFromEnvironment>: <Reg8: 0, Reg8: 0, UInt8: 3>
+==> 0000004d: <Call3>: <Reg8: 1, Reg8: 0, Reg8: 5, Reg8: 4, Reg8: 6>
+==> 00000053: <GetGlobalObject>: <Reg8: 0>
+==> 00000055: <TryGetById>: <Reg8: 5, Reg8: 0, UInt8: 2, string_id: 24>  # String: 'Object' (Identifier)
+==> 0000005b: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 3, string_id: 13188>  # String: 'fromEntries' (Identifier)
+==> 00000061: <TryGetById>: <Reg8: 7, Reg8: 0, UInt8: 2, string_id: 24>  # String: 'Object' (Identifier)
+==> 00000067: <GetByIdShort>: <Reg8: 6, Reg8: 7, UInt8: 4, string_id: 132>  # String: 'entries' (Identifier)
+==> 0000006c: <Call2>: <Reg8: 7, Reg8: 6, Reg8: 7, Reg8: 8>
+==> 00000071: <GetByIdShort>: <Reg8: 6, Reg8: 7, UInt8: 5, string_id: 137>  # String: 'filter' (Identifier)
+==> 00000076: <CreateClosure>: <Reg8: 3, Reg8: 3, function_id: 12627>  # Function: [#12627  of 60 bytes]: 2 params @ offset 0x0022aa99
+==> 0000007b: <Call2>: <Reg8: 3, Reg8: 6, Reg8: 7, Reg8: 3>
+==> 00000080: <Call2>: <Reg8: 3, Reg8: 4, Reg8: 5, Reg8: 3>
+==> 00000085: <TryGetById>: <Reg8: 5, Reg8: 0, UInt8: 2, string_id: 24>  # String: 'Object' (Identifier)
+==> 0000008b: <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 6, string_id: 118>  # String: 'keys' (Identifier)
+==> 00000090: <LoadConstNull>: <Reg8: 6>
+==> 00000092: <Mov>: <Reg8: 0, Reg8: 1>
+==> 00000095: <JNotEqual>: <Addr8: 6, Reg8: 0, Reg8: 6>  # Address: 0000009b
+==> 00000099: <NewObject>: <Reg8: 0>
+==> 0000009b: <Call2>: <Reg8: 0, Reg8: 4, Reg8: 5, Reg8: 0>
+==> 000000a0: <GetByIdShort>: <Reg8: 4, Reg8: 0, UInt8: 7, string_id: 169>  # String: 'length' (Identifier)
+==> 000000a5: <LoadConstZero>: <Reg8: 0>
+==> 000000a7: <JGreater>: <Addr8: 6, Reg8: 4, Reg8: 0>  # Address: 000000ad
+==> 000000ab: <Ret>: <Reg8: 3>
+==> 000000ad: <NewObject>: <Reg8: 0>
+==> 000000af: <Mov>: <Reg8: 10, Reg8: 0>
+==> 000000b2: <Mov>: <Reg8: 9, Reg8: 3>
+==> 000000b5: <CallBuiltin>: <Reg8: 3, UInt8: 44, UInt8: 3>  # Built-in function: [#44 copyDataProperties]
+==> 000000b9: <PutOwnByVal>: <Reg8: 0, Reg8: 1, Reg8: 2, UInt8: 1>
+==> 000000be: <Ret>: <Reg8: 0>
+
+

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import (
     IfRegion,
@@ -58,7 +60,7 @@ class _CompoundConditionFolder:
     only reshapes IfRegions that already exist.
     """
 
-    def __init__(self, graph, cfg):
+    def __init__(self, graph, cfg) -> None:
         self.graph = graph
         self.cfg = cfg
         self._in_built_arm = False
@@ -288,45 +290,14 @@ class _CompoundConditionFolder:
         to fold away here, since T stays reachable via the other edge
         either way.
         """
-        block = region.children[index]
-        if not isinstance(block, BasicBlock):
-            raise StructurerInvariantError(
-                f"expected region.children[{index}] to be a BasicBlock, "
-                f"got {type(block).__name__}"
-            )
-        branch = block.terminator
-        if not isinstance(branch, TerminatorConditionalBranch):
-            raise StructurerInvariantError(
-                f"expected block {block.id} to end in TerminatorConditionalBranch, "
-                f"got {type(branch).__name__}"
-            )
+        block, branch = self._residual_block_and_branch(region, index)
 
         if index + 1 >= len(region.children):
             return False
 
-        # ---- validate the goto target remains reachable some other way ----
         target_block = self._resolve_target_block(branch.target)
 
-        if target_block is not None:
-            other_predecessors = [
-                p for p in target_block.predecessors if p is not block
-            ]
-            if not other_predecessors:
-                # `block` is target_block's ONLY way in - folding would
-                # silently strand it as unreachable. Leave the branch
-                # unconverted rather than guess.
-                return False
-
-        # A jump out of a loop to code that cannot come back (a `return` after
-        # it) is not "continue where the region continues": that is the next
-        # iteration. Dropping it loses the exit (`do { next(); if (done) goto
-        # RETURN_TRUE; ... } while (c)` became a body guarded by `!done`).
-        if (
-                target_block is not None
-                and isinstance(target_block.terminator, TerminatorReturn)
-                and self._reaches(block, block)
-                and not self._reaches(target_block, block)
-        ):
+        if target_block is not None and self._strands_or_loses_the_target(block, target_block):
             return False
 
         # Dropping the jump means "after the rest, continue where the region
@@ -347,45 +318,15 @@ class _CompoundConditionFolder:
         ):
             return True
 
-        if (
-                target_block is not None
-                # A `case` test's shared target is `SwitchStructurer`'s business -
-                # when it sits next to another `case` test. A lone comparison is an `if`.
-                and not left_to_the_switch
-                and self._sits_in_sibling_arm(region, target_block)
-                # Falling off the end IS `return undefined`: a register nothing ever sets to
-                # anything else returns the same thing there (96/7599 `getStateFromPath`).
-                # A value set on the way (`r0 = null; if (...) goto <return r0>`) would be lost
-                # (98/7358 `collectSpans`).
-                and not self._returns_only_undefined(target_block)
-        ):
-            return False
-
-        if self._in_built_arm and target_block is not None and not self._target_follows_the_region(region,
-                                                                                                   target_block):
-            # An arm built just now: dropping its jump means "continue after the arm", which is only the
-            # jump's target when that is the code behind the enclosing `if`s (98/2202: `if (isNaN(x)) goto
-            # RETURN_UNDEFINED` inside an arm that goes on into a `switch`).
+        if target_block is not None and self._jump_must_stay(region, target_block, left_to_the_switch):
             return False
 
         case_like = is_constant_comparison(branch.condition) and self._case_test_beside(region, index)
 
-        # `if (C) goto T; A; T: B`: the arm is `A` only. Taking `T` and `B` in as well would skip them when
-        # `C` holds (98/2693: `if (x !== y) { throw ...; <T> }` printed code after a `throw`).
-        stop = len(region.children)
+        stop = self._arm_end(region, index, target_block)
 
-        if target_block is not None:
-            for position in range(index + 1, len(region.children)):
-                item = region.children[position]
-                blocks = {item} if isinstance(item, BasicBlock) else item.covered_blocks
-                addresses = [b.address for b in blocks if b.address >= 0]
-
-                if target_block in blocks and addresses and min(addresses) == target_block.address:
-                    stop = position
-                    break
-
-            if stop == index + 1:
-                return False
+        if stop is None:
+            return False
 
         if self._in_built_arm and not (
                 self._arm_has_one_entry(region, index, stop)
@@ -396,6 +337,38 @@ class _CompoundConditionFolder:
         rest = self.graph.splice_out(region, index + 1, stop)
         if not rest:
             return False
+
+        then_body = self._replace_with_negated_if(region, index, block, branch, rest)
+        if_region = region.children[index + (1 if block.instructions else 0)]
+
+        if left_to_the_switch and self._sits_in_sibling_arm(region, target_block):
+            self._remember_dropped_case_jump(if_region, block, branch, target_block)
+
+        self._fold_inside_built_arm(then_body, case_like)
+
+        return True
+
+    @staticmethod
+    def _residual_block_and_branch(region: SequenceRegion, index: int) -> tuple[BasicBlock, TerminatorConditionalBranch]:
+        """`region.children[index]` and its conditional branch; anything else is a bug of the caller."""
+        block = region.children[index]
+        if not isinstance(block, BasicBlock):
+            raise StructurerInvariantError(
+                f"expected region.children[{index}] to be a BasicBlock, "
+                f"got {type(block).__name__}"
+            )
+        branch = block.terminator
+        if not isinstance(branch, TerminatorConditionalBranch):
+            raise StructurerInvariantError(
+                f"expected block {block.id} to end in TerminatorConditionalBranch, "
+                f"got {type(branch).__name__}"
+            )
+
+        return block, branch
+
+    def _replace_with_negated_if(self, region, index: int, block, branch, rest) -> SequenceRegion:
+        """Replaces the residual block by `if (!C) { rest }` (the block's own instructions stay in front of it);
+        returns the new arm."""
 
         # Remove the residual block itself.
         self.graph.splice_out(region, index, index + 1)
@@ -419,28 +392,95 @@ class _CompoundConditionFolder:
             insert_at += 1
         self.graph.insert_at(region, insert_at, if_region)
 
-        if left_to_the_switch and self._sits_in_sibling_arm(region, target_block):
-            # The jump into the sibling arm was dropped on the promise that `SwitchStructurer` builds a
-            # `switch` out of the chain (F-179). When it does not, `restore_dropped_case_jumps` puts it back.
-            dropped = getattr(self.cfg, "dropped_case_jumps", None)
+        return then_body
 
-            if dropped is None:
-                dropped = self.cfg.dropped_case_jumps = []
-
-            dropped.append((if_region, block if block.instructions else None, branch.condition, target_block))
-
+    def _fold_inside_built_arm(self, then_body: SequenceRegion, case_like: bool) -> None:
         # The arm just built holds residual tests of its own (`if (r2) { r9 = r2; if (typeof r9 === "function")
         # goto T; throw }`): the post-order walk has passed it already.
         # A `case` test's arm is left alone: folding its tests now would break the chain `SwitchStructurer`
         # still has to read (98/2211: `if ("left" !== x && "right" !== x) { switch ... }`).
-        if not case_like:
-            saved, self._in_built_arm = self._in_built_arm, True
-            try:
-                self._fold_all(then_body, frozenset())
-            finally:
-                self._in_built_arm = saved
+        if case_like:
+            return
 
-        return True
+        saved, self._in_built_arm = self._in_built_arm, True
+        try:
+            self._fold_all(then_body, frozenset())
+        finally:
+            self._in_built_arm = saved
+
+    def _strands_or_loses_the_target(self, block, target_block) -> bool:
+        """True when dropping `block`'s jump to `target_block` would strand the target or lose a loop exit."""
+        # The goto target has to stay reachable some other way.
+        other_predecessors = [
+            p for p in target_block.predecessors if p is not block
+        ]
+        if not other_predecessors:
+            # `block` is target_block's ONLY way in - folding would
+            # silently strand it as unreachable. Leave the branch
+            # unconverted rather than guess.
+            return True
+
+        # A jump out of a loop to code that cannot come back (a `return` after
+        # it) is not "continue where the region continues": that is the next
+        # iteration. Dropping it loses the exit (`do { next(); if (done) goto
+        # RETURN_TRUE; ... } while (c)` became a body guarded by `!done`).
+        return (
+                isinstance(target_block.terminator, TerminatorReturn)
+                and self._reaches(block, block)
+                and not self._reaches(target_block, block)
+        )
+
+    def _jump_must_stay(self, region, target_block, left_to_the_switch: bool) -> bool:
+        """True when the jump to `target_block` cannot be dropped because it does not mean "continue after the rest"."""
+        if (
+                # A `case` test's shared target is `SwitchStructurer`'s business -
+                # when it sits next to another `case` test. A lone comparison is an `if`.
+                not left_to_the_switch
+                and self._sits_in_sibling_arm(region, target_block)
+                # Falling off the end IS `return undefined`: a register nothing ever sets to
+                # anything else returns the same thing there (96/7599 `getStateFromPath`).
+                # A value set on the way (`r0 = null; if (...) goto <return r0>`) would be lost
+                # (98/7358 `collectSpans`).
+                and not self._returns_only_undefined(target_block)
+        ):
+            return True
+
+        # An arm built just now: dropping its jump means "continue after the arm", which is only the
+        # jump's target when that is the code behind the enclosing `if`s (98/2202: `if (isNaN(x)) goto
+        # RETURN_UNDEFINED` inside an arm that goes on into a `switch`).
+        return self._in_built_arm and not self._target_follows_the_region(region, target_block)
+
+    @staticmethod
+    def _arm_end(region, index: int, target_block) -> int | None:
+        """The child index where the arm of `if (C) goto T; A; T: B` stops (`A` only), None when `A` is empty."""
+        # Taking `T` and `B` in as well would skip them when
+        # `C` holds (98/2693: `if (x !== y) { throw ...; <T> }` printed code after a `throw`).
+        stop = len(region.children)
+
+        if target_block is not None:
+            for position in range(index + 1, len(region.children)):
+                item = region.children[position]
+                blocks = {item} if isinstance(item, BasicBlock) else item.covered_blocks
+                addresses = [b.address for b in blocks if b.address >= 0]
+
+                if target_block in blocks and addresses and min(addresses) == target_block.address:
+                    stop = position
+                    break
+
+            if stop == index + 1:
+                return None
+
+        return stop
+
+    def _remember_dropped_case_jump(self, if_region, block, branch, target_block) -> None:
+        # The jump into the sibling arm was dropped on the promise that `SwitchStructurer` builds a
+        # `switch` out of the chain (F-179). When it does not, `restore_dropped_case_jumps` puts it back.
+        dropped = getattr(self.cfg, "dropped_case_jumps", None)
+
+        if dropped is None:
+            dropped = self.cfg.dropped_case_jumps = []
+
+        dropped.append((if_region, block if block.instructions else None, branch.condition, target_block))
 
     def _fold_into_sibling_condition(self, region, index: int, block, branch, target_block) -> bool:
         """`if (A) { X } else { if (C) goto X; REST }` is `if (A || C) { X } else { REST }`.
@@ -456,7 +496,7 @@ class _CompoundConditionFolder:
                 or outer.condition is None
                 or outer.then_body is None
                 or target_block not in outer.then_body.covered_blocks
-                or index + 1 >= len(region.children)
+                or index + 1 >= len(cast(Any, region).children)
         ):
             return False
 
@@ -470,7 +510,7 @@ class _CompoundConditionFolder:
                 not isinstance(item, BasicBlock)
                 or any(i.statement is not None or i.terminator is not None or prints_definition(i)
                        for i in item.instructions)
-                for item in region.children[:index]
+                for item in cast(Any, region).children[:index]
         ):
             return False
 
@@ -543,7 +583,7 @@ class _CompoundConditionFolder:
         and folding the second test away drops `R` (`null` fell off the end).
         """
 
-        def entry(body):
+        def entry(body) -> Any:
             blocks = [b for b in getattr(body, "covered_blocks", ()) if b.address >= 0]
             return min(b.address for b in blocks) if blocks else None
 
@@ -634,7 +674,7 @@ class _CompoundConditionFolder:
 
         A block the later code of the region reaches by its own jump (98/2693: the code after a `throw`) would
         be printed inside an arm its jumper does not run."""
-        inside = set()
+        inside: set[Any] = set()
 
         for item in region.children[index:stop]:
             inside.update({item} if isinstance(item, BasicBlock) else item.covered_blocks)
@@ -664,7 +704,7 @@ class _CompoundConditionFolder:
                 index = parent.children.index(node)
 
                 if index + 1 < len(parent.children):
-                    def addresses(item):
+                    def addresses(item) -> Any:
                         blocks = {item} if isinstance(item, BasicBlock) else item.covered_blocks
                         return [b.address for b in blocks if b.address >= 0]
 
@@ -736,7 +776,18 @@ class _CompoundConditionFolder:
 
         a = unwrap_negation(outer.condition)
 
-        # ---- extract BOTH body + the second conjunct b from the else side ----
+        both_body, b = self._both_body_and_second_conjunct(outer)
+
+        if both_body is None or b is None:
+            return False
+
+        self._rewrite_as_cascade(outer, inner, a, b, both_body)
+        return True
+
+    def _both_body_and_second_conjunct(self, outer: IfRegion) -> tuple[Any, Any]:
+        """The `BOTH` body and the second conjunct `b` of the else side of `outer`; `(None, None)` when it has
+        neither shape (or its residual jump goes into the other arm)."""
+
         both_body = None
         b = None
 
@@ -768,7 +819,7 @@ class _CompoundConditionFolder:
                 # `if`; one into the other arm is a real branch the fold would lose.
                 target = self._resolve_target_block(branch.target)
                 if target is not None and target in outer.then_body.covered_blocks:
-                    return False
+                    return None, None
 
                 if rest:
                     new_seq = SequenceRegion()
@@ -787,10 +838,11 @@ class _CompoundConditionFolder:
                 else:
                     b = cond
 
-        if both_body is None or b is None:
-            return False
+        return both_body, b
 
-        # ---- rewrite outer into: if (a && b) { BOTH } else if (a || b) ... ----
+    def _rewrite_as_cascade(self, outer: IfRegion, inner: IfRegion, a, b, both_body) -> None:
+        """Rewrites `outer` in place into `if (a && b) { BOTH } else if (a || b) { EITHER } else { NEITHER }`."""
+
         and_cond = make_logical_and(a, b)
 
         either_body = inner.then_body
@@ -820,7 +872,6 @@ class _CompoundConditionFolder:
         else_if_region.parent = else_seq
         outer.else_body = else_seq
         else_seq.parent = outer
-        return True
 
     # -------------------------------------------------------------
     # Post-fold cleanup

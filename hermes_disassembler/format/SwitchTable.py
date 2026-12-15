@@ -121,9 +121,9 @@ def resolve_switch_table_entries(
             f"StringSwitchImm is deliberately excluded)"
         )
 
-    table_offset = instruction.operands[table_offset_operand]
-    min_value = instruction.operands[min_operand]
-    max_value = instruction.operands[max_operand]
+    table_offset = int(instruction.operands[table_offset_operand])
+    min_value = int(instruction.operands[min_operand])
+    max_value = int(instruction.operands[max_operand])
 
     start = _align_up(instruction.offset + table_offset)
     count = max_value - min_value + 1
@@ -150,8 +150,8 @@ def resolve_string_switch_entries(
     if instruction.name != "StringSwitchImm":
         raise HermesBytecodeError(f"{instruction.name} is not a StringSwitchImm")
 
-    start = _align_up(instruction.offset + instruction.operands[table_offset_operand])
-    count = instruction.operands[count_operand]
+    start = _align_up(instruction.offset + int(instruction.operands[table_offset_operand]))
+    count = int(instruction.operands[count_operand])
     end = start + count * 2 * _ENTRY_SIZE
 
     if len(data) < end:

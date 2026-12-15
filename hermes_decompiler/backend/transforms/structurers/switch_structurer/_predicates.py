@@ -9,6 +9,8 @@ switch out of the IfRegion chain `IfStructurer` already built.
 
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import SequenceRegion
 
@@ -24,7 +26,7 @@ def same_body(a, b) -> bool:
     if a is None or b is None:
         return False
 
-    def _entry_address(body):
+    def _entry_address(body) -> Any:
         if isinstance(body, BasicBlock):
             return body.address
         if isinstance(body, SequenceRegion) and body.children:

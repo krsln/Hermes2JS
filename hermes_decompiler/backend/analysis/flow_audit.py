@@ -12,6 +12,8 @@ arm falls off the end, a `Catch` edge), so a count is a reason to TRY another at
 
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import IfRegion, LoopRegion, SequenceRegion, SwitchRegion, TryRegion
 from hermes_decompiler.ir.statements import BreakStatement, ContinueStatement
@@ -24,7 +26,7 @@ class Unknown(Exception):
     pass
 
 
-def synthetic_kind(block):
+def synthetic_kind(block) -> str | None:
     for i in block.instructions:
         if isinstance(i.statement, BreakStatement):
             return "break"
@@ -33,16 +35,16 @@ def synthetic_kind(block):
     return None
 
 
-def scan(root, cfg):
-    edges = {}
+def scan(root, cfg) -> Any:
+    edges: dict[Any, set] = {}
     nodes = set()
     satellites = set()
     loops = []
 
-    def add(u, vs):
+    def add(u, vs) -> None:
         edges.setdefault(u, set()).update(vs)
 
-    def flow(node, cont, ctx):
+    def flow(node, cont, ctx) -> Any:
         """Entry blocks of `node`; `cont` is where control goes when it completes."""
         if isinstance(node, BasicBlock):
             nodes.add(node)
@@ -117,7 +119,7 @@ def scan(root, cfg):
         for sat in satellites:
             add(sat, entries)
 
-    def reach(start):
+    def reach(start) -> Any:
         seen = set()
         stack = list(edges.get(start, ()))
         while stack:
@@ -149,7 +151,7 @@ def scan(root, cfg):
     return lost
 
 
-def _bare_undefined_return(block):
+def _bare_undefined_return(block) -> bool:
     """`return undefined`: what falling off the end of the function does anyway."""
     if not isinstance(block.terminator, TerminatorReturn) or block.successors:
         return False
@@ -185,7 +187,7 @@ def _returns_undefined_register(block, cfg) -> bool:
     found = False
     for other in cfg.blocks:
         for i in other.instructions:
-            if i.dest_reg is None or f"r{i.dest_reg}" != value.name:
+            if i.dest_reg is None or f"r{i.dest_reg}" != getattr(value, "name", None):
                 continue
             if type(i.value).__name__ != "UndefinedLiteral":
                 return False

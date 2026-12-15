@@ -3,7 +3,7 @@ import re
 from hermes_decompiler.frontend.handlers import OpcodeHandler, OpcodeContext, ArgsPattern, sequence, REG, UINT8, UINT32
 from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import (
-    ArrayExpression, CallExpression, Identifier, MemberExpression, ThisPlaceholder,
+    CallExpression, Identifier, MemberExpression, ThisPlaceholder,
 )
 
 
@@ -59,7 +59,7 @@ class CallBuiltin(OpcodeHandler):
         return result
 
     @classmethod
-    def _default_super_call(cls, ctx: OpcodeContext, callee: Identifier, window: list[int]):
+    def _default_super_call(cls, ctx: OpcodeContext, callee: Identifier, window: list[int]) -> CallExpression | None:
         """`applyArguments(parent, this, new.target)` -> `Reflect.construct(
         parent, arguments, new.target)`.
 

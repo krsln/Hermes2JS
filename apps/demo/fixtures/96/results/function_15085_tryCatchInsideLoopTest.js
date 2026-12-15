@@ -1,9 +1,5 @@
 function tryCatchInsideLoopTest(param1) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 2, UInt8: 1>
-    // USED → r2 = param1;
-    // CODE → addr:  3 | <Mov>: <Reg8: 7, Reg8: 2>
-    // USED → r7 = param1;
     // CODE → addr: 10 | <GetGlobalObject>: <Reg8: 1>
     // USED → r1 = globalThis;
     // CODE → addr: 12 | <TryGetById>: <Reg8: 5, Reg8: 1, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
@@ -57,8 +53,6 @@ function tryCatchInsideLoopTest(param1) {
                     // USED → r9 = console;
                     // CODE → addr: 78 | <GetByIdShort>: <Reg8: 3, Reg8: 9, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)
                     // USED → r3 = console.log;
-                    // CODE → addr: 83 | <Mov>: <Reg8: 10, Reg8: 7>
-                    // USED → r10 = param1;
                     // CODE → addr: 86 | <Mov>: <Reg8: 2, Reg8: 8>
                     r2 = r8;
                     // CODE → addr: 89 | <GetByVal>: <Reg8: 2, Reg8: 10, Reg8: 2>

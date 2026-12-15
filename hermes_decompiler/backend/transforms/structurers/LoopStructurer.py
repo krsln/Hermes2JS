@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.loops import NaturalLoop
 from hermes_decompiler.backend.regions import LoopRegion, SequenceRegion
 from hermes_decompiler.core.Exceptions import StructurerInvariantError
@@ -129,7 +131,7 @@ class LoopStructurer(RegionStructurer):
         # A block a CFG pass copied in to be FALLEN INTO (`SharedTailDuplicationCfgPass`: the test in front of a
         # shared tail gets its own copy right behind it) has the largest id but belongs right behind the block
         # that falls into it, `follows` (98/1738). Every other block keeps its id.
-        def position(block_id: int):
+        def position(block_id: int) -> Any:
             block = loose_blocks_by_id.get(block_id)
 
             if block is None:

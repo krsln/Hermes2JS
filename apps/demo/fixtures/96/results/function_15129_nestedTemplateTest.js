@@ -1,9 +1,5 @@
 function nestedTemplateTest(param1, param2) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 2, UInt8: 1>
-    // USED → r2 = param1;
-    // CODE → addr:  3 | <LoadParam>: <Reg8: 1, UInt8: 2>
-    // USED → r1 = param2;
     // CODE → addr:  6 | <GetGlobalObject>: <Reg8: 0>
     // USED → r0 = globalThis;
     // CODE → addr:  8 | <TryGetById>: <Reg8: 5, Reg8: 0, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)

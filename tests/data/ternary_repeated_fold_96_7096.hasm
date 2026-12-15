@@ -1,0 +1,60 @@
+
+=> [Function #7096 "navigateDeprecated" of 174 bytes]: 1 params, frame size=15, strict=1, exc handler=0, debug info=0  @ offset 0x001a97ac
+
+Bytecode listing:
+
+==> 00000000: <LoadConstUndefined>: <Reg8: 4>
+==> 00000002: <GetArgumentsLength>: <Reg8: 0, Reg8: 4>
+==> 00000005: <LoadConstZero>: <Reg8: 5>
+==> 00000007: <LessEq>: <Reg8: 1, Reg8: 0, Reg8: 5>
+==> 0000000b: <LoadConstUndefined>: <Reg8: 0>
+==> 0000000d: <JmpTrue>: <Addr8: 7, Reg8: 1>  # Address: 00000014
+==> 00000010: <GetArgumentsPropByVal>: <Reg8: 0, Reg8: 5, Reg8: 4>
+==> 00000014: <TypeOf>: <Reg8: 1, Reg8: 0>
+==> 00000017: <LoadConstString>: <Reg8: 0, string_id: 7961>  # String: 'string' (Identifier)
+==> 0000001b: <JStrictEqual>: <Addr8: 86, Reg8: 1, Reg8: 0>  # Address: 00000071
+==> 0000001f: <GetArgumentsLength>: <Reg8: 0, Reg8: 4>
+==> 00000022: <LessEq>: <Reg8: 0, Reg8: 0, Reg8: 5>
+==> 00000026: <LoadConstUndefined>: <Reg8: 1>
+==> 00000028: <JmpTrue>: <Addr8: 7, Reg8: 0>  # Address: 0000002f
+==> 0000002b: <GetArgumentsPropByVal>: <Reg8: 1, Reg8: 5, Reg8: 4>
+==> 0000002f: <JmpTrue>: <Addr8: 5, Reg8: 1>  # Address: 00000034
+==> 00000032: <NewObject>: <Reg8: 1>
+==> 00000034: <LoadConstString>: <Reg8: 0, string_id: 176>  # String: 'name' (Identifier)
+==> 00000038: <IsIn>: <Reg8: 0, Reg8: 0, Reg8: 1>
+==> 0000003c: <JmpTrue>: <Addr8: 37, Reg8: 0>  # Address: 00000061
+==> 0000003f: <GetGlobalObject>: <Reg8: 0>
+==> 00000041: <TryGetById>: <Reg8: 6, Reg8: 0, UInt8: 1, string_id: 12>  # String: 'Error' (Identifier)
+==> 00000047: <GetByIdShort>: <Reg8: 0, Reg8: 6, UInt8: 2, string_id: 206>  # String: 'prototype' (Identifier)
+==> 0000004c: <CreateThis>: <Reg8: 3, Reg8: 0, Reg8: 6>
+==> 00000050: <LoadConstString>: <Reg8: 7, string_id: 4327>  # String: 'You need to specify a name when calling navigateDeprecated with an object as the argument. See https://reactnavigation.org/docs/navigation-actions#navigatelegacy for usage.' (String)
+==> 00000054: <Mov>: <Reg8: 8, Reg8: 3>
+==> 00000057: <Construct>: <Reg8: 0, Reg8: 6, UInt8: 2>
+==> 0000005b: <SelectObject>: <Reg8: 0, Reg8: 3, Reg8: 0>
+==> 0000005f: <Throw>: <Reg8: 0>
+==> 00000061: <NewObject>: <Reg8: 0>
+==> 00000063: <LoadConstString>: <Reg8: 3, string_id: 731>  # String: 'NAVIGATE_DEPRECATED' (String)
+==> 00000067: <PutNewOwnByIdShort>: <Reg8: 0, Reg8: 3, string_id: 1>  # String: 'type' (Identifier)
+==> 0000006b: <PutNewOwnByIdShort>: <Reg8: 0, Reg8: 1, string_id: 193>  # String: 'payload' (Identifier)
+==> 0000006f: <Ret>: <Reg8: 0>
+==> 00000071: <NewObject>: <Reg8: 0>
+==> 00000073: <LoadConstString>: <Reg8: 1, string_id: 731>  # String: 'NAVIGATE_DEPRECATED' (String)
+==> 00000077: <PutNewOwnByIdShort>: <Reg8: 0, Reg8: 1, string_id: 1>  # String: 'type' (Identifier)
+==> 0000007b: <NewObject>: <Reg8: 1>
+==> 0000007d: <GetArgumentsLength>: <Reg8: 3, Reg8: 4>
+==> 00000080: <LessEq>: <Reg8: 6, Reg8: 3, Reg8: 5>
+==> 00000084: <LoadConstUndefined>: <Reg8: 3>
+==> 00000086: <JmpTrue>: <Addr8: 7, Reg8: 6>  # Address: 0000008d
+==> 00000089: <GetArgumentsPropByVal>: <Reg8: 3, Reg8: 5, Reg8: 4>
+==> 0000008d: <PutNewOwnByIdShort>: <Reg8: 1, Reg8: 3, string_id: 176>  # String: 'name' (Identifier)
+==> 00000091: <GetArgumentsLength>: <Reg8: 5, Reg8: 4>
+==> 00000094: <LoadConstUInt8>: <Reg8: 3, UInt8: 1>
+==> 00000097: <LessEq>: <Reg8: 5, Reg8: 5, Reg8: 3>
+==> 0000009b: <LoadConstUndefined>: <Reg8: 2>
+==> 0000009d: <JmpTrue>: <Addr8: 7, Reg8: 5>  # Address: 000000a4
+==> 000000a0: <GetArgumentsPropByVal>: <Reg8: 2, Reg8: 3, Reg8: 4>
+==> 000000a4: <PutNewOwnByIdShort>: <Reg8: 1, Reg8: 2, string_id: 190>  # String: 'params' (Identifier)
+==> 000000a8: <PutNewOwnByIdShort>: <Reg8: 0, Reg8: 1, string_id: 193>  # String: 'payload' (Identifier)
+==> 000000ac: <Ret>: <Reg8: 0>
+
+

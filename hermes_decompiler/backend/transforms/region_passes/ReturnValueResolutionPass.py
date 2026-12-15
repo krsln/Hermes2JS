@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 import dataclasses
 import re
 from collections import deque
@@ -8,7 +10,7 @@ from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import CatchRegion
 from hermes_decompiler.backend.transforms.shared import may_alias, read_members, stored_member, structural_key
 from hermes_decompiler.ir.expressions import (
-    ArrayExpression, AwaitExpression, CallExpression, Identifier, Literal, MemberExpression, ObjectExpression,
+    ArrayExpression, AwaitExpression, CallExpression, Expression, Identifier, Literal, ObjectExpression,
     YieldExpression,
 )
 from hermes_decompiler.ir.statements import ReturnStatement, ThrowStatement
@@ -49,7 +51,7 @@ class ReturnValueResolutionPass(RegionPass):
     codebase's region passes - always prefers the former.
     """
 
-    def __init__(self, graph, cfg, flow=None):
+    def __init__(self, graph, cfg, flow=None) -> None:
         super().__init__(graph, cfg)
         self.flow = flow
 
@@ -98,7 +100,7 @@ class ReturnValueResolutionPass(RegionPass):
                 terminator = instr.terminator
 
                 if terminator is not None and hasattr(terminator, "value"):
-                    instr.terminator = dataclasses.replace(terminator, value=resolved)
+                    instr.terminator = dataclasses.replace(cast(Any, terminator), value=resolved)
 
                 # Only NOW - having actually committed to substituting
                 # `resolved` into the Return/Throw statement - mark the
@@ -157,7 +159,7 @@ class ReturnValueResolutionPass(RegionPass):
     # LoopInductionAliasPass's `_repoint_node`).
     # -----------------------------------------------------------------
 
-    def _resolve_register(self, reg: int, before_instr, before_block: BasicBlock):
+    def _resolve_register(self, reg: int, before_instr, before_block: BasicBlock) -> tuple[Expression | None, Any]:
         """Resolve `reg`'s value at the point of `before_instr` (inside
         `before_block`) via backward BFS across every predecessor path,
         requiring every path that finds a definition to agree.
@@ -295,12 +297,13 @@ class ReturnValueResolutionPass(RegionPass):
 
         return False
 
-    def _resolve_from_flow(self, reg: int, before_instr):
+    def _resolve_from_flow(self, reg: int, before_instr) -> tuple[Expression | None, Any]:
         """Same reaching-definition walk, over the pre-structuring flow. A
         `Ret` that tail-merging made out of several arms' copies is resolved
         along every one of them, and all must agree."""
         table = getattr(self.cfg, "tail_origins", {})
-        origins, pending = [], [before_instr]
+        origins: list[Any] = []
+        pending = [before_instr]
 
         # Tail merges nest (`if / else if / else`): follow the copies' own copies.
         while pending:
@@ -334,7 +337,7 @@ class ReturnValueResolutionPass(RegionPass):
 
         return first
 
-    def _resolve_from_flow_at(self, reg: int, before_instr):
+    def _resolve_from_flow_at(self, reg: int, before_instr) -> tuple[Expression | None, Any]:
         by_id = {bid: (succ, instrs) for bid, succ, instrs in self.flow.blocks}
         predecessors: dict[int, list[int]] = {bid: [] for bid in by_id}
 
@@ -379,6 +382,12 @@ class ReturnValueResolutionPass(RegionPass):
                     (i.value, i) for _, _, instrs in self.flow.blocks for i in instrs
                     if i.dest_reg == reg and i.value is not None
                 ]
+                # A constant loaded by a block that a merge took away (`r1 = undefined; if (p === r1)` folded into a
+                # condition) is in no block of the flow, but the function still writes it once.
+                only += [
+                    (i.value, i) for i in getattr(self.cfg, "dropped_constants", ())
+                    if i.dest_reg == reg and not any(i is o for _, o in only)
+                ]
 
                 if len(only) == 1 and isinstance(only[0][0], Literal):
                     return only[0]
@@ -396,7 +405,7 @@ class ReturnValueResolutionPass(RegionPass):
 
         return value, instr
 
-    def _catch_parameter(self, reg: int, block: BasicBlock):
+    def _catch_parameter(self, reg: int, block: BasicBlock) -> Identifier | None:
         """`catch (e) { ...; throw rN }`: nothing in the CFG defines `rN`
         because the handler's own `Catch` was consumed into the catch
         parameter. If the enclosing catch bound exactly this register and no
@@ -412,7 +421,7 @@ class ReturnValueResolutionPass(RegionPass):
         return Identifier(name=region.exception)
 
     @staticmethod
-    def _find_definition_in_instructions(instructions, reg: int, stop_before=None):
+    def _find_definition_in_instructions(instructions, reg: int, stop_before=None) -> tuple[Expression | None, Any]:
         if stop_before is not None:
             try:
                 cutoff = instructions.index(stop_before)

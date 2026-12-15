@@ -105,14 +105,12 @@ correct at this same flat value by coincidence, so it was already at
 660/660-equivalent 1082/1082 before this fix and remains so after -
 see `tests/test_hermes_disassembler_exception_handler_table.py`.
 
-  bytecode 99: intentionally UNSUPPORTED here (see
-  `VERSION_TO_LARGE_HEADER_LAYOUT` below). Given how easy both
-  known-version sizes above turned out to be to get wrong even with a
-  real bundle to test against, guessing 99's size from its shared
-  *compact* SmallFuncHeader layout (see StringTable.py) without an
-  apps/testy/99 fixture to brute-force against would be exactly the
-  mistake this module's own history warns against - so it still
-  doesn't.
+  bytecode 99: large FunctionHeader is 36 bytes (eight uint32 words,
+  three cache bytes, flags at +35), i.e. one byte shorter than 98
+  because 99 dropped a field. Confirmed against `hermesc` 260318099
+  (`-dump-bytecode`) on apps/testy/99: header fields, handler counts
+  and every function offset match. The small-header large-offset
+  encoding is identical to 98's, so 99 reuses `_large_offset_v98`.
 
 Validated against every overflowed function in apps/testy/96 and
 apps/testy/98: `function_name` resolves to a non-empty, plausible
@@ -143,7 +141,11 @@ __all__ = [
 # Small-header limits each version's large-header path exists to work
 # around - the field width in SmallFuncHeader that most commonly
 # overflows in practice. Exposed for tests/diagnostics, not load-bearing.
-_SMALL_BYTECODE_SIZE_LIMIT = {96: (1 << 15) - 1, 98: (1 << 14) - 1, 99: (1 << 14) - 1}
+_SMALL_BYTECODE_SIZE_LIMIT = {
+    96: (1 << 15) - 1,
+    98: (1 << 14) - 1,
+    99: (1 << 14) - 1
+}
 
 #: Size in bytes of the "large" FunctionHeader struct, per version - the
 #: two layouts are NOT the same size (31 vs 37 bytes; see module
@@ -152,7 +154,11 @@ _SMALL_BYTECODE_SIZE_LIMIT = {96: (1 << 15) - 1, 98: (1 << 14) - 1, 99: (1 << 14
 #: handler table (and DebugOffsets.py, which reads the debug offsets
 #: struct) immediately after this struct for an overflowed function. 99
 #: is intentionally absent - see module docstring.
-VERSION_TO_LARGE_HEADER_SIZE: dict[int, int] = {96: 31, 98: 37}
+VERSION_TO_LARGE_HEADER_SIZE: dict[int, int] = {
+    96: 31,
+    98: 37,
+    99: 36
+}
 
 
 def _large_offset_v96(small: bytes) -> int:
@@ -222,11 +228,34 @@ def _decode_large_v98(data: bytes, large_offset: int, index: int) -> FunctionHea
     )
 
 
-#: version -> (large_offset_fn, decode_large_fn). 99 intentionally absent
-#: (see module docstring).
+def _decode_large_v99(data: bytes, large_offset: int, index: int) -> FunctionHeaderEntry:
+    size = VERSION_TO_LARGE_HEADER_SIZE[99]
+    if large_offset + size > len(data):
+        raise TruncatedFileError(f"large FunctionHeader for function {index}", large_offset + size, len(data))
+    # The same eight uint32_t fields as v98, then the three cache-size bytes, then the flags byte: 36 bytes, the
+    # flags at +35 (v98 has one more byte in front of them, see the module docstring).
+    (offset, param_count, _loop_depth, bytecode_size, function_name,
+     _number_reg, _non_ptr_reg, frame_size) = struct.unpack_from("<8I", data, large_offset)
+    flags = data[large_offset + 35]
+    return FunctionHeaderEntry(
+        index=index, is_overflowed=False, was_large_header=True,
+        offset=offset, info_offset=large_offset, param_count=param_count,
+        bytecode_size_in_bytes=bytecode_size,
+        function_name=function_name, frame_size=frame_size,
+        prohibit_invoke=ProhibitInvoke(flags & 0b11),
+        strict_mode=bool((flags >> 2) & 1),
+        has_exception_handler=bool((flags >> 3) & 1),
+        has_debug_info=bool((flags >> 4) & 1),
+        kind=FunctionKind((flags >> 6) & 0b11),
+    )
+
+
+#: version -> (large_offset_fn, decode_large_fn). 99 shares 98's
+#: large-offset encoding (see module docstring).
 VERSION_TO_LARGE_HEADER_LAYOUT = {
     96: (_large_offset_v96, _decode_large_v96),
     98: (_large_offset_v98, _decode_large_v98),
+    99: (_large_offset_v98, _decode_large_v99),
 }
 
 
@@ -242,7 +271,7 @@ def resolve_overflowed_headers(
 
     Raises `HermesBytecodeError` if `header.version` has no confirmed
     large-header layout (see `VERSION_TO_LARGE_HEADER_LAYOUT` and the
-    module docstring's bytecode-99 note) and at least one entry needs
+    module docstring) and at least one entry needs
     resolving.
     """
     if not any(e.is_overflowed for e in entries):

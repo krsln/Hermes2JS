@@ -1,7 +1,20 @@
 from .HandlerLoader import HandlerLoader
 from .OpcodeHandler import OpcodeHandler
 from .OpcodeTypes import OpcodeContext, ArgsPattern, OperandMode
-from .OperandPatterns import *
+from .OperandPatterns import (
+    ADDR,
+    BIGINT_ID,
+    DOUBLE,
+    FUNCTION_ID,
+    IMM32,
+    IMM8,
+    REG,
+    STRING_ID,
+    UINT16,
+    UINT32,
+    UINT8,
+    sequence,
+)
 
 __all__ = [
     "HandlerLoader",

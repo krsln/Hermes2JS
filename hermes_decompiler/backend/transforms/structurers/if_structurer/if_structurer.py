@@ -25,7 +25,7 @@ class IfStructurer(RegionStructurer):
     goto/switch statements downstream.
     """
 
-    def __init__(self, graph, cfg):
+    def __init__(self, graph, cfg) -> None:
         super().__init__(graph, cfg)
         self._builder = _DominanceIfBuilder(graph, cfg)
         self._folder = _CompoundConditionFolder(graph, cfg)

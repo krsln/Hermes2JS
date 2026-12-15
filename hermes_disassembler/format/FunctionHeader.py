@@ -197,7 +197,7 @@ def _decode_v96(index: int, raw: bytes) -> FunctionHeaderEntry:
 
 def _decode_v98(index: int, raw: bytes) -> FunctionHeaderEntry:
     w1, w2 = struct.unpack_from("<II", raw, 0)
-    b1, b2, b3 = raw[8], raw[9], raw[10]
+    b1 = raw[8]
     flags = raw[11]
 
     if (flags >> 5) & 1:  # overflowed

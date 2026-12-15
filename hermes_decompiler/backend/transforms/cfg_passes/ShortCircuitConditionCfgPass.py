@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 import copy
 import dataclasses
 import re
@@ -59,12 +61,17 @@ class ShortCircuitConditionCfgPass:
     It must also run before ``RegionGraph`` is constructed.
     """
 
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
+
+        if cfg.loop_analysis is None:
+            raise ValueError("ShortCircuitConditionCfgPass needs the CFG's loop analysis")
+
+        self._loops = cfg.loop_analysis.loops
         self._loop_blocks = self._collect_loop_blocks(cfg)
-        self._loop_headers = frozenset(loop.header for loop in cfg.loop_analysis.loops.values())
+        self._loop_headers = frozenset(loop.header for loop in self._loops.values())
         self._loop_members = frozenset(
-            b for loop in cfg.loop_analysis.loops.values() for b in loop.members
+            b for loop in self._loops.values() for b in loop.members
         )
 
     @staticmethod
@@ -118,7 +125,7 @@ class ShortCircuitConditionCfgPass:
             return False
 
         loops = [
-            loop for loop in self.cfg.loop_analysis.loops.values()
+            loop for loop in self._loops.values()
             if loop.header is block or block in loop.members
         ]
 
@@ -145,7 +152,7 @@ class ShortCircuitConditionCfgPass:
         if target is None:
             return False
 
-        for loop in self.cfg.loop_analysis.loops.values():
+        for loop in self._loops.values():
             inside = loop.header is block or block in loop.members or loop.header is successor or successor in loop.members
 
             if inside and (target is loop.header or target in loop.members):
@@ -172,13 +179,26 @@ class ShortCircuitConditionCfgPass:
         """
 
         for block in self.cfg.blocks:
-
+            next_block = self._fallthrough(block)
+            constants = [
+                i for i in (next_block.instructions if next_block is not None else ())
+                if i.terminator is None and i.dest_reg is not None and isinstance(i.value, Literal)
+            ]
             merged = self._try_merge(block)
 
             if merged:
+                if next_block is not None and next_block not in self.cfg.blocks:
+                    self._remember_dropped_constants(constants)
+
                 return True
 
         return False
+
+    def _remember_dropped_constants(self, constants: list) -> None:
+        """The constants a merged-away block loaded (`r1 = undefined` for `p === undefined`): the test took the value,
+        but a `return r1` past it still names the register. `ReturnValueResolutionPass` finds the value here when no
+        block of the flow has it any more (99/5563)."""
+        self.cfg.__dict__.setdefault("dropped_constants", []).extend(constants)
 
     def _try_merge(self, block: BasicBlock) -> bool:
 
@@ -349,7 +369,7 @@ class ShortCircuitConditionCfgPass:
             # A pure value the second test reads through its register
             # (`r0 = arguments[1]; if (r0 !== undefined)`): the test takes the
             # value itself when nothing reads the register afterwards.
-            self._kept_effects = []
+            self._kept_effects: list[Any] = []
             second = self._fold_pure_setup(
                 successor, second, [arm, end_block], skip=[*sunk, *already], rematerialized=constants, end_reads=True,
             )
@@ -365,6 +385,7 @@ class ShortCircuitConditionCfgPass:
         edge = None
 
         if sunk:
+            assert end_block is not None
             edge = self._sink_copies(sunk, end_block, successor)
 
             if edge is None:
@@ -528,7 +549,7 @@ class ShortCircuitConditionCfgPass:
         # The environment register it reads must not be one this block writes.
         return not (self._source_registers(instruction) & written)
 
-    def _sink_copies(self, copies: list, end_block: BasicBlock, successor: BasicBlock):
+    def _sink_copies(self, copies: list, end_block: BasicBlock, successor: BasicBlock) -> Any:
         """A block on the edge into `end_block` that runs the copies. It sits right
         before END; the block that used to fall into END jumps over it."""
         blocks = self.cfg.blocks
@@ -616,7 +637,7 @@ class ShortCircuitConditionCfgPass:
 
     def _fold_pure_setup(
             self, successor: BasicBlock, condition, exits: list, skip=(), rematerialized=(), end_reads=False
-    ):
+    ) -> Any:
         """The second test's condition with its pure setup instructions
         substituted in, or None when that is not exact.
 
@@ -662,7 +683,22 @@ class ShortCircuitConditionCfgPass:
                     and self._copy_only_feeds_dead_copies(successor, instruction)
             )
 
-            if (
+            if self._setup_instruction_blocks_the_fold(
+                    instruction, position, setup, successor, probe, exits, rematerialized,
+                    dead, dead_copy, relaxed, end_reads, assigned,
+            ):
+                return None
+            probe = substitute_register(probe, f"r{instruction.dest_reg}", instruction.value)
+
+        return self._substitute_setup(setup, assigned, condition)
+
+    def _setup_instruction_blocks_the_fold(
+            self, instruction, position, setup, successor, probe, exits, rematerialized,
+            dead, dead_copy, relaxed, end_reads, assigned,
+    ) -> bool:
+        """True when this setup instruction cannot be dropped into the test: it is no plain value, or something
+        outside the test still reads its register."""
+        return bool(
                     instruction.dest_reg is None
                     or instruction.value is None
                     or instruction.statement is not None
@@ -694,6 +730,8 @@ class ShortCircuitConditionCfgPass:
                     or all(dead(b, instruction.dest_reg, set())
                            for b in (exits[:1] if any(
                 instruction.dest_reg == r.dest_reg for r in rematerialized) else exits))
+                    # The register already holds this undefined on every path in: the store changes nothing.
+                    or self._store_repeats_undefined(successor, instruction)
                     # Written again later in the same block: the exits only ever see the later value.
                     or ((relaxed or end_reads) and any(
                 later.dest_reg == instruction.dest_reg for later in setup[position + 1:]))
@@ -707,10 +745,10 @@ class ShortCircuitConditionCfgPass:
                     or all(dead(b, instruction.dest_reg, set())
                            for b in self._handlers_reached(successor, instruction.dest_reg))
             )
-            ):
-                return None
-            probe = substitute_register(probe, f"r{instruction.dest_reg}", instruction.value)
+        )
 
+    def _substitute_setup(self, setup: list, assigned: set, condition) -> Any:
+        """`condition` with every setup instruction's value substituted in (None when a stale inline is found)."""
         # Forward, one register file: a name inside a value means the register as it
         # was at that instruction, and a register the setup writes twice
         # (`r0 = env; r1 = r0[0]; r0 = undefined`) is not one name.
@@ -725,6 +763,7 @@ class ShortCircuitConditionCfgPass:
             # not known here.
             read_here = self._source_registers(instruction)
 
+            assert instruction.value is not None
             for node in instruction.value.walk():
                 if (
                         isinstance(node, Identifier)
@@ -747,6 +786,32 @@ class ShortCircuitConditionCfgPass:
             current[f"r{instruction.dest_reg}"] = value
 
         return self._substitute_all(condition, current, resolved)
+
+    def _store_repeats_undefined(self, block: BasicBlock, instruction) -> bool:
+        """`r8 = undefined` (a constant load) in front of a test, when every path into `block` last wrote `r8` the
+        same way and nothing wrote it since: `r8 = undefined; if (!x) goto E; typeof x === "object" || typeof x ===
+        "function"` (99/3606) loads it again between the two tests of an `||`. Written by an earlier instruction
+        of the same block it is not a repeat."""
+        register = instruction.dest_reg
+
+        if register is None or not isinstance(instruction.value, UndefinedLiteral):
+            return False
+        if any(i is not instruction and i.dest_reg == register for i in block.instructions[:block.instructions.index(
+                instruction)]):
+            return False
+
+        def holds(current: BasicBlock, seen: set[int]) -> bool:
+            if current.id in seen:
+                return True
+            seen.add(current.id)
+
+            for i in reversed(current.instructions):
+                if i.dest_reg == register:
+                    return isinstance(i.value, UndefinedLiteral) and i.terminator is None and i.statement is None
+
+            return bool(current.predecessors) and all(holds(p, seen) for p in current.predecessors)
+
+        return bool(block.predecessors) and all(holds(p, {block.id}) for p in block.predecessors)
 
     def _copy_feeds_the_test(self, successor: BasicBlock, copy_instruction, probe, later: list) -> bool:
         """`r18 = r13; if (r18) goto T;  r18 = r12; if (r18) goto T`: both tests read the one register they copy
@@ -932,7 +997,7 @@ class ShortCircuitConditionCfgPass:
         return cls._eval_order(node, name) == "read"
 
     @classmethod
-    def _eval_order(cls, node, name: str):
+    def _eval_order(cls, node, name: str) -> str | None:
         """'read' if `name` is reached first, 'effect' if an effect is, else None
         (operands left to right, an operation after its operands)."""
         if isinstance(node, Identifier):
@@ -961,7 +1026,7 @@ class ShortCircuitConditionCfgPass:
         return "effect" if has_side_effects(node) and not any(has_side_effects(c) for c in children) else None
 
     @classmethod
-    def _substitute_all(cls, node, mapping: dict, resolved: dict | None = None):
+    def _substitute_all(cls, node, mapping: dict, resolved: dict | None = None) -> Any:
         """`node` with every `Identifier` named in `mapping` replaced, at once.
 
         A subtree that IS (by identity) an earlier instruction's value was inlined
@@ -1045,7 +1110,6 @@ class ShortCircuitConditionCfgPass:
         if not self.cfg.exception_handlers:
             return self._handlers()
 
-        name = f"r{register}"
         reached = set()
         seen = {id(start)}
         pending = [start]
@@ -1206,7 +1270,7 @@ class ShortCircuitConditionCfgPass:
 
         return True
 
-    def _arm_of(self, block, branch):
+    def _arm_of(self, block, branch) -> BasicBlock:
         return next(s for s in block.successors if s.address == branch.target)
 
     @classmethod
@@ -1278,7 +1342,7 @@ class ShortCircuitConditionCfgPass:
         return candidates[0]
 
     @staticmethod
-    def _compared_constant(condition):
+    def _compared_constant(condition) -> Any:
         """`x` of `x === <literal>` / `x !== <literal>` (either side), else None."""
         if not (
                 isinstance(condition, BinaryExpression)
@@ -1333,7 +1397,7 @@ class ShortCircuitConditionCfgPass:
                 break
 
             # A test that falls into the body (`15 !== t` jumping to END) is the end of this `||`, not another body.
-            if following.terminator.target != target and not self._falls_into(following, target):
+            if cast(Any, following.terminator).target != target and not self._falls_into(following, target):
                 return True
 
             current = following

@@ -311,3 +311,25 @@ def test_a_chain_with_a_return_behind_it_keeps_the_label_of_its_shared_body():
     assert "goto" not in out
     assert 'case "Map":\n                case "Set":\n                    r0 = Array.from(param1);\n                    return r0;' in out
     assert '"Set" !==' not in out
+
+
+# ----------------------------------------------------------------------------------------------------
+# case_into_default (99/2738 `recursivelyTraverseDisappearLayoutEffects`)
+#
+#     switch (fiber.tag) { case 7: detach(fiber); /* no break */ default: traverse(fiber); break; ... }
+#
+# Hermes lays `case 7` first and `default:` last, so the case jumped over every other arm into the default's code and
+# printed `goto label_N; break;`. A case that flows into `default:` from the middle of the layout is printed right in
+# front of it, without the jump and the `break`.
+# ----------------------------------------------------------------------------------------------------
+
+def test_a_case_that_runs_into_default_is_printed_in_front_of_it():
+    hasm = (_DATA / "switch_case_into_default_99_2738.hasm").read_text(encoding="utf-8")
+    code = Decompiler.render(Decompiler.build_context(hasm, 2738, strict=False), verbose=False, raw=False)
+
+    assert "goto" not in code
+    tail = code[code.index("case 7:"):]
+
+    assert tail.index("default:") > 0
+    assert "break;" not in tail[:tail.index("default:")]
+    assert code.count("case 7:") == 1

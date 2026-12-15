@@ -6,13 +6,13 @@ from hermes_decompiler.backend.analysis.dominance._iterative_set_analysis import
 
 class PostDominatorTree(_IterativeSetAnalysis):
 
-    def __init__(self, cfg):
+    def __init__(self, cfg) -> None:
         super().__init__(cfg)
 
         self.immediate_post_dominators: dict[BasicBlock, BasicBlock | None] = {}
         self.children: dict[BasicBlock, list[BasicBlock]] = {}
 
-    def roots(self):
+    def roots(self) -> list[BasicBlock]:
         #
         # all exits
         #
@@ -27,12 +27,12 @@ class PostDominatorTree(_IterativeSetAnalysis):
 
         ]
 
-    def neighbors(self, block):
+    def neighbors(self, block: BasicBlock) -> list[BasicBlock]:
         return block.successors
 
     # ---------------------------------------------------------
 
-    def compute(self):
+    def compute(self) -> None:
         super().compute()
 
         self.immediate_post_dominators = self.compute_immediate()

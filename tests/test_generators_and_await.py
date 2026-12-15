@@ -741,3 +741,32 @@ def test_the_state_machine_becomes_a_suspend():
     assert "goto" not in code
     assert "yield r7;" in code or "await r7;" in code
     assert "throwTypeError" not in code
+
+
+# ----------------------------------------------------------------------------------------------------
+# reentry_exit_closure (99/14839 `openAuthSessionPolyfillAsync`)
+#
+# A catch that re-enters the dispatch with a known state is threaded to its own copy of that state's exit code. The
+# exit's closure is validated before anything is rewritten, but folding the sites first rewired an edge into the
+# exit's loop head, so the closure was no longer acyclic and the copy step failed with `KeyError` (the whole
+# section produced no output). The re-entries are threaded first now.
+# ----------------------------------------------------------------------------------------------------
+
+def _render_reentry() -> str:
+    sections = [
+        (13670, (_DATA / "generator_reentry_exit_99_14839_creator.hasm").read_text(encoding="utf-8")),
+        (14839, (_DATA / "generator_reentry_exit_99_14839.hasm").read_text(encoding="utf-8")),
+    ]
+    tables = BatchPipeline([
+        CreatorTableStage(), EnvironmentOriginTableStage(), PrivateNameTableStage(), ClassEnvironmentTableStage(),
+    ]).run(BatchContext(sections=sections)).to_batch_tables()
+
+    return Decompiler.render(Decompiler.build_context(sections[1][1], 14839, batch_tables=tables), verbose=False)
+
+
+def test_catch_reentry_with_loop_headed_exit_renders():
+    code = _render_reentry()
+
+    assert code.startswith(("async function", "function*"))
+    assert "goto" not in code
+    assert "Promise.race(" in code

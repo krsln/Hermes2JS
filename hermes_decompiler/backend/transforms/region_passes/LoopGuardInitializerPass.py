@@ -76,6 +76,7 @@ class LoopGuardInitializerPass(RegionPass, RegionVisitor):
             return
 
         block = sequence.children[index - 1]
+        assert isinstance(block, BasicBlock)
         name = loop.update.left.name
 
         for position in range(len(block.instructions) - 1, -1, -1):

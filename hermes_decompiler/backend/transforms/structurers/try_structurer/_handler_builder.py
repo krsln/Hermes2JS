@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import dataclasses
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.ir.terminators import TerminatorJump
 from hermes_decompiler.backend.regions import CatchRegion, IfRegion, LoopRegion, SequenceRegion, TryRegion
@@ -82,7 +84,7 @@ class _HandlerBuilder:
     non-loop-aware code already produced.
     """
 
-    def __init__(self, graph, cfg):
+    def __init__(self, graph, cfg) -> None:
         self.graph = graph
         self.cfg = cfg
 
@@ -162,43 +164,53 @@ class _HandlerBuilder:
             loop_home = self._find_guard_home(start_repr, start_block, handler)
 
         if loop_home is not None:
-            body, body_start_idx, body_end_idx = loop_home
+            return self._build_in_nested_body(lca_seq, handler_idx, handler_block, handler, loop_home)
 
-            stop_at = self._catch_stop_blocks(handler_block, handler)
+        return self._build_in_sequence(lca_seq, start_idx, handler_idx, handler_block, handler)
 
-            catch_end = self._find_catch_boundary(
-                lca_seq,
-                handler_idx,
-                stop_at,
-            )
+    # -------------------------------------------------------------
 
-            # Same ordering requirement as the ordinary path below:
-            # the catch content sits in a DIFFERENT sequence (`lca_seq`)
-            # than the try content (`body`), so the two splices can't
-            # invalidate each other's indices either way - but keeping
-            # catch first mirrors the ordinary path for consistency.
-            catch_items = self.graph.splice_out(
-                lca_seq,
-                handler_idx,
-                catch_end,
-            )
+    def _build_in_nested_body(self, lca_seq, handler_idx: int, handler_block, handler: dict, loop_home) -> TryRegion:
+        """The `TryRegion` whose protected code sits in a loop's (or guard's) body, the catch in `lca_seq`."""
+        body, body_start_idx, body_end_idx = loop_home
 
-            try_items = self.graph.splice_out(
-                body,
-                body_start_idx,
-                body_end_idx + 1,
-            )
+        stop_at = self._catch_stop_blocks(handler_block, handler)
 
-            try_region = self._assemble(try_items, catch_items, handler_block)
+        catch_end = self._find_catch_boundary(
+            lca_seq,
+            handler_idx,
+            stop_at,
+        )
 
-            self.graph.insert_at(
-                body,
-                body_start_idx,
-                try_region,
-            )
+        # Same ordering requirement as the ordinary path below:
+        # the catch content sits in a DIFFERENT sequence (`lca_seq`)
+        # than the try content (`body`), so the two splices can't
+        # invalidate each other's indices either way - but keeping
+        # catch first mirrors the ordinary path for consistency.
+        catch_items = self.graph.splice_out(
+            lca_seq,
+            handler_idx,
+            catch_end,
+        )
 
-            return try_region
+        try_items = self.graph.splice_out(
+            body,
+            body_start_idx,
+            body_end_idx + 1,
+        )
 
+        try_region = self._assemble(try_items, catch_items, handler_block)
+
+        self.graph.insert_at(
+            body,
+            body_start_idx,
+            try_region,
+        )
+
+        return try_region
+
+    def _build_in_sequence(self, lca_seq, start_idx: int, handler_idx: int, handler_block, handler: dict) -> TryRegion | None:
+        """The ordinary `TryRegion`: protected code and catch are items of `lca_seq`; None for an extent that is not clear."""
         # Determine how far the protected content actually extends by
         # scanning FORWARD from `start_idx` over the CURRENT tree,
         # rather than locating `try_blocks[-1]` (a reference fixed once,
@@ -297,8 +309,6 @@ class _HandlerBuilder:
 
         return try_region
 
-    # -------------------------------------------------------------
-
     def _catch_stop_blocks(self, handler_block: BasicBlock, handler: dict | None = None) -> set:
         """Where the catch body ends: the block its paths merge into.
 
@@ -328,7 +338,43 @@ class _HandlerBuilder:
         ):
             return set()
 
-        return {merge_block}
+        later = self._exit_behind_catch_only_merge(handler_block, merge_block, handler)
+
+        return {later} if later is not None else {merge_block}
+
+    def _exit_behind_catch_only_merge(
+            self, handler_block: BasicBlock, merge_block: BasicBlock, handler: dict | None
+    ) -> BasicBlock | None:
+        """The block the protected code jumps out to, when the catch's own paths merge EARLIER, in code only the
+        handler reaches. `catch (e) { if (typeof e === "object") { r = e.message } <tail> }` merges in `<tail>`,
+        which the handler dominates, while the `try` body jumps past it to the loop's latch (99/14578): stopping at
+        `<tail>` printed it after the `try`, and the body's exit stayed a `goto`. The stop is that exit when it
+        post-dominates the merge; `None` leaves the merge as the stop."""
+        dominators = self.cfg.dominator_tree
+        post_dominators = self.cfg.post_dominator_tree
+
+        if handler is None or dominators is None or post_dominators is None:
+            return None
+
+        if not dominators.dominates(handler_block, merge_block):
+            return None
+
+        exits = self._try_exit_the_catch_runs_into(handler_block, handler)
+
+        if len(exits) != 1:
+            return None
+
+        (exit_block,) = exits
+        block = post_dominators.immediate_post_dominator(merge_block)
+
+        for _ in range(len(self.cfg.blocks)):
+            if block is None:
+                return None
+            if block is exit_block:
+                return exit_block
+            block = post_dominators.immediate_post_dominator(block)
+
+        return None
 
     # -------------------------------------------------------------
 
@@ -417,7 +463,8 @@ class _HandlerBuilder:
         )
 
         catch_region = CatchRegion()
-        catch_region.exception, catch_region.exception_reg = self._extract_catch_param(handler_block)
+        catch_region.exception, catch_region.exception_reg = self._extract_catch_param(
+            handler_block, keep_binding=self._exception_read_after_catch(handler_block, catch_items))
         catch_region.body = catch_body
         catch_body.parent = catch_region
 
@@ -727,7 +774,7 @@ class _HandlerBuilder:
 
         leading_instructions = instructions[:split_pos]
 
-        new_id = max((b.id for b in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
 
         leading_block = BasicBlock(new_id, address=start_block.address)
         leading_block.instructions = leading_instructions
@@ -808,7 +855,7 @@ class _HandlerBuilder:
         if not isinstance(parent, SequenceRegion):
             return
 
-        new_id = max((b.id for b in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
 
         tail = BasicBlock(new_id, address=tail_instructions[0].address)
         tail.instructions = tail_instructions
@@ -855,8 +902,54 @@ class _HandlerBuilder:
 
     # -------------------------------------------------------------
 
+    def _exception_read_after_catch(self, handler_block: BasicBlock, catch_items: list) -> bool:
+        """True when, on some path out of the handler, a block outside the catch body reads the register the
+        `Catch` bound by name before anything writes it: Babel's `for ... of` close reads `_e` (`if (_d) throw _e`)
+        in the copies of its cleanup that the `catch` falls out into (96/775). The binding then stays as
+        `rN = caughtException`; it is the only assignment of that register. A write on every path first (the
+        join value `r1 = r2 || []` after `catch (e) {}`) is not a read."""
+        first = handler_block.instructions[0] if handler_block.instructions else None
+
+        if first is None or first.dest_reg is None or not isinstance(first.value, Identifier):
+            return False
+
+        inside: set = {handler_block}
+
+        for item in catch_items:
+            inside |= {item} if isinstance(item, BasicBlock) else item.covered_blocks
+
+        name = f"r{first.dest_reg}"
+        pending = [handler_block]
+        seen: set[int] = set()
+
+        while pending:
+            block = pending.pop()
+
+            if id(block) in seen:
+                continue
+
+            seen.add(id(block))
+            killed = False
+
+            for instr in block.instructions:
+                if instr is first:
+                    continue
+
+                if block not in inside and any(
+                        _holds_name(node, name) for node in (instr.value, instr.statement, instr.terminator)):
+                    return True
+
+                if instr.dest_reg == first.dest_reg:
+                    killed = True
+                    break
+
+            if not killed:
+                pending.extend(block.successors)
+
+        return False
+
     @staticmethod
-    def _extract_catch_param(handler_block: BasicBlock) -> tuple[str, int | None]:
+    def _extract_catch_param(handler_block: BasicBlock, keep_binding: bool = False) -> tuple[str, int | None]:
 
         if not handler_block.instructions:
             return "e", None
@@ -874,6 +967,7 @@ class _HandlerBuilder:
         if (
                 first.dest_reg is not None
                 and isinstance(first.value, Expression)
+                and not keep_binding
         ):
             handler_block.instructions.pop(0)
 
@@ -883,7 +977,7 @@ class _HandlerBuilder:
 
     @staticmethod
     def _find_catch_boundary(region: SequenceRegion, start: int, stop_at: set,
-                             shared_stop_at: set = frozenset()) -> int:
+                             shared_stop_at: set | frozenset = frozenset()) -> int:
 
         index = start
 
@@ -910,3 +1004,21 @@ class _HandlerBuilder:
             index += 1
 
         return index
+
+
+def _holds_name(node: object, name: str) -> bool:
+    """Whether the expression tree `node` refers to the identifier `name`."""
+    if isinstance(node, Identifier):
+        return node.name == name
+
+    if not dataclasses.is_dataclass(node) or isinstance(node, type):
+        return False
+
+    for field in dataclasses.fields(node):
+        value = getattr(node, field.name)
+
+        for child in (value if isinstance(value, tuple) else (value,)):
+            if child is not None and not isinstance(child, (str, int, float, bool)) and _holds_name(child, name):
+                return True
+
+    return False

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, fields, is_dataclass
 
@@ -74,7 +76,7 @@ class Node(ABC):
 
         return True
 
-    def walk(self):
+    def walk(self) -> Any:
         """Pre-order traversal of this node and its full subtree."""
 
         yield self

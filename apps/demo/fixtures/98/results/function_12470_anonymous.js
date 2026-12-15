@@ -1,7 +1,5 @@
 function function_12470(param1, param2) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  0 | <LoadParam>: <Reg8: 5, UInt8: 2>
-    // USED → r5 = param2;
     // CODE → addr:  3 | <LoadConstUInt8>: <Reg8: 0, UInt8: 2>
     // USED → r0 = 2;
     if (param2 === 2) {
@@ -26,8 +24,6 @@ function function_12470(param1, param2) {
         console.log("middle");
     }
     // ──────────────── Block 2 ──────────────── 
-    // CODE → addr: 52 | <LoadParam>: <Reg8: 4, UInt8: 1>
-    // USED → r4 = param1;
     // CODE → addr: 55 | <GetGlobalObject>: <Reg8: 2>
     // USED → r2 = globalThis;
     // CODE → addr: 57 | <TryGetById>: <Reg8: 3, Reg8: 2, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)

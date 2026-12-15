@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
 from hermes_decompiler.backend.regions import FinallyRegion, SequenceRegion, TryRegion
 from hermes_decompiler.core.logging import get_logger
@@ -59,7 +61,7 @@ class _FinallyAttacher:
     internal split at all). See `_extract_tail`/`_insert_tail_after`.
     """
 
-    def __init__(self, graph):
+    def __init__(self, graph) -> None:
         self.graph = graph
 
     def attach(self, handler: dict, try_region: TryRegion, inner_handler: dict, cfg: CFG) -> None:
@@ -157,7 +159,7 @@ class _FinallyAttacher:
                                 owner, finally_items, loose=True, removed=copied):
                             # a block only partly stripped is still there: it is where control resumes
                             copied -= {child.address for child in owner.children if isinstance(child, BasicBlock)}
-                            stripped = getattr(cfg, "finally_copy_addresses", set())
+                            stripped: set = getattr(cfg, "finally_copy_addresses", set())
                             stripped.update(copied)
                             cfg.finally_copy_addresses = stripped
                     else:
@@ -203,12 +205,12 @@ class _FinallyAttacher:
         if cfg is not None and cfg.post_dominator_tree is not None:
             merge_block = cfg.post_dominator_tree.immediate_post_dominator(finally_block)
 
-        end_idx = self._finally_extent(owner, start_idx, merge_block)
+        end_idx = self._finally_extent(owner, start_idx, merge_block, cfg)
 
         return self.graph.splice_out(owner, start_idx, end_idx)
 
     @staticmethod
-    def _finally_extent(owner: SequenceRegion, start_idx: int, merge_block) -> int:
+    def _finally_extent(owner: SequenceRegion, start_idx: int, merge_block, cfg: CFG | None = None) -> int:
         """Returns the exclusive end index of the finally-wrapper
         handler's own content within `owner`, starting at `start_idx`.
 
@@ -223,6 +225,10 @@ class _FinallyAttacher:
         and the trailing rethrow - in one span, regardless of how many
         pieces IfStructurer split it into.
 
+        Without a `merge_block` (every exit of the handler returns or throws:
+        a cleanup copy that ends in `return`/`throw`, 96/775) the span is the
+        siblings the handler block dominates (`_dominated_extent`).
+
         Falls back to `start_idx + 1` (the historical single-block
         span) if `merge_block` can't be found as a sibling within
         `owner` at or after `start_idx` - a shape this method doesn't
@@ -230,7 +236,7 @@ class _FinallyAttacher:
         over-extending the span into unrelated code.
         """
         if merge_block is None:
-            return start_idx + 1
+            return _FinallyAttacher._dominated_extent(owner, start_idx, cfg)
 
         for index in range(start_idx, len(owner.children)):
             item = owner.children[index]
@@ -253,6 +259,39 @@ class _FinallyAttacher:
                 return index + 1
 
         return start_idx + 1
+
+    @staticmethod
+    def _dominated_extent(owner: SequenceRegion, start_idx: int, cfg: CFG | None) -> int:
+        """Exclusive end of the run of siblings, from `start_idx` on, whose blocks the handler block dominates.
+
+        The dominator tree has the exception edges, so an inner handler that protects part of the cleanup
+        (`try { cleanup } finally { if (_d) throw _e }`, the `finally` of a Babel `for ... of`) is dominated by it
+        too and stays in the span; the next, unrelated handler is only reached by its own exception edge and ends
+        it. `start_idx + 1` when there is no dominator tree."""
+        dominators = cfg.dominator_tree if cfg is not None else None
+        head = owner.children[start_idx]
+
+        # A handler block that ends in its own `return`/`throw` is the whole body: what the dominator tree puts
+        # under it behind that is another handler's block (96/6672: the rethrow stays in the block, the next
+        # sibling is reached by an exception edge only).
+        if (
+                dominators is None or not isinstance(head, BasicBlock)
+                or isinstance(head.terminator, (TerminatorReturn, TerminatorThrow))
+        ):
+            return start_idx + 1
+
+        end = start_idx + 1
+
+        for index in range(start_idx + 1, len(owner.children)):
+            item = owner.children[index]
+            blocks = {item} if isinstance(item, BasicBlock) else item.covered_blocks
+
+            if not blocks or not all(dominators.dominates(head, block) for block in blocks):
+                break
+
+            end = index + 1
+
+        return end
 
     # -----------------------------------------------------------------
     # Leading Catch-binding / trailing rethrow stripping
@@ -331,7 +370,7 @@ class _FinallyAttacher:
     # Tail relocation (see class docstring, point 3)
     # -----------------------------------------------------------------
 
-    def _extract_tail(self, region: SequenceRegion, finally_item_triples: list, cfg: CFG):
+    def _extract_tail(self, region: SequenceRegion, finally_item_triples: list, cfg: CFG) -> Any:
         """Find-and-strip EVERY run in `region.covered_blocks` matching
         `finally_item_triples` (same matching, and same "one match per
         block, scan every block" contract, as `strip_duplicate_run` -
@@ -423,14 +462,14 @@ class _FinallyAttacher:
                 return False
         return True
 
-    def _split_off_tail(self, block: BasicBlock, region: SequenceRegion, cfg: CFG, after_match: list):
+    def _split_off_tail(self, block: BasicBlock, region: SequenceRegion, cfg: CFG, after_match: list) -> Any:
 
         tail_items = []
 
         has_own_tail = bool(after_match) or block.terminator is not None
 
         if has_own_tail:
-            new_id = max((b.id for b in cfg.blocks), default=0) + 1 if cfg is not None else id(block)
+            new_id = cfg.allocate_block_id() if cfg is not None else id(block)
 
             tail_block = BasicBlock(new_id, address=block.address)
             tail_block.instructions = after_match
@@ -605,6 +644,57 @@ class _FinallyAttacher:
 
         block.instructions[:] = [i for i in block.instructions if id(i) not in doomed]
 
+    @staticmethod
+    def _lone_rethrow_block(try_region: TryRegion) -> BasicBlock | None:
+        """The one block of a catch that is `... ; throw <its own exception>` with something before the throw.
+
+        None for any other catch: those are faithful `try/catch` and stay as built."""
+        catch_region = try_region.catch
+
+        if catch_region is None:
+            return None
+
+        body = catch_region.body
+
+        if len(body.children) != 1:
+            return None
+
+        block = body.children[0]
+
+        if not isinstance(block, BasicBlock):
+            return None
+
+        if not isinstance(block.terminator, TerminatorThrow):
+            return None
+
+        if not isinstance(block.terminator.value, Identifier):
+            return None
+
+        # `Throw`'s own value is deliberately kept as a bare `r{N}`
+        # reference now (never inlined - see Throw.py's own
+        # docstring), so it can no longer be expected to already read
+        # as the catch parameter's friendly display name
+        # (`catch_region.exception`). Compare by raw register number
+        # instead, when available; only fall back to the friendly-name
+        # comparison for a `handler_block` whose leading instruction
+        # didn't yield one (see `_extract_catch_param`'s own `None`
+        # case), keeping this working for that narrower shape too.
+        thrown_name = block.terminator.value.name
+
+        if catch_region.exception_reg is not None:
+            if thrown_name != f"r{catch_region.exception_reg}":
+                return None
+        elif thrown_name != catch_region.exception:
+            return None
+
+        if len(block.instructions) < 2:
+            return None
+
+        # Evidence gate - see the docstring. Must run before the first
+        # mutation below (popping the rethrow, clearing the terminator).
+
+        return block
+
     def maybe_reinterpret_as_finally(self, try_region: TryRegion, cfg: CFG | None = None) -> None:
         """Reinterpret a lone catch as finally when it's really one.
 
@@ -659,49 +749,15 @@ class _FinallyAttacher:
         treatment `attach` performs for the two-handler case.
         """
 
-        catch_region = try_region.catch
+        block = self._lone_rethrow_block(try_region)
 
-        if catch_region is None:
+        if block is None:
             return
 
+        catch_region = try_region.catch
+        assert catch_region is not None
         body = catch_region.body
 
-        if len(body.children) != 1:
-            return
-
-        block = body.children[0]
-
-        if not isinstance(block, BasicBlock):
-            return
-
-        if not isinstance(block.terminator, TerminatorThrow):
-            return
-
-        if not isinstance(block.terminator.value, Identifier):
-            return
-
-        # `Throw`'s own value is deliberately kept as a bare `r{N}`
-        # reference now (never inlined - see Throw.py's own
-        # docstring), so it can no longer be expected to already read
-        # as the catch parameter's friendly display name
-        # (`catch_region.exception`). Compare by raw register number
-        # instead, when available; only fall back to the friendly-name
-        # comparison for a `handler_block` whose leading instruction
-        # didn't yield one (see `_extract_catch_param`'s own `None`
-        # case), keeping this working for that narrower shape too.
-        thrown_name = block.terminator.value.name
-
-        if catch_region.exception_reg is not None:
-            if thrown_name != f"r{catch_region.exception_reg}":
-                return
-        elif thrown_name != catch_region.exception:
-            return
-
-        if len(block.instructions) < 2:
-            return
-
-        # Evidence gate - see the docstring. Must run before the first
-        # mutation below (popping the rethrow, clearing the terminator).
         handler_item_triples = [
             (instr.value, instr, block)
             for instr in block.instructions
@@ -744,6 +800,7 @@ class _FinallyAttacher:
         # `strip_duplicate_run`) - calling `strip_duplicate_run`
         # separately first would consume the match before
         # `_extract_tail` ever got to look for it.
+        assert cfg is not None
         tail = self._extract_tail(try_region.try_body, finally_item_triples, cfg)
 
         if trailing_copy is not None:

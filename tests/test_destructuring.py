@@ -99,8 +99,8 @@ def test_all_three_patterns_are_printed():
     out = _render()
 
     assert "[__environment__[0]] = r3;" in out
-    assert "[r2, __environment__[2]] = r9;" in out
-    assert "[__environment__[3]] = r5;" in out
+    assert "[r2, __environment__[2]] = r2;" in out  # the copy `r9 = r2` folds into the pattern
+    assert "[__environment__[3]] = r2;" in out  # `r5 = r2`: the second pattern wrote r2 first
     assert "GetIterator" not in out
     assert ".return()" not in out
 
@@ -323,7 +323,7 @@ def test_the_default_value_pattern_is_one_destructuring():
     code = "\n".join(line for line in out.split("\n") if not line.strip().startswith("//"))
 
     assert "goto" not in code
-    assert '[r14, r13 = ""] = r19;' in code
+    assert '[r14, r13 = ""] = r17;' in code
     assert "GetIterator" not in code
 
 
@@ -409,7 +409,8 @@ def test_no_source_copy_and_the_undefined_loaded_inside_the_check():
     # LoadConstUndefined; JmpTrue` (the shape of F-234 with the `undefined` loaded in the middle of the check).
     code = _code("destructuring_no_copy_late_undefined_98_10001.hasm", 10001)
 
-    assert "[r2] = r1;" in code
+    # The copy `r1 = r2` stays: a block no CFG edge reaches may still read it (F-31, liveness).
+    assert "r1 = r2;\n    [r2] = r1;" in code
     assert ".next()" not in code
 
 
@@ -453,7 +454,7 @@ def _render_3() -> str:
 def test_the_slots_are_a_pattern_and_each_register_is_restored_from_its_own_slot():
     out = _render_3()
 
-    assert "[r4[0], r4[1]] = r9;" in out
+    assert "[r4[0], r4[1]] = r6;" in out
     assert "r6 = r4[0];" in out
     assert "r7 = r4[1];" in out
     assert "GetIterator" not in out
@@ -689,4 +690,25 @@ def test_two_dead_cleanup_catches_that_meet_are_dropped_together():
 
     assert "[r11, r10] = r5;" in out
     assert "caughtException" not in out
+    assert ".return()" not in out
+
+
+# ----------------------------------------------------------------------------------------------------
+# object_element_with_defaults_and_rest
+#
+# `[keyframes, { animationTimingFunction = undefined, ...rest } = {}] = param1` in the binding form: the element
+# has a default (`= {}`, computed into the fetch register), is copied into its own register, a property has a
+# default (`JStrictNotEqual leaf, undefined`), the leaf goes into an environment slot created right before the
+# store, and the object rest follows. The pass declined at the `JStrictNotEqual` ending the property block, so
+# the iterator protocol stayed with a `goto` (99/13197, 98/12100).
+# ----------------------------------------------------------------------------------------------------
+
+
+def test_an_object_element_with_a_default_and_a_property_default_is_one_pattern():
+    hasm = (_DATA / "iterator_destructure_object_default_rest_99_13197.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 13197, strict=False), verbose=False, raw=False)
+
+    assert "[r7, { animationTimingFunction: __environment__[0] = undefined, ...r6 } = {  }] = param1;" in out
+    assert "goto" not in out
+    assert "GetIterator" not in out
     assert ".return()" not in out

@@ -1,3 +1,4 @@
+from typing import cast
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.ir.expressions import AwaitExpression, YieldExpression
 from hermes_decompiler.pipeline.PipelineContext import PipelineContext
@@ -11,7 +12,7 @@ _SAVE_GENERATOR_HANDLERS = ("SaveGenerator", "SaveGeneratorLong")
 class CodeGenerationStage(PipelineStage):
     """Assembles the final JS function source from analysis.results."""
 
-    def __init__(self, verbose: bool = True, raw: bool = False):
+    def __init__(self, verbose: bool = True, raw: bool = False) -> None:
         self._verbose = verbose
         self._raw = raw
 
@@ -96,7 +97,7 @@ class CodeGenerationStage(PipelineStage):
             not (
                     idx > 0
                     and isinstance(results[idx - 1].value, AwaitExpression)
-                    and not isinstance(results[idx - 1].value.argument, YieldExpression)
+                    and not isinstance(cast(AwaitExpression, results[idx - 1].value).argument, YieldExpression)
             )
             for idx, result in enumerate(results)
             if result.handler in _SAVE_GENERATOR_HANDLERS

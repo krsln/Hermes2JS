@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import copy
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
@@ -74,7 +76,7 @@ class LoopExitBreakRegionPass(RegionPass, RegionVisitor):
             self._append_break(block)
             logger.debug("loop exit break: block %d", block.id)
 
-    def _exit_block(self, loop: LoopRegion, follow: BasicBlock, terminator):
+    def _exit_block(self, loop: LoopRegion, follow: BasicBlock, terminator) -> Any:
         """The small block `terminator` jumps to when that block only runs plain statements and then leaves the loop."""
         if not isinstance(terminator, (TerminatorJump, TerminatorConditionalBranch)):
             return None
@@ -120,7 +122,7 @@ class LoopExitBreakRegionPass(RegionPass, RegionVisitor):
         block.instructions.pop()
         block.terminator = None
 
-        new_id = max((b.id for b in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
         marker = BasicBlock(new_id, address=-1)
         marker.instructions.extend(copies)
         entry = OpcodeEntry(bytecode="<synthetic>: BreakStatement", hex_address="")
@@ -130,6 +132,7 @@ class LoopExitBreakRegionPass(RegionPass, RegionVisitor):
         then_body = SequenceRegion()
         self.graph.transfer([marker], then_body)
 
+        assert isinstance(terminator, TerminatorConditionalBranch)
         if_region = IfRegion()
         if_region.condition = terminator.condition
         if_region.then_body = then_body

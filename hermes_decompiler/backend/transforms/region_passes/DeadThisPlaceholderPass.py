@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.regions import RegionVisitor
 from hermes_decompiler.backend.transforms.shared._repoint import _REGION_EXPRESSION_ATTRIBUTES
 from hermes_decompiler.core.logging import get_logger
@@ -120,7 +122,7 @@ class DeadThisPlaceholderPass(RegionPass):
 
         return found.get(name, 0)
 
-    def _only_read_after_an_own_write_before(self, block, instr, mentions: dict[str, int]):
+    def _only_read_after_an_own_write_before(self, block, instr, mentions: dict[str, int]) -> Any:
         """Every mention of the register sits in this block BEFORE the placeholder, each after a write of the
         register in the same block (96/5649: `r26 = f(); r30 = concat(r26); r26 = CreateThisForNew(r27)`): the
         placeholder is never read, whatever the earlier lifetime of the name was."""
@@ -178,7 +180,7 @@ class DeadThisPlaceholderPass(RegionPass):
 
         return False
 
-    def _dead_copies_before_the_exit(self, block, instr):
+    def _dead_copies_before_the_exit(self, block, instr) -> Any:
         """The copies of a placeholder in a block that ends the function (`throw new Error(..)` after
         `r23 = CreateThisForNew(Error); r32 = r23`, 98/12932): the register is reused elsewhere, so the
         function-wide mention count cannot clear it, but inside an exit block nothing reads it after the

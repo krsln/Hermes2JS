@@ -470,7 +470,7 @@ def test_the_second_call_is_part_of_the_condition_and_its_result_is_kept():
 
     assert "goto" not in out
     assert "if (r20 != null && (r19 = " in out
-    assert "r30 = r19;" in out
+    assert "r20, r19);" in out  # the copies `r30 = r19`, `r31 = r20` fold into the call that reads them
 
 
 # ----------------------------------------------------------------------------------------------------
@@ -745,7 +745,7 @@ def test_the_break_condition_is_one_test():
 
     assert "goto label" not in out
     assert "if (!(r8 && r2[4].deepEqual.call(undefined, param1.settings[r7], param2.settings[r7]))) {" in out
-    assert "r9.settings = r8;\n                break;" in out
+    assert "r0.settings = r8;\n                break;" in out  # the copy `r9 = r0` folds into the store
 
 
 # ----------------------------------------------------------------------------------------------------
@@ -1042,3 +1042,37 @@ def test_the_join_reads_the_register_not_one_constant():
 
     assert "sendAccessibilityEvent(r3, r5)" in code
     assert 'sendAccessibilityEvent(r3, "' not in code
+
+
+# ----------------------------------------------------------------------------------------------------
+# or_between_tests_repeats_undefined (99/3606 `toQueryPair`)
+#
+#     r8 = undefined; if (null != x) { if (typeof x === "object") goto B; r8 = undefined; if (typeof x !== "function") goto E; B: ... }
+#
+# `typeof x === "object" || typeof x === "function"` has a second test that loads `r8 = undefined` again, although every
+# path in already holds it. The load is not dead on the exit (the join reads `r8`), so the second test was never folded
+# into the first: the function arm lost its body and the other exit stayed a `goto`.
+# ----------------------------------------------------------------------------------------------------
+
+def test_second_typeof_test_after_a_repeated_undefined_store_folds_into_an_or():
+    code = _render("or_object_function_99_3606.hasm", 3606)
+
+    assert "goto label" not in code
+    assert '(typeof param1 === "object" || typeof param1 === "function")' in code
+
+
+# ----------------------------------------------------------------------------------------------------
+# inlined_constant_read_after (99/5563 `appendInternalExpoRouterParams`)
+#
+#     if (n !== 0) goto A;  r1 = undefined; if (p === r1) goto B;  A: return r2;  B: return r1
+#
+# The second test's block holds only a constant the test inlined (`p === undefined`) and its branch, so the blocks were
+# merged and the load dropped - but `return r1` on the way out of the second test still reads it, and printed `return r1`
+# with no `r1` anywhere. Such a block is not merged now; the return resolves to `undefined`.
+# ----------------------------------------------------------------------------------------------------
+
+def test_a_constant_the_test_inlined_and_a_return_reads_is_not_dropped():
+    code = _render("inlined_constant_read_after_99_5563.hasm", 5563)
+
+    assert "return r1" not in code
+    assert "return undefined;" in code

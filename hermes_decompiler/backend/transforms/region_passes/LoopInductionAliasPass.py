@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor, IfRegion, LoopRegion, SwitchRegion
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.ir import Node
+from hermes_decompiler.ir import Expression
 from hermes_decompiler.ir.expressions import BinaryExpression, Identifier
 from hermes_decompiler.ir.terminators import TerminatorConditionalBranch
 from ._base import RegionPass
@@ -298,6 +301,7 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
         pick loop.update in the first place.
         """
 
+        assert loop.update is not None
         left = loop.update.left
 
         if not isinstance(left, Identifier) or not left.name.startswith("r"):
@@ -328,7 +332,10 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
         this pass shouldn't guess about).
         """
 
+        assert loop.update is not None
         right = loop.update.right
+
+        operands: list[Expression]
 
         if isinstance(right, Identifier):
             operands = [right]
@@ -353,7 +360,7 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
 
         return None
 
-    def _find_alias_instruction(self, header: BasicBlock, body_reg: int, initializer, induction_reg: int):
+    def _find_alias_instruction(self, header: BasicBlock, body_reg: int, initializer, induction_reg: int) -> Any:
         """Search the whole header block for the induction alias Mov.
 
         Not just the first instruction (see class docstring point 2):
@@ -645,7 +652,7 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
     # Generic identity-based deep replace
     # ------------------------------------------------------------------
 
-    def _repoint_node(self, node, old_ref: Identifier, new_ref: Identifier):
+    def _repoint_node(self, node, old_ref: Identifier, new_ref: Identifier) -> Any:
         """Same generic dataclass-tree walker as
         BooleanChainRegionPass._repoint_node /
         ConditionalExpressionRegionPass._repoint_node, duplicated here

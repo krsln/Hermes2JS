@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+from typing import Any
 
 from hermes_decompiler.backend.analysis.cfg import CFG, BasicBlock
 from hermes_decompiler.ir.expressions import Identifier, Literal, UnaryExpression
@@ -24,7 +25,7 @@ from hermes_decompiler.backend.transforms.shared import is_dead_on_entry, mentio
 
 
 class ConstantEdgeThreadingCfgPass:
-    def __init__(self, cfg: CFG):
+    def __init__(self, cfg: CFG) -> None:
         self.cfg = cfg
         self._constants: dict | None = None
 
@@ -70,7 +71,7 @@ class ConstantEdgeThreadingCfgPass:
         self.cfg.blocks.remove(join)
 
     @staticmethod
-    def _register_test(condition):
+    def _register_test(condition) -> tuple[int, bool] | None:
         negated = False
 
         if isinstance(condition, UnaryExpression) and getattr(condition.operator, "value", None) == "!":
@@ -82,7 +83,7 @@ class ConstantEdgeThreadingCfgPass:
 
         return None
 
-    def _thread(self, block):
+    def _thread(self, block) -> Any:
         terminator = block.terminator
 
         if not isinstance(terminator, TerminatorConditionalBranch) or len(block.successors) != 2:
@@ -167,7 +168,7 @@ class ConstantEdgeThreadingCfgPass:
         return join
 
     @staticmethod
-    def _lone_return_of(block, register: int):
+    def _lone_return_of(block, register: int) -> Any:
         """The block's one instruction if it is `return rN` and nothing else."""
         if len(block.instructions) != 1 or block.successors:
             return None
@@ -182,7 +183,7 @@ class ConstantEdgeThreadingCfgPass:
 
         return instruction if isinstance(value, Identifier) and value.name == f"r{register}" else None
 
-    def _returning_literal(self, original, literal):
+    def _returning_literal(self, original, literal) -> Any:
         """A block of its own that returns `literal`, the copy of the lone `return rN` block `original`."""
         blocks = self.cfg.blocks
         clone = BasicBlock(max(b.id for b in blocks) + 1, max(b.address for b in blocks) + 1)
@@ -216,7 +217,7 @@ class ConstantEdgeThreadingCfgPass:
         return self._constants
 
     @staticmethod
-    def _literal_of(value, constants: dict):
+    def _literal_of(value, constants: dict) -> Any:
         """The literal `value` is, or names through a register that only ever holds one."""
         if isinstance(value, Literal):
             return value

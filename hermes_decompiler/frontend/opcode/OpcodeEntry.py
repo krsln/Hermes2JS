@@ -2,6 +2,7 @@ import json
 import re
 import ast
 from dataclasses import dataclass
+from typing import Any
 
 from hermes_decompiler.core.logging.Setup import get_logger
 
@@ -88,7 +89,7 @@ JS_UNDEFINED = _JSUndefinedType()
 _UNDEFINED_MARKER = "\x01__hermes_decompiler_js_undefined__\x01"
 
 
-def _restore_undefined_markers(value):
+def _restore_undefined_markers(value) -> Any:
     """Recursively replace `_UNDEFINED_MARKER` strings (however deeply
     nested in a parsed array/object literal) with `JS_UNDEFINED`."""
     if value == _UNDEFINED_MARKER:
@@ -147,7 +148,9 @@ def _normalize_js_literals(text: str) -> str:
             out.append(text[i:j + 1])
             i = j + 1
         elif ch.isalpha() or ch in "_$":
-            word = _BARE_WORD_RE.match(text, i).group(0)
+            match = _BARE_WORD_RE.match(text, i)
+            assert match is not None  # `ch` is a letter, `_` or `$`: the word pattern starts with exactly that
+            word = match.group(0)
             out.append(_JS_KEYWORDS.get(word, word))
             i += len(word)
         else:
@@ -194,7 +197,7 @@ class OpcodeEntry:
     function: FunctionReference | None = None
     builtin_function: BuiltinFunctionReference | None = None
 
-    def __init__(self, bytecode: str, hex_address: str, comment: str = "", opcode: str = "", args: str = ""):
+    def __init__(self, bytecode: str, hex_address: str, comment: str = "", opcode: str = "", args: str = "") -> None:
         self.bytecode = bytecode
         self.offset = hex_address
         self.address = self._safe_parse_address(hex_address)
@@ -203,7 +206,7 @@ class OpcodeEntry:
         self.args = args
         self._parse_comment()
 
-    def _parse_comment(self):
+    def _parse_comment(self) -> None:
 
         if not self.comment:
             return
@@ -299,7 +302,7 @@ class OpcodeEntry:
             self.jump_table = tuple(entries)
 
     @classmethod
-    def _parse_array_literal(cls, text: str):
+    def _parse_array_literal(cls, text: str) -> Any:
         # `undefined` is kept distinct from `null`/`None` (see
         # `JS_UNDEFINED`'s own docstring) rather than collapsed to `None`;
         # string contents are never touched (see `_normalize_js_literals`).
@@ -400,11 +403,11 @@ class OpcodeEntry:
             logger.warning("Invalid hex address %r, defaulting to 0", hex_address)
             return 0
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (f"OpcodeEntry(bytecode='{self.bytecode}', offset={self.offset}, address={self.address}, "
                 f"opcode='{self.opcode}', args='{self.args}', comment='{self.comment}')")
 
-    def to_dict(self):
+    def to_dict(self) -> dict[str, Any]:
         """Converts the OpcodeEntry object to a dictionary for JSON serialization."""
         return {
             "bytecode": self.bytecode,

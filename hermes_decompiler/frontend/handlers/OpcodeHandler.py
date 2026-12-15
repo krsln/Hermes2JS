@@ -4,13 +4,13 @@ import dataclasses
 import re
 from abc import ABC, abstractmethod
 
-from hermes_decompiler.backend.runtime import HermesAnalysis
 from hermes_decompiler.core.logging import get_logger
+from hermes_decompiler.frontend.analysis import AnalysisState
 from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import (
     Expression, Identifier, RawExpression, ObjectExpression,
     ArrayExpression, Literal, CallExpression, MemberExpression, ThisPlaceholder, BinaryExpression, NewExpression,
-    UndefinedLiteral, NullLiteral, StringLiteral, BooleanLiteral,
+    UndefinedLiteral, NullLiteral, StringLiteral, BooleanLiteral, NumericLiteral,
 )
 from .OpcodeTypes import OpcodeContext, ArgsPattern, OperandMode
 
@@ -48,7 +48,7 @@ class OpcodeHandler(ABC):
     # meant for genuine non-opcode helper/mixin classes.
     _abstract: bool = False
 
-    def __init_subclass__(cls, **kwargs):
+    def __init_subclass__(cls, **kwargs) -> None:
         super().__init_subclass__(**kwargs)
 
         if cls.__name__ == "OpcodeHandler":
@@ -120,7 +120,7 @@ class OpcodeHandler(ABC):
         return result
 
     @classmethod
-    def resolve_operand(cls, analysis: HermesAnalysis, reg: int, mode: "OperandMode") -> Expression:
+    def resolve_operand(cls, analysis: AnalysisState, reg: int, mode: "OperandMode") -> Expression:
         """
         Resolve a register operand according to `mode`. Single dispatch
         point shared by `BaseUnaryOperator` and `BaseBinaryOperator` (and
@@ -134,7 +134,7 @@ class OpcodeHandler(ABC):
         return cls.get_register_expression(analysis, reg)
 
     @staticmethod
-    def _restore_folded_constants(analysis: HermesAnalysis, state) -> None:
+    def _restore_folded_constants(analysis: AnalysisState, state) -> None:
         """A join read names the register, so every write that can reach it must print. A
         constant an earlier test consumed (`r4 = undefined` folded into `undefined === r8`) is
         in no fold's way any more and nothing else prints it (98/9611 `dt`: `r3.size = r4` on
@@ -145,7 +145,7 @@ class OpcodeHandler(ABC):
                 earlier.materialize()
 
     @classmethod
-    def get_register_reference(cls, analysis: HermesAnalysis, reg: int, materialize: bool = True) -> Identifier:
+    def get_register_reference(cls, analysis: AnalysisState, reg: int, materialize: bool = True) -> Identifier:
         """Always symbolic - never inlines the defining expression.
 
         Exception: a register whose only definition so far is a
@@ -202,7 +202,7 @@ class OpcodeHandler(ABC):
         return earlier.handler == "Mov" and earlier.value != value
 
     @staticmethod
-    def _null_is_a_merge(analysis: HermesAnalysis, state) -> bool:
+    def _null_is_a_merge(analysis: AnalysisState, state) -> bool:
         """The `null` a read sees is only one path's value: a join of paths that carry other values (F-349, F-350,
         F-351); the read names the register. Branch tests too (98/2671 `null !== null`)."""
         return (
@@ -211,7 +211,7 @@ class OpcodeHandler(ABC):
         )
 
     @classmethod
-    def get_member_base_expression(cls, analysis: HermesAnalysis, reg: int) -> Expression:
+    def get_member_base_expression(cls, analysis: AnalysisState, reg: int) -> Expression:
         """The object of a member read or store. A member of a bare `null`/`undefined` always throws, so a
         literal written on only some paths into a join cannot be what the read holds (`switch (typeof x) {
         case "undefined": r14 = null; ... } r14.status = "pending"`, 98/2044): the base is the register."""
@@ -226,8 +226,54 @@ class OpcodeHandler(ABC):
         return cls.get_register_expression(analysis, reg)
 
     @classmethod
+    def _copy_outlives_its_loop(cls, analysis, state, value) -> bool:
+        """A copy made inside a loop of a temporary the loop rewrites every iteration, read after the loop."""
+        return bool(
+                state.handler == "Mov" and isinstance(value, Identifier) and cls._is_register_alias(value)
+                and analysis.current_address is not None
+                and any(
+                    start <= state.definition.address <= end < analysis.current_address
+                    and any(start <= write <= end for write in analysis.loop_carried_writes.get(value.name, ()))
+                    for start, end in analysis.loop_ranges
+                )
+                # ...and the loop resets that temporary to a constant (`LoadConstUndefined r11` at the top of each
+                # iteration), so it cannot hold the copied value once the loop is over
+                and any(
+                    earlier.handler in ("LoadConstUndefined", "LoadConstNull", "LoadConstZero")
+                    and earlier.definition is not None
+                    and any(start <= earlier.definition.address <= end
+                            for start, end in analysis.loop_ranges if start <= state.definition.address <= end)
+                    for earlier in analysis.history.get(value.name, ())
+                )
+        )
+
+    @classmethod
+    def _is_stale_in_its_loop(cls, analysis, state, value, reg: int) -> bool:
+        """The value is a loop-carried shape the single linear scan may have taken from another iteration."""
+        return bool(
+            (
+                (
+                        not isinstance(value, MemberExpression)
+                        and (
+                                not (isinstance(value, Identifier) and not cls._is_register_alias(value))
+                                # A copy of a parameter (`Mov r20, r15`) is the parameter's name too, and as stale
+                                # once the loop rewrites the copy (98/9777: `r20 = r21.sibling` ends the body)
+                                or (state.handler in ("LoadParam", "LoadParamLong")
+                                    and analysis.is_rewritten_in_loop(reg))
+                                or (state.handler == "Mov"
+                                    and analysis.is_rewritten_in_loop(reg, state.definition.address))
+                        )
+                )
+                # A member read defined before the loop and rewritten inside it
+                or (isinstance(value, MemberExpression)
+                    and analysis.is_rewritten_in_loop(reg, state.definition.address))
+        )
+            and analysis.is_unsafe_loop_register(reg, state.definition.address)
+        )
+
+    @classmethod
     def get_register_expression(
-            cls, analysis: HermesAnalysis, reg: int, *, keep_placeholder: bool = False
+            cls, analysis: AnalysisState, reg: int, *, keep_placeholder: bool = False
     ) -> Expression:
         """
         Return the current expression assigned to a register.
@@ -345,6 +391,18 @@ class OpcodeHandler(ABC):
             analysis.history.get(state.definition.name, ())[state.version - 1].materialize()
             return Identifier(name=f"r{reg}")
 
+        # `r71 = param4 || 0` (`Mov r71, p; JmpTrue p; LoadConstZero r71`) tested by a jump far from the join (98/3523
+        # `parseURL`: `if (r71) goto ...` printed as `if (0)`): the `0` is what only one path wrote.
+        if (
+                isinstance(value, NumericLiteral) and state.handler in ("LoadConstZero", "LoadConstUInt8")
+                and analysis.is_join_value(state) and state.version > 0
+                and analysis.current_entry is not None and analysis.current_entry.opcode.startswith("Jmp")
+        ):
+            state.mark_read()
+            state.materialize()
+            analysis.history.get(state.definition.name, ())[state.version - 1].materialize()
+            return Identifier(name=f"r{reg}")
+
         # Try-boundary guard: a read that can throw stays where the `try` put it, so the
         # reader outside the range reads the register (98/13768 `typeof p.aborted`).
         # A register that held another value before the `try` and is written inside it: the reader after the `try` sees
@@ -369,24 +427,7 @@ class OpcodeHandler(ABC):
         # A copy made inside a loop of a temporary that the loop rewrites each iteration (`Mov r4, r11` where the body
         # starts with `r11 = undefined`), read AFTER the loop: `r11` no longer holds the copied value there, the copy
         # is the only holder (98/5415 `r7 = r11` after `for (const [r8, r4] of ...)`).
-        if (
-                state.handler == "Mov" and isinstance(value, Identifier) and cls._is_register_alias(value)
-                and analysis.current_address is not None
-                and any(
-                    start <= state.definition.address <= end < analysis.current_address
-                    and any(start <= write <= end for write in analysis.loop_carried_writes.get(value.name, ()))
-                    for start, end in analysis.loop_ranges
-                )
-                # ...and the loop resets that temporary to a constant (`LoadConstUndefined r11` at the top of each
-                # iteration), so it cannot hold the copied value once the loop is over
-                and any(
-                    earlier.handler in ("LoadConstUndefined", "LoadConstNull", "LoadConstZero")
-                    and earlier.definition is not None
-                    and any(start <= earlier.definition.address <= end
-                            for start, end in analysis.loop_ranges if start <= state.definition.address <= end)
-                    for earlier in analysis.history.get(value.name, ())
-                )
-        ):
+        if cls._copy_outlives_its_loop(analysis, state, value):
             state.mark_read()
             state.materialize()
 
@@ -417,24 +458,7 @@ class OpcodeHandler(ABC):
         # shapes while leaving the known-safe patterns alone.
         # A parameter's own name is exempt above only while nothing rewrites its register inside the loop
         # that holds the read (96/4846 `binarySubdivide`: `Mov r11, r15` ends the body, `Sub r0, r10, r11` starts it).
-        if (
-                (
-                        not isinstance(value, MemberExpression)
-                        and (
-                                not (isinstance(value, Identifier) and not cls._is_register_alias(value))
-                                # A copy of a parameter (`Mov r20, r15`) is the parameter's name too, and as stale
-                                # once the loop rewrites the copy (98/9777: `r20 = r21.sibling` ends the body)
-                                or (state.handler in ("LoadParam", "LoadParamLong")
-                                    and analysis.is_rewritten_in_loop(reg))
-                                or (state.handler == "Mov"
-                                    and analysis.is_rewritten_in_loop(reg, state.definition.address))
-                        )
-                )
-                # A member read defined before the loop and rewritten inside it
-                or (isinstance(value, MemberExpression)
-                    and analysis.is_rewritten_in_loop(reg, state.definition.address))
-        ) and \
-                analysis.is_unsafe_loop_register(reg, state.definition.address):
+        if cls._is_stale_in_its_loop(analysis, state, value, reg):
             state.mark_read()
             state.materialize()
             # The loop rewrites this register further down: that write is what the next iteration reads here, so it
@@ -523,7 +547,7 @@ class OpcodeHandler(ABC):
         return Identifier(name=f"r{reg}")
 
     @classmethod
-    def resolve_call_argument(cls, analysis: HermesAnalysis, reg: int) -> Expression:
+    def resolve_call_argument(cls, analysis: AnalysisState, reg: int) -> Expression:
         state = analysis.get_register_state(reg)
 
         if state is None:
@@ -591,7 +615,7 @@ class OpcodeHandler(ABC):
         return Identifier(name=f"r{reg}")
 
     @classmethod
-    def resolve_condition_argument(cls, analysis: HermesAnalysis, reg: int) -> Expression:
+    def resolve_condition_argument(cls, analysis: AnalysisState, reg: int) -> Expression:
         state = analysis.get_register_state(reg)
 
         if state is None:

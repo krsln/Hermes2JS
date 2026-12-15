@@ -32,7 +32,12 @@ class BasicBlock:
     same input, run after run.
     """
 
-    def __init__(self, block_id: int, address: int):
+    # Set on copies made by the duplication passes (see `SharedTailDuplicationCfgPass`, `FallThroughLayoutCfgPass`);
+    # declared for the type checker only, an ordinary block has neither.
+    tail_copy: bool
+    follows: "BasicBlock"
+
+    def __init__(self, block_id: int, address: int) -> None:
         self.id = block_id
         self.address = address
 
@@ -61,5 +66,5 @@ class BasicBlock:
     def last_instruction(self) -> OpcodeResult | None:
         return self.instructions[-1] if self.instructions else None
 
-    def add_instruction(self, result: OpcodeResult):
+    def add_instruction(self, result: OpcodeResult) -> None:
         self.instructions.append(result)

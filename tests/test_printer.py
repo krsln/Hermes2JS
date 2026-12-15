@@ -89,7 +89,7 @@ def _js(hasm: str, function_id: int) -> str:
 def test_hbc96_window_top_follows_frame_size():
     js = _js(_HASM_96, 2877)
 
-    assert "copyDataProperties(r10, r9)" in js
+    assert "copyDataProperties(r0, r9)" in js  # the `r10 = r0` copy folds into the call
 
 
 def test_hbc98_window_top_ignores_unrelated_recent_write_above_it():
@@ -148,7 +148,7 @@ def test_the_read_keeps_its_register():
     out = _render()
 
     assert "r3 = console.log;" in out
-    assert "r9 = r3;" in out
+    assert "apply(r3, r2, r4)" in out  # the copy `r9 = r3` folds into the call
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

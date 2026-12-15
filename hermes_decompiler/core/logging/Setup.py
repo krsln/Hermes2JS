@@ -51,7 +51,7 @@ def configure_logging(*, level: int = logging.INFO, use_color: bool | None = Non
         use_color = getattr(handler.stream, "isatty", lambda: False)()
 
     if use_color:
-        formatter = ColorFormatter(_FORMAT, datefmt=_DATEFMT)
+        formatter: logging.Formatter = ColorFormatter(_FORMAT, datefmt=_DATEFMT)
     else:
         formatter = logging.Formatter(_FORMAT, datefmt=_DATEFMT)
 

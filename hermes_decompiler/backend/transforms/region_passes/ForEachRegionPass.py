@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import re
 from types import SimpleNamespace
 
@@ -20,9 +22,10 @@ from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.ir import Expression
 from hermes_decompiler.ir.Operators import BinaryOperator, UnaryOperator
 from hermes_decompiler.ir.expressions import (
-    ArrayExpression, AssignmentExpression, BinaryExpression, CallExpression, Identifier, MemberExpression,
-    UnaryExpression, UndefinedLiteral,
+    ArrayExpression, AssignmentExpression, BinaryExpression, BooleanLiteral, CallExpression, Identifier, MemberExpression,
+    NumericLiteral, StringLiteral, UnaryExpression, UndefinedLiteral,
 )
+from hermes_decompiler.ir.expressions import NullLiteral
 from hermes_decompiler.ir.expressions.Collections import SpreadElement
 from hermes_decompiler.ir.statements import BreakStatement, ContinueStatement
 from hermes_decompiler.ir.terminators import TerminatorReturn, TerminatorThrow
@@ -48,6 +51,12 @@ def _is_plain_register_copy(instr) -> bool:
             is_bare_register(value)
             or (isinstance(value, Identifier) and re.fullmatch(r"param\d+", value.name) is not None)
     )
+
+
+def _is_carried_constant(instr) -> bool:
+    """`rN = true;` (a literal, no statement): a loop variable the body sets, re-primed at the top of a `for-in`
+    header (96/2321 `recomputePluginOrdering`). It stays in the loop."""
+    return instr.statement is None and isinstance(instr.value, (BooleanLiteral, NumericLiteral, StringLiteral, NullLiteral, UndefinedLiteral))
 
 
 def _prints_nothing(item) -> bool:
@@ -294,7 +303,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         self._drop_exit_test(loop)
         self._fold_binding_pattern(loop)
 
-    def _drop_exit_test(self, loop: LoopRegion) -> None:
+    def _drop_exit_test(self, loop: LoopRegion, strict: bool = False) -> None:
         """`for (x of xs) { if (rN === undefined) continue outer; ... }` -> the `if` goes.
 
         When the loop is the last thing in the body of an enclosing loop, the iterator's done test jumps to that
@@ -302,13 +311,13 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         96/1303 `processColorStops`). A `for-of` ends by itself and falls into the same latch, so the test is
         noise (and reads a register the body sets only after it). Only when nothing follows the loop on the way
         up to that enclosing loop."""
-        child = self._exit_test(loop)
+        child = self._exit_test(loop, strict)
 
         if child is not None:
             loop.body.children.remove(child)
             loop.body.invalidate_coverage()
 
-    def _exit_test(self, loop: LoopRegion):
+    def _exit_test(self, loop: LoopRegion, strict: bool = False) -> Any:
         """The `if (rN === undefined) continue outer;` among the first children of `loop`'s body, or None."""
         for child in loop.body.children[:3]:
             if not isinstance(child, IfRegion):
@@ -332,7 +341,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
             if not (len(statements) == 1 and isinstance(statements[0], ContinueStatement)):
                 return None
 
-            target = self._enclosing_loop_it_ends(loop)
+            target = self._enclosing_loop_it_ends(loop, strict)
 
             if target is None or statements[0].label is None or statements[0].label.name != getattr(target.label, "name", target.label):
                 return None
@@ -342,7 +351,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         return None
 
     @staticmethod
-    def _enclosing_loop_it_ends(loop: LoopRegion):
+    def _enclosing_loop_it_ends(loop: LoopRegion, strict: bool = False) -> Any:
         """The loop whose body `loop` is the very last thing of (through `if`/`try` arms), else None."""
         node = loop
 
@@ -376,6 +385,15 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
                     return None
             elif isinstance(parent, LoopRegion):
                 return parent if parent.body is node else None
+            elif strict and isinstance(parent, IfRegion):
+                # `if (guard) { <latch code>; continue; } else { for-in }`: the loop's exit lands on the latch code
+                # the other arm prints, so the done test is not noise (96/1132 `processBoxShadow`).
+                other = parent.else_body if parent.then_body is node else parent.then_body
+
+                if other is not None and any(
+                        not _prints_nothing(block) for block in getattr(other, "covered_blocks", ())
+                ):
+                    return None
 
             node = parent
 
@@ -392,7 +410,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         if not isinstance(element, int) or not isinstance(loop.body, SequenceRegion):
             return
 
-        found = []
+        found: list[Any] = []
 
         for child in loop.body.children:
             if not isinstance(child, BasicBlock):
@@ -445,6 +463,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
 
         for item in pattern.elements:
             if isinstance(item, SpreadElement):
+                assert isinstance(item.argument, Identifier)
                 names.append(f"...{item.argument.name}")
             elif isinstance(item, Identifier):
                 names.append(item.name)
@@ -456,7 +475,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
 
         loop.loop_binding = f"[{', '.join(names)}]"
 
-    def _printed_blocks(self):
+    def _printed_blocks(self) -> SimpleNamespace:
         """The blocks the region tree still prints, as a `cfg`-like view for `_reads_register_by_name`.
 
         A copy whose value was inlined into its uses prints nothing and is left out."""
@@ -502,7 +521,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         if loop.loop_kind is not LoopKind.WHILE:
             return
 
-        next_call, next_instr, header_block = self._match_header_call(loop, "next")
+        next_call, next_instr, header_block = self._match_header_call(loop, "next", max_copies=8)
 
         if next_call is None:
             return
@@ -518,8 +537,14 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         loop.iterable = obj
         loop.loop_binding = next_instr.dest_reg
 
-        self._strip_next_call_scaffold(header_block, next_instr, keep_read_copy=lambda copy: self._copy_is_read(copy, loop))
+        # More than the one priming copy: the others are the loop-carried variables of the body, and what code after
+        # the loop reads from them cannot be told apart from scaffolding here, so none of them goes.
+        carried = header_block.instructions.index(next_instr) > 1
+
+        self._strip_next_call_scaffold(
+            header_block, next_instr, keep_read_copy=lambda copy: carried or self._copy_is_read(copy, loop))
         self._for_in_loops.append(loop)
+        self._drop_exit_test(loop, strict=True)
 
     def _copy_is_read(self, copy, loop) -> bool:
         """A `Mov` in front of `GetNextPName` is not an iterator priming copy: the completion-value copy
@@ -547,20 +572,26 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         such an object runs zero times anyway, so once the loop is a for-in the
         guard and the list's own definition say nothing the loop does not.
         Only when the loop is the guard's whole `then` arm, the guard has no
-        `else`, and no later code names the list register.
+        `else`, and no later code names the list register. When other code
+        shares the arm, the guard stays but tests `obj != null` instead.
         """
         arm = loop.parent
         guard = getattr(arm, "parent", None)
 
+        if isinstance(arm, SequenceRegion) and self._drop_continue_guard(loop, arm):
+            return
+
         if not isinstance(arm, SequenceRegion) or not isinstance(guard, IfRegion):
+            return
+
+        if guard.else_body is arm:
+            self._merge_inverted_guard(loop, guard)
             return
 
         if guard.then_body is not arm or guard.else_body is not None:
             return
 
-        if [c for c in arm.children if not (isinstance(c, BasicBlock) and not c.instructions)] != [loop]:
-            return
-
+        whole_arm = [c for c in arm.children if not (isinstance(c, BasicBlock) and not c.instructions)] == [loop]
         condition = guard.condition
 
         if not (
@@ -576,7 +607,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         register = int(condition.left.name[1:])
         outer = guard.parent
 
-        if not isinstance(outer, SequenceRegion) or guard not in outer.children:
+        if whole_arm and (not isinstance(outer, SequenceRegion) or guard not in outer.children):
             return
 
         definition = None
@@ -602,12 +633,45 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
 
         guard.condition = None
 
+        # A later for-of/for-in that binds the same register name re-writes it
+        # at the start of every iteration, so reads inside it are of the
+        # binding, not of the list.
+        rebound = [
+            b for other in self._loops
+            if other is not loop
+            and other.loop_binding == register
+            and other.covered_blocks
+            and min(b.address for b in other.covered_blocks) > instr.address
+            for b in other.covered_blocks
+        ]
+
         try:
-            read_later = _reads_register_by_name(live, register, instr.address, root=self.graph.root)
+            read_later = _reads_register_by_name(
+                live, register, instr.address, root=self.graph.root, ignore_blocks=rebound
+            )
         finally:
             guard.condition = condition
 
         if read_later:
+            return
+
+        if not whole_arm:
+            # Code after the loop shares the guard's arm, so the guard still
+            # decides whether that code runs: keep it, but test the object
+            # itself (`GetPNameList` is `undefined` exactly for null/undefined).
+            if not (isinstance(loop.iterable, Identifier)):
+                return
+
+            later = block.instructions[block.instructions.index(instr) + 1:]
+
+            if any(i.dest_reg is not None and f"r{i.dest_reg}" == loop.iterable.name for i in later):
+                return
+
+            guard.condition = BinaryExpression(loop.iterable, BinaryOperator.NOT_EQUAL, NullLiteral())
+            block.instructions.remove(instr)
+            return
+
+        if not isinstance(outer, SequenceRegion):
             return
 
         index = outer.children.index(guard)
@@ -616,7 +680,201 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         outer.invalidate_coverage()
         block.instructions.remove(instr)
 
-    def _resolve_identifier(self, expr: Expression, before_instr, before_block: BasicBlock):
+    def _drop_continue_guard(self, loop: LoopRegion, sequence: SequenceRegion) -> bool:
+        """`if (rN === undefined) { continue; } for (k in obj) { if (rK === undefined) continue outer; ... }`
+        -> `for (k in obj) { ... }` (98/13551 `build`).
+
+        The loop is the guard's next sibling and ends the enclosing loop, so both the guard (`GetPNameList` is
+        `undefined` only for null/undefined, which loop zero times) and the exit test fall into the same latch."""
+        children = [c for c in sequence.children if not (isinstance(c, BasicBlock) and not c.instructions)]
+
+        if loop not in children or children.index(loop) == 0:
+            return False
+
+        guard = children[children.index(loop) - 1]
+        condition = getattr(guard, "condition", None)
+
+        if not (
+                isinstance(guard, IfRegion)
+                and guard.else_body is None
+                and isinstance(condition, BinaryExpression)
+                and condition.operator == BinaryOperator.STRICT_EQUAL
+                and isinstance(condition.left, Identifier)
+                and isinstance(condition.right, UndefinedLiteral)
+                and condition.left.name[0] == "r"
+                and condition.left.name[1:].isdigit()
+                and isinstance(guard.then_body, SequenceRegion)
+        ):
+            return False
+
+        then_blocks: Any = guard.then_body.children
+
+        if not (
+                all(isinstance(c, BasicBlock) for c in then_blocks)
+                and [i for b in then_blocks for i in b.instructions if i.statement is not None or i.dest_reg is not None]
+                and all(
+                    i.dest_reg is None and (i.statement is None or isinstance(i.statement, ContinueStatement))
+                    for b in then_blocks for i in b.instructions
+                )
+                and any(isinstance(i.statement, ContinueStatement) and i.statement.label is None
+                        for b in then_blocks for i in b.instructions)
+        ):
+            return False
+
+        exit_test = self._exit_test(loop)
+        target = self._enclosing_loop_it_ends(loop)
+        node: Any = guard
+
+        while node is not None and not isinstance(node, LoopRegion):
+            node = getattr(node, "parent", None)
+
+        # (An exit test already dropped by `_drop_exit_test` proved the same thing: nothing follows the loop up to
+        # the latch the guard's `continue` goes to.)
+        if target is None or node is not target:
+            return False
+
+        register = int(condition.left.name[1:])
+        definition = None
+
+        for block in self.cfg.blocks:
+            for instr in block.instructions:
+                if (
+                        instr.dest_reg == register
+                        and instr.handler == "GetPNameList"
+                        and self._match_call(instr.value, "HermesPropertyIterator") is loop.iterable
+                        and (definition is None or instr.address > definition[1].address)
+                ):
+                    definition = (block, instr)
+
+        if definition is None:
+            return False
+
+        block, instr = definition
+        live = SimpleNamespace(blocks=[b for b in self.cfg.blocks if b in self.graph.root.covered_blocks])
+        guard.condition = None
+
+        try:
+            read_later = _reads_register_by_name(live, register, instr.address, root=self.graph.root)
+        finally:
+            guard.condition = condition
+
+        if read_later:
+            return False
+
+        if exit_test is not None:
+            loop.body.children.remove(exit_test)
+            loop.body.invalidate_coverage()
+
+        sequence.children.remove(guard)
+        sequence.invalidate_coverage()
+        block.instructions.remove(instr)
+
+        return True
+
+    def _merge_inverted_guard(self, loop: LoopRegion, guard: IfRegion) -> None:
+        """`if (rN === undefined) { A; continue; } else { for (k in obj) { if (rK === undefined) continue outer; ... } }`
+        -> `for (k in obj) { ... } A;`
+
+        `GetPNameList` is `undefined` for a null/undefined object and the loop then runs zero times, so both ways meet
+        at the code after the loop, which the structurer printed in the guard's `then` arm and reached from the loop by
+        a labeled `continue`: for an object with keys `A` never ran (96/1132 `processBoxShadow` lost its `push`).
+        Only when the `then` arm is that one block of code ending in the plain `continue` of the loop the `for-in` ends,
+        the loop's exit test is the `continue` to that same loop, and nothing reads the list register afterwards."""
+        condition = guard.condition
+        arm = loop.parent
+
+        if not (
+                isinstance(condition, BinaryExpression)
+                and condition.operator == BinaryOperator.STRICT_EQUAL
+                and isinstance(condition.left, Identifier)
+                and isinstance(condition.right, UndefinedLiteral)
+                and condition.left.name[0] == "r"
+                and condition.left.name[1:].isdigit()
+                and isinstance(arm, SequenceRegion)
+                and [c for c in arm.children if not (isinstance(c, BasicBlock) and not c.instructions)] == [loop]
+        ):
+            return
+
+        outer = guard.parent
+        then_blocks: Any = guard.then_body.children if isinstance(guard.then_body, SequenceRegion) else None
+
+        if not (
+                isinstance(outer, SequenceRegion)
+                and guard in outer.children
+                and then_blocks
+                and all(isinstance(c, BasicBlock) for c in then_blocks)
+        ):
+            return
+
+        statements = [(b, i) for b in then_blocks for i in b.instructions if i.statement is not None]
+
+        if not (
+                len(statements) == 1
+                and isinstance(statements[0][1].statement, ContinueStatement)
+                and statements[0][1].statement.label is None
+                and statements[0][0] is then_blocks[-1]
+                and statements[0][1] is then_blocks[-1].instructions[-1]
+        ):
+            return
+
+        exit_test = self._exit_test(loop)
+        target = self._enclosing_loop_it_ends(loop)
+
+        if exit_test is None or target is None:
+            return
+
+        # The `then` arm's bare `continue` must land on the same loop the exit test names.
+        node: Any = guard
+
+        while node is not None and not isinstance(node, LoopRegion):
+            node = getattr(node, "parent", None)
+
+        if node is not target:
+            return
+
+        register = int(condition.left.name[1:])
+        definition = None
+
+        for block in self.cfg.blocks:
+            for instr in block.instructions:
+                if (
+                        instr.dest_reg == register
+                        and instr.handler == "GetPNameList"
+                        and self._match_call(instr.value, "HermesPropertyIterator") is loop.iterable
+                        and (definition is None or instr.address > definition[1].address)
+                ):
+                    definition = (block, instr)
+
+        if definition is None:
+            return
+
+        block, instr = definition
+        live = SimpleNamespace(blocks=[b for b in self.cfg.blocks if b in self.graph.root.covered_blocks])
+        guard.condition = None
+
+        try:
+            read_later = _reads_register_by_name(live, register, instr.address, root=self.graph.root)
+        finally:
+            guard.condition = condition
+
+        if read_later:
+            return
+
+        statements[0][1].statement = None
+        loop.body.children.remove(exit_test)
+        loop.body.invalidate_coverage()
+
+        index = outer.children.index(guard)
+        outer.children[index:index + 1] = [loop, *then_blocks]
+        loop.parent = outer
+
+        for moved in then_blocks:
+            moved.parent = outer
+
+        outer.invalidate_coverage()
+        block.instructions.remove(instr)
+
+    def _resolve_identifier(self, expr: Expression, before_instr, before_block: BasicBlock) -> Any:
         """Resolve a possibly-still-bare register reference to its defining expression.
 
         Thin wrapper around `transforms.shared.resolve_identifier` - the
@@ -639,7 +897,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         return None
 
     @staticmethod
-    def _match_header_call(loop: LoopRegion, method_name: str):
+    def _match_header_call(loop: LoopRegion, method_name: str, max_copies: int = 1) -> tuple[Any, Any, Any]:
         """Match the header against `<x>.method_name()`, tolerating one
         priming `Mov` immediately before it.
 
@@ -657,8 +915,9 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         is what recognizes hbc98's for-of/for-in at all; see
         `_strip_next_call_scaffold` for removing it once recognized.
 
-        Deliberately tolerates AT MOST one such leading instruction,
-        and only when it's a plain register-to-register copy: scanning
+        Deliberately tolerates AT MOST `max_copies` such leading
+        instructions (1 for for-of, up to 8 for for-in, whose header
+        carries loop variables), and only when it's a plain register-to-register copy: scanning
         further, or accepting anything else there, risks matching a
         `.next()` call that isn't this scaffold at all - e.g. one that
         genuinely runs after real loop-body content on a prior
@@ -678,18 +937,21 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         if call is not None:
             return call, instructions[0], header
 
-        if (
-                len(instructions) > 1
-                and _is_plain_register_copy(instructions[0])
-        ):
-            call = ForEachRegionPass._match_next_call_instr(instructions[1], method_name)
+        # A `for-in` whose body assigns variables carries them through copies at the top of the header (`r23 = r6;
+        # r22 = r5; r3 = r23; ...`, 96/1339 `parseDropShadow`): any run of plain copies up to `max_copies` before the
+        # call. They stay in the loop (the body reads them); only the call's own scaffold is removed.
+        for index in range(min(max_copies, len(instructions) - 1)):
+            if not (_is_plain_register_copy(instructions[index]) or _is_carried_constant(instructions[index])):
+                break
+
+            call = ForEachRegionPass._match_next_call_instr(instructions[index + 1], method_name)
             if call is not None:
-                return call, instructions[1], header
+                return call, instructions[index + 1], header
 
         return None, None, None
 
     @staticmethod
-    def _match_next_call_instr(instr, method_name: str):
+    def _match_next_call_instr(instr, method_name: str) -> Any:
         value = instr.value
         if not isinstance(value, CallExpression):
             return None
@@ -707,7 +969,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         return value
 
     @staticmethod
-    def _match_call(expr: Expression, callee_name: str):
+    def _match_call(expr: Expression, callee_name: str) -> Any:
         """Return the single argument of `callee_name(arg)`, or None.
 
         Matches the exact pseudo-call shape produced by IteratorBegin
@@ -723,7 +985,7 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         return None
 
     @staticmethod
-    def _close_scaffold(try_region: TryRegion):
+    def _close_scaffold(try_region: TryRegion) -> Any:
         """The body that carries this try's iterator-close, or None.
 
         Hermes lowers a for-of's IteratorClose as an exception handler

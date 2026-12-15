@@ -857,3 +857,163 @@ def test_a_register_written_in_a_try_is_read_by_name_after_it():
 
     assert "if (r1) {\n        r12 = r1;" in out
     assert "r12 = null" not in out
+
+
+# ----------------------------------------------------------------------------------------------------
+# catch_only_merge (99/14578 `process`)
+#
+#     for (x of xs) { try { f(x) } catch (e) { m = (typeof e === "object" && e != null && "message" in e) ? e.message : e;
+#                                              console.warn(..., m) } }
+#
+# The guards in the catch merge in the `console.warn` tail, which only the handler reaches; the `try` body jumps past it
+# to the loop's latch. The catch stopped at that tail, so the tail was printed after the `try` and the body's exit
+# stayed a `goto`. The catch now stops at the exit the body jumps to.
+# ----------------------------------------------------------------------------------------------------
+
+def test_the_tail_the_catch_guards_merge_in_stays_in_the_catch():
+    code = _render("try_catch_only_merge_99_14578.hasm", 14578)
+
+    assert "goto" not in code
+    assert code.index("} catch (caughtException) {") < code.index("console.warn(")
+    assert code.index("console.warn(") < code.rindex("}\n    }\n}")
+
+
+# ----------------------------------------------------------------------------------------------------
+# try_last_in_loop_body (99/3538 `doNotifyResizeObservers`)
+#
+#     for (id of ids) { ...; if (observer) { try { callback.call(...) } catch (e) { console.error(e) } } }
+#
+# The try body leaves through two empty `jmp` blocks that end at the loop header. The `try` is the last statement of the
+# loop body (inside two `if`s), so that jump is the implied next iteration; the pass only knew a following sibling as
+# the place the `try` falls into and left it as `goto label_N`.
+# ----------------------------------------------------------------------------------------------------
+
+def test_a_try_ending_a_loop_body_needs_no_jump_to_the_header():
+    code = _render("try_last_in_loop_99_3538.hasm", 3538)
+
+    assert "goto" not in code
+    assert "} catch (caughtException) {" in code
+
+
+# ----------------------------------------------------------------------------------------------------
+# block_id_collision (99/12858 `anonymous`)
+#
+# Passes took a new block's id as `max(b.id for b in cfg.blocks) + 1`. A synthetic block that lives in the region tree
+# only (a labeled `continue`, a loop `break`) is not in `cfg.blocks`, so the next block got ITS id: two blocks, one key of
+# `RegionGraph.block_owner`, and the second never took part in any later pass - here the `return r0` that IfTailMerge
+# made of two returns was never resolved to `undefined`, and the function ended in `return r0;` for a register nobody
+# assigns.
+# ----------------------------------------------------------------------------------------------------
+
+def test_a_synthetic_block_does_not_hand_its_id_to_the_next_block():
+    from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
+
+    cfg = CFG()
+    cfg.blocks = [BasicBlock(1, address=0), BasicBlock(2, address=4)]
+
+    first = cfg.allocate_block_id()  # a synthetic block takes it and never joins `cfg.blocks`
+    second = cfg.allocate_block_id()
+
+    assert (first, second) == (3, 4)
+
+
+def test_a_return_merged_after_a_synthetic_block_is_still_resolved():
+    hasm = (_DATA / "block_id_collision_99_12858.hasm").read_text(encoding="utf-8")
+    code = Decompiler.render(Decompiler.build_context(hasm, 12858, strict=False), verbose=False, raw=False)
+
+    assert "return r0" not in code
+
+
+def _finally_span_of_handler(monkeypatch, target: int) -> list:
+    """The items `_FinallyAttacher._extract_finally_items` takes for the handler that goes to `target` in 96/775,
+    taken at the point `TryStructurer.run` starts (the tree as `IfStructurer` left it)."""
+    from hermes_decompiler.backend.transforms.structurers.try_structurer._finally_attacher import _FinallyAttacher
+    from hermes_decompiler.backend.transforms.structurers.try_structurer.try_structurer import TryStructurer
+
+    taken: dict = {}
+
+    def run(self):
+        handler = next(h for h in self.cfg.exception_handlers if h["target"] == target)
+        taken["items"] = _FinallyAttacher(self.graph)._extract_finally_items(handler["handler_block"], self.cfg)
+
+    monkeypatch.setattr(TryStructurer, "run", run)
+    hasm = (Path(__file__).parent / "data" / "iterator_close_finally_copies_96_775.hasm").read_text()
+    Decompiler.render(Decompiler.build_context(hasm, 775, strict=False), verbose=False, raw=False)
+
+    return taken["items"]
+
+
+@pytest.mark.parametrize("target, count", [(0x1dc, 6), (0x171, 2), (0x1cd, 2), (0x224, 2)])
+def test_a_finally_that_only_leaves_the_function_spans_its_whole_body(monkeypatch, target, count):
+    """96/775 (F-304): the cleanup copies end in `return`/`throw` only, so the handler block has no post-dominator
+    to end its span at. The span is the siblings the handler block dominates: `0x1dc` is `Catch`, the `if (!done &&
+    ...)`, the `Mov`, `if (r2) throw ... else throw ...` and the inner handler `0x224` with its own `if`; the
+    others are the `Catch` and the `if (r2) ...` behind it (the next sibling is not dominated)."""
+    assert len(_finally_span_of_handler(monkeypatch, target)) == count
+
+
+def test_a_finally_whose_block_ends_in_its_own_rethrow_keeps_one_block():
+    """96/6672 `_anon_0_`: the handler block holds the cleanup and ends in the rethrow, and the next sibling is the
+    block of another handler that the dominator tree (it has the exception edges) also puts under it. The span is
+    the one block: with the dominated siblings in it the rethrow stayed inside the `finally` (`throw
+    caughtException;` as its last statement) and the copy after the `try` body was not stripped."""
+    hasm = (Path(__file__).parent / "data" / "finally_own_rethrow_96_6672.hasm").read_text()
+    out = Decompiler.render(Decompiler.build_context(hasm, 6672, strict=False), verbose=False, raw=False)
+
+    assert out.count("throw caughtException;") == 1
+    assert out.count("this.downloading = false;") == 1
+
+
+@pytest.mark.xfail(strict=True, reason="F-304: three copies of one `finally`, each with its own handler, are not merged")
+def test_iterator_close_finally_copies_print_no_goto():
+    """96/775 Babel `_iterableToArrayLimit`: the only `goto` left in the 96/98/99 output.
+
+    Strict xfail: when F-304 is fixed this starts to pass and must be turned into a normal test
+    (and given a check that `r0` is not thrown and no register is read before it is assigned).
+    """
+    hasm = (Path(__file__).parent / "data" / "iterator_close_finally_copies_96_775.hasm").read_text()
+    out = Decompiler.render(Decompiler.build_context(hasm, 775, strict=False), verbose=False, raw=False)
+    assert "goto" not in out.replace("`goto", "")
+
+
+@pytest.mark.xfail(strict=True, reason="F-304: the three copies of the cleanup are printed three times")
+def test_iterator_close_finally_copies_print_one_cleanup_and_no_unassigned_register():
+    """96/775 target shape (F-304, the decision of 2026-12-10: the post-`catch` copy stays the printed `finally`).
+
+    Babel's `for ... of` close is `try { loop } catch (e) { _d = true; _e = e } finally { try { if (!_n &&
+    it.return != null) it.return() } finally { if (_d) throw _e } }`: the cleanup's `.return()` call is printed
+    once (it is three times now, one per copy), and `return r3` (a register nothing assigns) does not remain.
+    """
+    hasm = (Path(__file__).parent / "data" / "iterator_close_finally_copies_96_775.hasm").read_text()
+    out = Decompiler.render(Decompiler.build_context(hasm, 775, strict=False), verbose=False, raw=False)
+
+    assert out.count(".return()") == 1
+    assert "return r3" not in out
+
+
+def test_a_catch_binding_that_code_after_the_catch_reads_stays_an_assignment():
+    """96/775 (F-304 part 3): `Catch r0` is `_e = err` of Babel's `for ... of` close and the copies of the cleanup
+    that the `catch` falls out into read `r0` (`if (_d) throw _e`). The binding was dropped, so `throw r0` read a
+    register nothing assigned; it is `r0 = caughtException;` in the catch now."""
+    hasm = (Path(__file__).parent / "data" / "iterator_close_finally_copies_96_775.hasm").read_text()
+    out = Decompiler.render(Decompiler.build_context(hasm, 775, strict=False), verbose=False, raw=False)
+
+    assert "r0 = caughtException;" in out
+
+
+def _render_fixture(name: str, index: int) -> str:
+    hasm = (Path(__file__).parent / "data" / name).read_text()
+
+    return Decompiler.render(Decompiler.build_context(hasm, index, strict=False), verbose=False, raw=False)
+
+
+def test_a_catch_register_that_the_join_reads_is_assigned_from_the_exception():
+    """99/841: `try { MaskedView = require(..).default } catch {}`, then `r3 != null` reads `r3`, which is the
+    register `Catch r3` bound on the catch path, so the binding stays."""
+    assert "r3 = caughtException;" in _render_fixture("catch_register_read_after_catch_99_841.hasm", 841)
+
+
+def test_a_catch_register_that_every_path_writes_first_gets_no_binding():
+    """96/7575 `decode`: `catch (e) {}` falls into `r1 = r2 || []`, which writes `r1` before anything reads it, so
+    the exception is not bound to `r1`."""
+    assert "= caughtException" not in _render_fixture("catch_register_written_after_catch_96_7575.hasm", 7575)

@@ -106,7 +106,7 @@ class ConditionalContinueRegionPass(RegionPass, RegionVisitor):
         block.instructions.pop()
         block.terminator = None
 
-        new_id = max((b.id for b in self.cfg.blocks), default=0) + 1
+        new_id = self.cfg.allocate_block_id()
         marker = BasicBlock(new_id, address=-1)
         entry = OpcodeEntry(bytecode="<synthetic>: ContinueStatement", hex_address="")
         marker.instructions.append(OpcodeResult(entry, statement=ContinueStatement(label=None)))
@@ -120,6 +120,7 @@ class ConditionalContinueRegionPass(RegionPass, RegionVisitor):
         if_region.then_body = then_body
         if_region.else_body = None
 
+        assert owner is not None
         self.graph.insert_at(owner, owner.children.index(block) + 1, if_region)
         self._rejoin_else_arm(owner, block)
 
@@ -169,6 +170,7 @@ class ConditionalContinueRegionPass(RegionPass, RegionVisitor):
             return
 
         then_body = parent.then_body
+        assert parent.condition is not None
         parent.condition = negate_condition(parent.condition)
         parent.then_body = owner
         parent.else_body = None

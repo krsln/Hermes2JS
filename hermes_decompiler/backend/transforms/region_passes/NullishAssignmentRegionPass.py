@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
@@ -106,7 +108,7 @@ class NullishAssignmentRegionPass(RegionPass, RegionVisitor):
     # Main pattern
     # ------------------------------------------------------------------
 
-    def _try_fold(self, if_region: IfRegion):
+    def _try_fold(self, if_region: IfRegion) -> Any:
         """
         Try to transform:
 
@@ -404,7 +406,7 @@ class NullishAssignmentRegionPass(RegionPass, RegionVisitor):
             self,
             register_name: str,
             if_region: IfRegion,
-    ):
+    ) -> Any:
         """
         Find the nearest dominating definition of `register_name`
         immediately before the IfRegion in its parent SequenceRegion.

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from hermes_decompiler.backend.regions import (
     IfRegion,
     SequenceRegion,
@@ -57,12 +59,12 @@ class _ComparisonChainSwitchBuilder:
     correct, if less tidy, result.
     """
 
-    def __init__(self, graph):
+    def __init__(self, graph) -> None:
         self.graph = graph
 
     def try_build(self, region: SequenceRegion, root: IfRegion, min_cases: int) -> bool:
-        self._pending_peels = []
-        self._tail = []
+        self._pending_peels: list[Any] = []
+        self._tail: list[Any] = []
         self._tail_may_follow = bool(region.children) and region.children[-1] is root
         chain = self._match_chain(root)
 
@@ -102,7 +104,7 @@ class _ComparisonChainSwitchBuilder:
     # Comparison-chain matching
     # -------------------------------------------------------------
 
-    def _match_chain(self, root: IfRegion):
+    def _match_chain(self, root: IfRegion) -> Any:
         """Walk root's `else if` chain as far as it validly extends.
 
         Returns `(discriminant, cases, default_body)`, where `cases`
@@ -197,7 +199,7 @@ class _ComparisonChainSwitchBuilder:
             discriminant,
             cases: list,
             container: SequenceRegion | None,
-    ):
+    ) -> Any:
         """Recover the common post-fold residual shape:
 
             if (C !== disc) { realDefault }          # else empty
@@ -236,7 +238,7 @@ class _ComparisonChainSwitchBuilder:
             else_body: SequenceRegion,
             discriminant,
             cases: list,
-    ):
+    ) -> Any:
         """Recover a single inverted residual from a non-chain else arm::
 
             SequenceRegion
@@ -270,7 +272,7 @@ class _ComparisonChainSwitchBuilder:
         cases[-1][0].append(extra_value)
         return self._peel_shared_jumps(residual.then_body, discriminant, cases)
 
-    def _peel_shared_jumps(self, default_body, discriminant, cases: list):
+    def _peel_shared_jumps(self, default_body, discriminant, cases: list) -> Any:
         """Fold leading `if (C === disc) goto <last case body>` tests.
 
         When three or more labels share one body, the last labels'
@@ -318,7 +320,7 @@ class _ComparisonChainSwitchBuilder:
         self._pending_peels.append((default_body, children))
         return default_body
 
-    def _absorb_nested_chain(self, discriminant, cases: list, default_body):
+    def _absorb_nested_chain(self, discriminant, cases: list, default_body) -> Any:
         """Continue the switch through a `default` that is another test chain.
 
         A chain broken by an inverted label (`if (ws !== d) { ...rest }`) leaves
@@ -388,7 +390,7 @@ class _ComparisonChainSwitchBuilder:
         return isinstance(probe, BasicBlock) and isinstance(probe.terminator, (TerminatorReturn, TerminatorThrow))
 
     @staticmethod
-    def _entry_address(body):
+    def _entry_address(body) -> int | None:
         probe = body
         while isinstance(probe, SequenceRegion) and probe.children:
             probe = probe.children[0]
@@ -403,7 +405,7 @@ class _ComparisonChainSwitchBuilder:
     # -------------------------------------------------------------
 
     @staticmethod
-    def _parse_test(condition, expected_discriminant, operators: tuple):
+    def _parse_test(condition, expected_discriminant, operators: tuple) -> Any:
         """Recognize `<discriminant> <op> <constant>` for op in operators.
 
         Either operand order is accepted. When expected_discriminant is

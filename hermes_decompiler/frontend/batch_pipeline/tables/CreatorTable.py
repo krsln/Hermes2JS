@@ -79,7 +79,7 @@ class CreatorTable:
     this scope creeps.
     """
 
-    def __init__(self, generator_bodies: set[int], async_bodies: set[int]):
+    def __init__(self, generator_bodies: set[int], async_bodies: set[int]) -> None:
         self._generator_bodies = generator_bodies
         self._async_bodies = async_bodies
 

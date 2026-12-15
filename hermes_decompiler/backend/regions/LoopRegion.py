@@ -3,6 +3,8 @@ from __future__ import annotations
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions._base import Region, SequenceRegion
 from hermes_decompiler.backend.regions.LoopKind import LoopKind
+from hermes_decompiler.ir import Expression
+from hermes_decompiler.ir.expressions import AssignmentExpression
 
 
 class LoopRegion(Region):
@@ -30,7 +32,7 @@ class LoopRegion(Region):
     The Printer only renders this already-recovered information.
     """
 
-    def __init__(self, loop):
+    def __init__(self, loop) -> None:
         super().__init__()
 
         self.header_block: BasicBlock = loop.header
@@ -41,7 +43,7 @@ class LoopRegion(Region):
         # Not yet classified.
         self.loop_kind: LoopKind = LoopKind.UNKNOWN
 
-        self.condition = None
+        self.condition: Expression | None = None
         self.condition_block: BasicBlock | None = None
 
         self.continue_target: BasicBlock | None = None
@@ -59,7 +61,7 @@ class LoopRegion(Region):
         #
         #     let i = 0
         #
-        self.initializer = None
+        self.initializer: AssignmentExpression | None = None
 
         # Expression executed after every iteration.
         #
@@ -67,7 +69,7 @@ class LoopRegion(Region):
         #
         #     i++
         #
-        self.update = None
+        self.update: AssignmentExpression | None = None
 
         # Optional binding used by FOR_OF / FOR_IN.
         #

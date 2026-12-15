@@ -24,6 +24,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 import re
+from typing import Any, cast
 from collections import deque
 
 from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
@@ -41,7 +42,7 @@ from hermes_decompiler.ir.terminators import (
 
 
 class SharedReturnDuplicationCfgPass:
-    def __init__(self, cfg: CFG, widen: bool = False, statements: bool = False, own_values: bool = False):
+    def __init__(self, cfg: CFG, widen: bool = False, statements: bool = False, own_values: bool = False) -> None:
         self.cfg = cfg
         # `statements` (with `widen`): the tail may also hold ordinary
         # instructions (`return a === r0` after `r0 = b.v`), not just loads.
@@ -267,7 +268,7 @@ class SharedReturnDuplicationCfgPass:
         # which every path that reaches it has set (96/11046 `areDependenciesEqual`).
         return (len(keys) <= 1 or constants) and not (keys and unset)
 
-    def _constant_reaching(self, block: BasicBlock, register: int):
+    def _constant_reaching(self, block: BasicBlock, register: int) -> Any:
         """The one literal every path into `block` leaves in `register`, else None (same walk as
         `_single_reaching_value`, through a handler into its try range)."""
         seen = {block}
@@ -335,7 +336,7 @@ class SharedReturnDuplicationCfgPass:
             terminator = instruction.terminator
             if terminator is not None and getattr(terminator, "value", None) is not None:
                 instruction.terminator = dataclasses.replace(
-                    terminator, value=substitute_register(terminator.value, name, copy.deepcopy(constant))
+                    cast(Any, terminator), value=substitute_register(cast(Any, terminator).value, name, copy.deepcopy(constant))
                 )
         block.terminator = block.instructions[-1].terminator
 
@@ -372,7 +373,7 @@ class SharedReturnDuplicationCfgPass:
 
             return
 
-        retargeted = dataclasses.replace(pred.terminator, target=new_address)
+        retargeted = dataclasses.replace(cast(Any, pred.terminator), target=new_address)
         for instruction in pred.instructions:
             if instruction.terminator is pred.terminator:
                 instruction.terminator = retargeted

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import (
     IfRegion,
@@ -64,7 +66,7 @@ class _DominanceIfBuilder(RegionStructurer):
     (see `IfStructurer.run`).
     """
 
-    def __init__(self, graph, cfg):
+    def __init__(self, graph, cfg) -> None:
         super().__init__(graph, cfg)
 
         self._address_to_block: dict[int, BasicBlock] = {}
@@ -105,7 +107,7 @@ class _DominanceIfBuilder(RegionStructurer):
     # Tree traversal
     # -------------------------------------------------------------
 
-    def _visit(self, region, exclude: frozenset):
+    def _visit(self, region, exclude: frozenset) -> None:
         """Recursively structure conditional blocks throughout region."""
 
         if isinstance(region, SequenceRegion):
@@ -153,7 +155,7 @@ class _DominanceIfBuilder(RegionStructurer):
     # Sequence conversion
     # -------------------------------------------------------------
 
-    def _structure_sequence(self, region: SequenceRegion, exclude: frozenset):
+    def _structure_sequence(self, region: SequenceRegion, exclude: frozenset) -> None:
         """Convert eligible conditional blocks in region.children.
 
         Repeatedly converts the leftmost eligible block, restarting
@@ -252,12 +254,63 @@ class _DominanceIfBuilder(RegionStructurer):
         if then_entry is None:
             return False
 
+        goto_block = self._address_to_block.get(branch.target)
+
+        found = self._find_merge_block(region, block, branch, then_start, then_root, then_entry, goto_block)
+
+        if found is None:
+            return False
+
+        merge_block = found[0]
+
+        has_else = goto_block is not merge_block and goto_block is not None
+
+        resolved = self._resolve_else(region, block, then_root, then_entry, goto_block, merge_block, has_else)
+
+        if resolved is None:
+            return False
+
+        else_entry, merge_block, has_else = resolved
+
+        # -------------------------------------------------------------
+        # Classify region.children[then_start:] by dominance until the
+        # merge point (or end of region) is reached.
+        # -------------------------------------------------------------
+
+        then_items, else_items, boundary = self._classify_by_dominance(
+            region, then_start, then_entry, else_entry, has_else, merge_block
+        )
+
+        if has_else and not else_items:
+            # else_root dominates itself and must have been classified
+            # above; empty here means something upstream is
+            # inconsistent. Bail rather than build a broken else.
+            return False
+
+        # A trailing unconditional jump to merge_block is the
+        # compiled-away "goto past the if/else" and would otherwise
+        # print as a confusing literal `goto label_N;`. Only a jump to
+        # *this* merge_block, on the branch's last block, is stripped;
+        # jumps elsewhere (genuine tail-merged code) are left alone -
+        # that's labeled break/continue support, not handled here.
+        if merge_block is not None:
+            self._strip_trailing_jump_to(then_items, merge_block)
+            if has_else:
+                self._strip_trailing_jump_to(else_items, merge_block)
+
+        self._replace_branch_with_if(region, block, branch, then_start, boundary, then_items, else_items, has_else)
+
+        return True
+
+    def _find_merge_block(
+            self, region, block: BasicBlock, branch, then_start, then_root, then_entry,
+            goto_block: BasicBlock | None,
+    ) -> Any:
+        """`(merge_block,)` of the branch (the block may be None), or None when the branch must stay as it is."""
         merge_block: BasicBlock | None = None
 
         if self.cfg.post_dominator_tree is not None:
             merge_block = self.cfg.post_dominator_tree.immediate_post_dominator(block)
-
-        goto_block = self._address_to_block.get(branch.target)
 
         if goto_block is not None and merge_block is goto_block and self._leaves_its_loop(block, goto_block):
             # `if (x < 0) goto RET; ...rest` in a loop body, RET behind the loop: as
@@ -265,7 +318,7 @@ class _DominanceIfBuilder(RegionStructurer):
             # `LoopBreakStructurer` takes such an exit when it owns the target; a shared
             # `return` it does not own (96/4123: `if (n < 0 || n > 255) return null`)
             # stays a branch, and the attempt with private return copies has it.
-            return False
+            return None
 
         if merge_block is None and goto_block is not None and not isinstance(then_root, BasicBlock):
             # Post-dominance can legitimately come back empty when the
@@ -329,9 +382,10 @@ class _DominanceIfBuilder(RegionStructurer):
         if merge_block is None and goto_block is not None:
             merge_block = self._join_of_both_arms(block, then_entry, goto_block)
 
-        has_else = goto_block is not merge_block and goto_block is not None
+        return (merge_block,)
 
-        # else_root = None
+    def _resolve_else(self, region, block, then_root, then_entry, goto_block, merge_block, has_else) -> Any:
+        """`(else_entry, merge_block, has_else)` once the branch target is placed, None when it cannot be."""
         else_entry = None
 
         if has_else and goto_block is not None:
@@ -355,36 +409,14 @@ class _DominanceIfBuilder(RegionStructurer):
             elif else_root is None or else_root is then_root:
                 # goto target isn't a distinct sibling in this region -
                 # bail rather than guess.
-                return False
+                return None
             else:
                 else_entry = representative_block(else_root)
 
-        # -------------------------------------------------------------
-        # Classify region.children[then_start:] by dominance until the
-        # merge point (or end of region) is reached.
-        # -------------------------------------------------------------
+        return else_entry, merge_block, has_else
 
-        then_items, else_items, boundary = self._classify_by_dominance(
-            region, then_start, then_entry, else_entry, has_else, merge_block
-        )
-
-        if has_else and not else_items:
-            # else_root dominates itself and must have been classified
-            # above; empty here means something upstream is
-            # inconsistent. Bail rather than build a broken else.
-            return False
-
-        # A trailing unconditional jump to merge_block is the
-        # compiled-away "goto past the if/else" and would otherwise
-        # print as a confusing literal `goto label_N;`. Only a jump to
-        # *this* merge_block, on the branch's last block, is stripped;
-        # jumps elsewhere (genuine tail-merged code) are left alone -
-        # that's labeled break/continue support, not handled here.
-        if merge_block is not None:
-            self._strip_trailing_jump_to(then_items, merge_block)
-            if has_else:
-                self._strip_trailing_jump_to(else_items, merge_block)
-
+    def _replace_branch_with_if(self, region, block, branch, then_start, boundary, then_items, else_items, has_else) -> None:
+        """Moves the classified items into an `IfRegion` that takes the place of `block`'s branch."""
         # Prefer RegionGraph mutation APIs so covered_blocks stays in sync.
         self.graph.splice_out(region, then_start, boundary)
 
@@ -422,13 +454,11 @@ class _DominanceIfBuilder(RegionStructurer):
         insert_at = region.children.index(block) + 1
         self.graph.insert_at(region, insert_at, if_region)
 
-        return True
-
     # -------------------------------------------------------------
     # Reachability fallback (see `_convert`'s own comment)
     # -------------------------------------------------------------
 
-    def _classify_by_dominance(self, region, then_start, then_entry, else_entry, has_else, merge_block):
+    def _classify_by_dominance(self, region, then_start, then_entry, else_entry, has_else, merge_block) -> Any:
         """Sort `region.children[then_start:]` into the fall-through arm and the branch-target arm by dominance,
         up to the merge point (or the end of the region): `(then_items, else_items, boundary)`."""
         dominators = self.cfg.dominator_tree
@@ -507,124 +537,142 @@ class _DominanceIfBuilder(RegionStructurer):
                 goto_block is not None
                 and goto_block is not merge_block
                 and (
-                self._arm_leaves_the_region(region, then_start, goto_block)
-                or (
-                        # Only once shared returns were given private copies:
-                        # until then the arm's own exit can still be the block
-                        # the else side owns, and a join would drop it silently.
-                        getattr(self.cfg, "duplicated_returns", False)
-                        and merge_block is None
-                        and self._arm_tests_into(then_entry, goto_block)
-                )
-                or (
-                        # `if (a) { if (b) return x; else goto tail } tail`: the arm's
-                        # own test jumps to the code the outer branch skips to, and
-                        # that code goes on (no exit block): it is the join.
-                        merge_block is None
-                        and goto_block.successors
-                        and not self._reaches_itself(then_entry)
-                        and (
-                                self._arm_tests_into(then_entry, goto_block)
-                                or self._arm_runs_into(then_entry, goto_block, block)
-                        )
-                )
-                or (
-                        # The stubs of a loop body were laid out behind the arm's tests (the `loop_stubs` rung): a
-                        # test of the arm that jumps to the branch target says the target follows the `if`, the
-                        # arm's other paths all `continue` (98/8045). Without that layout a loop body is always on a
-                        # cycle and this reading is left to the clauses above.
-                        getattr(self.cfg, "loop_stubs", False)
-                        and merge_block is None
-                        and goto_block.successors
-                        and any(
-                            pred is not block
-                            and isinstance(pred.terminator, TerminatorConditionalBranch)
-                            and pred.terminator.target == goto_block.address
-                            and self.cfg.dominator_tree.dominates(then_entry, pred)
-                            for pred in goto_block.predecessors
-                        )
-                )
-                or (
-                        # The arm is one such stub: it only jumps back to the loop header, so the branch target
-                        # follows the `if` however many other tests enter it.
-                        getattr(self.cfg, "loop_stubs", False)
-                        and merge_block is None
-                        and len(then_entry.successors) == 1
-                        and isinstance(then_entry.terminator, TerminatorJump)
-                        and then_entry.successors[0].address <= then_entry.address
-                        and then_entry.predecessors == [block]
-                )
-                or (
-                        # `if (a) { ...; x(); } return null` where the branch skips to a
-                        # shared `return` and the arm's last block runs on into it: the
-                        # `return` follows the `if`; as an `else` arm it would leave the
-                        # arm's end without it.
-                        merge_block is None
-                        and not goto_block.successors
-                        and isinstance(goto_block.terminator, TerminatorReturn)
-                        and self._arm_runs_into(then_entry, goto_block, block, outside_loops=True)
-                )
-                or (
-                        # `if (a) { ...; if (!ok) throw e; } return body`: the arm's own test jumps to
-                        # a `return` that is a whole body (98/9633: the object built after the
-                        # `signal` check), and the arm ends in a `throw` otherwise. The body follows
-                        # the `if`; as an `else` arm it would be reached by a `goto` from the test.
-                        merge_block is None
-                        and not goto_block.successors
-                        and isinstance(goto_block.terminator, TerminatorReturn)
-                        and len(goto_block.instructions) > 2
-                        and not self._reaches_itself(then_entry)
-                        and self._arm_tests_into(then_entry, goto_block)
-                )
-                or (
-                        # `if (n > 0) { for (...) { ... } } tail`: the loop the guard
-                        # skips ends into the very code the guard jumps to (its exit
-                        # edge is the one of `tail`), so `tail` follows the `if`.
-                        # Other exits of the loop (a `return`, a `break` elsewhere)
-                        # make the post-dominator a later block, which hides it.
-                        isinstance(then_root, LoopRegion)
-                        and goto_block.successors
-                        and self._arm_runs_into_after_loop(then_entry, goto_block, block)
-                )
-                or (
-                        # `if (a) goto T; ...; if (b) goto T; return x; T: <body>; return y`: the arm's
-                        # last test jumps to the branch target and falls into a lone `return`; the
-                        # body follows the `if` (96/8976: the `typeof r === "number"` re-test).
-                        merge_block is None
-                        and isinstance(goto_block.terminator, TerminatorReturn)
-                        and goto_block.instructions
-                        and self._arm_tests_into_past_a_return(then_entry, goto_block, branch.condition)
-                )
-                or (
-                        # Only once the shared returns were copied (a retry): the arm's other exits
-                        # are real `return`s then, so an arm that runs on into the branch target
-                        # leaves the target after the `if`, not in an `else` arm that would print it
-                        # on the branch's own path only (98/10128, 96/11046: the loop tail entered by
-                        # the `is()` test and fallen into by the last check).
-                        (
-                                not is_constant_comparison(branch.condition)
-                                or self._arm_retests_constant(then_entry, goto_block, branch.condition)
-                                or self._arm_falls_into_after_private_returns(then_entry, goto_block, block)
-                        )
-                        and goto_block.successors
-                        and self._arm_falls_into(
-                    then_entry, goto_block, block,
-                    exits_must_return=not getattr(self.cfg, "duplicated_returns", False),
-                )
-                )
-                or (
-                        # `if (a) { if (b) return x; } tail`: the arm's guard
-                        # falls through into the very code the outer branch
-                        # jumps to, which only ends the function, so no
-                        # post-dominator exists to say it is a join.
-                        merge_block is None
-                        and self._arm_guard_falls_into(region, then_entry, goto_block, block)
-                )
+                self._arm_joins_by_its_own_exit(region, then_start, then_root, then_entry, goto_block, merge_block, block, branch)
+                or self._arm_joins_a_returning_target(region, then_start, then_root, then_entry, goto_block, merge_block, block, branch)
+                or self._arm_joins_after_private_returns(region, then_start, then_root, then_entry, goto_block, merge_block, block, branch)
         )
                 and any(
             pred is not block and self.cfg.dominator_tree.dominates(then_entry, pred)
             for pred in goto_block.predecessors
         )
+        )
+
+    def _arm_joins_by_its_own_exit(self, region, then_start, then_root, then_entry, goto_block, merge_block, block, branch) -> bool:
+        """The arm leaves the region, or its test jumps to the target (the first four shapes)."""
+        return (
+                self._arm_leaves_the_region(region, then_start, goto_block)
+                or (
+                    # Only once shared returns were given private copies:
+                    # until then the arm's own exit can still be the block
+                    # the else side owns, and a join would drop it silently.
+                    getattr(self.cfg, "duplicated_returns", False)
+                    and merge_block is None
+                    and self._arm_tests_into(then_entry, goto_block)
+                )
+                or (
+                    # `if (a) { if (b) return x; else goto tail } tail`: the arm's
+                    # own test jumps to the code the outer branch skips to, and
+                    # that code goes on (no exit block): it is the join.
+                    merge_block is None
+                    and goto_block.successors
+                    and not self._reaches_itself(then_entry)
+                    and (
+                            self._arm_tests_into(then_entry, goto_block)
+                            or self._arm_runs_into(then_entry, goto_block, block)
+                    )
+                )
+                or (
+                    # The stubs of a loop body were laid out behind the arm's tests (the `loop_stubs` rung): a
+                    # test of the arm that jumps to the branch target says the target follows the `if`, the
+                    # arm's other paths all `continue` (98/8045). Without that layout a loop body is always on a
+                    # cycle and this reading is left to the clauses above.
+                    getattr(self.cfg, "loop_stubs", False)
+                    and merge_block is None
+                    and goto_block.successors
+                    and any(
+                        pred is not block
+                        and isinstance(pred.terminator, TerminatorConditionalBranch)
+                        and pred.terminator.target == goto_block.address
+                        and self.cfg.dominator_tree.dominates(then_entry, pred)
+                        for pred in goto_block.predecessors
+                    )
+                )
+                or (
+                    # The arm is one such stub: it only jumps back to the loop header, so the branch target
+                    # follows the `if` however many other tests enter it.
+                    getattr(self.cfg, "loop_stubs", False)
+                    and merge_block is None
+                    and len(then_entry.successors) == 1
+                    and isinstance(then_entry.terminator, TerminatorJump)
+                    and then_entry.successors[0].address <= then_entry.address
+                    and then_entry.predecessors == [block]
+                )
+        )
+
+    def _arm_joins_a_returning_target(self, region, then_start, then_root, then_entry, goto_block, merge_block, block, branch) -> bool:
+        """The target is a `return` the arm runs or tests into, or a loop ends into it."""
+        return (
+                (
+                    # `if (a) { ...; x(); } return null` where the branch skips to a
+                    # shared `return` and the arm's last block runs on into it: the
+                    # `return` follows the `if`; as an `else` arm it would leave the
+                    # arm's end without it.
+                    merge_block is None
+                    and not goto_block.successors
+                    and isinstance(goto_block.terminator, TerminatorReturn)
+                    and self._arm_runs_into(then_entry, goto_block, block, outside_loops=True)
+                )
+                or (
+                    # `if (a) { ...; if (!ok) throw e; } return body`: the arm's own test jumps to
+                    # a `return` that is a whole body (98/9633: the object built after the
+                    # `signal` check), and the arm ends in a `throw` otherwise. The body follows
+                    # the `if`; as an `else` arm it would be reached by a `goto` from the test.
+                    merge_block is None
+                    and not goto_block.successors
+                    and isinstance(goto_block.terminator, TerminatorReturn)
+                    and len(goto_block.instructions) > 2
+                    and not self._reaches_itself(then_entry)
+                    and self._arm_tests_into(then_entry, goto_block)
+                )
+                or (
+                    # `if (n > 0) { for (...) { ... } } tail`: the loop the guard
+                    # skips ends into the very code the guard jumps to (its exit
+                    # edge is the one of `tail`), so `tail` follows the `if`.
+                    # Other exits of the loop (a `return`, a `break` elsewhere)
+                    # make the post-dominator a later block, which hides it.
+                    isinstance(then_root, LoopRegion)
+                    and goto_block.successors
+                    and self._arm_runs_into_after_loop(then_entry, goto_block, block)
+                )
+                or (
+                    # `if (a) goto T; ...; if (b) goto T; return x; T: <body>; return y`: the arm's
+                    # last test jumps to the branch target and falls into a lone `return`; the
+                    # body follows the `if` (96/8976: the `typeof r === "number"` re-test).
+                    merge_block is None
+                    and isinstance(goto_block.terminator, TerminatorReturn)
+                    and goto_block.instructions
+                    and self._arm_tests_into_past_a_return(then_entry, goto_block, branch.condition)
+                )
+        )
+
+    def _arm_joins_after_private_returns(self, region, then_start, then_root, then_entry, goto_block, merge_block, block, branch) -> bool:
+        """The arm falls into the target once the returns have private copies, or its guard falls into it."""
+        return (
+                (
+                            # Only once the shared returns were copied (a retry): the arm's other exits
+                            # are real `return`s then, so an arm that runs on into the branch target
+                            # leaves the target after the `if`, not in an `else` arm that would print it
+                            # on the branch's own path only (98/10128, 96/11046: the loop tail entered by
+                            # the `is()` test and fallen into by the last check).
+                            (
+                                    not is_constant_comparison(branch.condition)
+                                    or self._arm_retests_constant(then_entry, goto_block, branch.condition)
+                                    or self._arm_falls_into_after_private_returns(then_entry, goto_block, block)
+                            )
+                            and goto_block.successors
+                            and self._arm_falls_into(
+                        then_entry, goto_block, block,
+                        exits_must_return=not getattr(self.cfg, "duplicated_returns", False),
+                    )
+                )
+                or (
+                    # `if (a) { if (b) return x; } tail`: the arm's guard
+                    # falls through into the very code the outer branch
+                    # jumps to, which only ends the function, so no
+                    # post-dominator exists to say it is a join.
+                    merge_block is None
+                    and self._arm_guard_falls_into(region, then_entry, goto_block, block)
+                )
         )
 
     def _finishing_the_arm_reaches(self, region: SequenceRegion, target: BasicBlock) -> bool:
@@ -768,7 +816,7 @@ class _DominanceIfBuilder(RegionStructurer):
             then_entry, goto_block, block, exits_must_return=True,
         )
 
-    def _join_of_both_arms(self, block: BasicBlock, then_entry: BasicBlock, goto_block: BasicBlock):
+    def _join_of_both_arms(self, block: BasicBlock, then_entry: BasicBlock, goto_block: BasicBlock) -> Any:
         """The block both arms of the test run on into, when the post-dominator cannot name it because an arm
         also leaves through a `throw` / `return` of its own (98/8536: the `then` arm throws if `some(...)`, the
         `else` arm computes the same register: both go on to `if (r12)`).
@@ -798,7 +846,7 @@ class _DominanceIfBuilder(RegionStructurer):
         """The test's taken edge enters code only it reaches, which ends in `return`s / `throw`s and never gets to
         `goto_block` (98/10919: `if (result !== null) { <the rest of the function> }` after the arm that falls
         into `goto_block`): the region is the body of the test and the arm runs on into `goto_block` after it."""
-        target = next((b for b in self.cfg.blocks if b.address == pred.terminator.target), None)
+        target = next((b for b in self.cfg.blocks if b.address == cast(Any, pred.terminator).target), None)
 
         if target is None or list(target.predecessors) != [pred]:
             return False
@@ -827,7 +875,7 @@ class _DominanceIfBuilder(RegionStructurer):
         that copy the returns: the arm then took in the code after `goto_block` and the tail merge moved the
         `return` of its first exit away, so the code ran on."""
         dominators = self.cfg.dominator_tree
-        target = next((b for b in self.cfg.blocks if b.address == pred.terminator.target), None)
+        target = next((b for b in self.cfg.blocks if b.address == cast(Any, pred.terminator).target), None)
 
         if target is None or list(target.predecessors) != [pred]:
             return False

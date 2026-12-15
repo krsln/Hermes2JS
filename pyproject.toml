@@ -7,7 +7,7 @@ name = "hermes2js"
 version = "0.1.0"
 description = "Best-effort Hermes bytecode disassembler and decompiler"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
     { name = "Hermes2JS contributors" },
@@ -18,7 +18,6 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -29,6 +28,8 @@ dependencies = []
 [project.optional-dependencies]
 dev = [
     "pytest",
+    "ruff",
+    "mypy",
 ]
 
 [tool.setuptools.packages.find]
@@ -46,3 +47,19 @@ hermes_disassembler = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+# Lint: pyflakes rules (unused names, undefined names, redefinitions, star imports). Clean since F-385; `make lint` and the
+# CI workflow keep it so.
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["vendor", "apps", "projects"]
+
+[tool.ruff.lint]
+select = ["F"]
+
+# Type check: `mypy` reports no issues (F-381, 2026-12-05); `make types` and the CI workflow keep it so.
+[tool.mypy]
+python_version = "3.11"
+check_untyped_defs = true
+ignore_missing_imports = true
+files = ["hermes_decompiler", "hermes_disassembler"]

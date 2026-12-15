@@ -1,0 +1,58 @@
+
+=> [Function #841 "" of 204 bytes]: 8 params, frame size=21, strict=1, exc handler=1, debug info=0  @ offset 0x00134953
+  [Exception handlers: [start=0x7e, end=0x9a, target=0x9a] ]
+
+Bytecode listing:
+
+==> 00000000: <CreateFunctionEnvironment>: <Reg8: 2, UInt8: 7>
+==> 00000003: <LoadParam>: <Reg8: 5, UInt8: 2>
+==> 00000006: <StoreToEnvironment>: <Reg8: 2, UInt8: 0, Reg8: 5>
+==> 0000000a: <LoadParam>: <Reg8: 8, UInt8: 6>
+==> 0000000d: <LoadParam>: <Reg8: 3, UInt8: 7>
+==> 00000010: <StoreToEnvironment>: <Reg8: 2, UInt8: 1, Reg8: 3>
+==> 00000014: <LoadConstUndefined>: <Reg8: 0>
+==> 00000016: <LoadConstUndefined>: <Reg8: 1>
+==> 00000018: <CreateClosure>: <Reg8: 4, Reg8: 2, function_id: 6468>  # Function: [#6468 _jsxruntime of 43 bytes]: 1 params @ offset 0x001e4bbb
+==> 0000001d: <StoreToEnvironment>: <Reg8: 2, UInt8: 2, Reg8: 4>
+==> 00000021: <CreateClosure>: <Reg8: 4, Reg8: 2, function_id: 6469>  # Function: [#6469 _reactnative of 43 bytes]: 1 params @ offset 0x001e4be6
+==> 00000026: <StoreToEnvironment>: <Reg8: 2, UInt8: 3, Reg8: 4>
+==> 0000002a: <CreateClosure>: <Reg8: 4, Reg8: 2, function_id: 6470>  # Function: [#6470 MaskedView of 90 bytes]: 2 params @ offset 0x001e4c11
+==> 0000002f: <StoreToEnvironment>: <Reg8: 2, UInt8: 6, Reg8: 4>
+==> 00000033: <GetGlobalObject>: <Reg8: 4>
+==> 00000035: <TryGetById>: <Reg8: 9, Reg8: 4, UInt8: 0, string_id: 29>  # String: 'Object' (Identifier)
+==> 0000003b: <GetByIdShort>: <Reg8: 7, Reg8: 9, UInt8: 1, string_id: 118>  # String: 'defineProperty' (Identifier)
+==> 00000040: <LoadConstString>: <Reg8: 6, string_id: 49>  # String: '__esModule' (Identifier)
+==> 00000044: <NewObjectWithBuffer>: <Reg8: 4, UInt16: 25, UInt16: 17917>  # Object: {'value': true}
+==> 0000004a: <Call4>: <Reg8: 4, Reg8: 7, Reg8: 9, Reg8: 8, Reg8: 6, Reg8: 4>
+==> 00000051: <NewObject>: <Reg8: 7>
+==> 00000053: <LoadConstString>: <Reg8: 6, string_id: 11207>  # String: 'MaskedView' (Identifier)
+==> 00000057: <CreateClosure>: <Reg8: 4, Reg8: 2, function_id: 6471>  # Function: [#6471 get MaskedView of 9 bytes]: 1 params @ offset 0x00170921
+==> 0000005c: <DefineOwnGetterSetterByVal>: <Reg8: 7, Reg8: 6, Reg8: 4, Reg8: 0, UInt8: 1>
+==> 00000062: <LoadConstString>: <Reg8: 6, string_id: 8860>  # String: 'isMaskedViewAvailable' (Identifier)
+==> 00000066: <CreateClosure>: <Reg8: 4, Reg8: 2, function_id: 6472>  # Function: [#6472 get isMaskedViewAvailable of 9 bytes]: 1 params @ offset 0x001e4c6b
+==> 0000006b: <DefineOwnGetterSetterByVal>: <Reg8: 7, Reg8: 6, Reg8: 4, Reg8: 0, UInt8: 1>
+==> 00000071: <LoadConstZero>: <Reg8: 6>
+==> 00000073: <CreateClosure>: <Reg8: 4, Reg8: 0, function_id: 6467>  # Function: [#6467 _export of 87 bytes]: 3 params @ offset 0x001e4b64
+==> 00000078: <Call3>: <Reg8: 4, Reg8: 4, Reg8: 6, Reg8: 8, Reg8: 7>
+==> 0000007e: <GetByIndex>: <Reg8: 4, Reg8: 3, UInt8: 2>
+==> 00000082: <LoadConstString>: <Reg8: 3, string_id: 3566>  # String: '@react-native-masked-view/masked-view' (String)
+==> 00000086: <Call3>: <Reg8: 3, Reg8: 5, Reg8: 0, Reg8: 4, Reg8: 3>
+==> 0000008c: <GetByIdShort>: <Reg8: 3, Reg8: 3, UInt8: 2, string_id: 80>  # String: 'default' (Identifier)
+==> 00000091: <Mov>: <Reg8: 1, Reg8: 3>
+==> 00000094: <StoreToEnvironment>: <Reg8: 2, UInt8: 4, Reg8: 3>
+==> 00000098: <Jmp>: <Addr8: 4>  # Address: 0000009c
+==> 0000009a: <Catch>: <Reg8: 3>
+==> 0000009c: <LoadConstNull>: <Reg8: 4>
+==> 0000009e: <Neq>: <Reg8: 1, Reg8: 1, Reg8: 4>
+==> 000000a2: <JmpFalse>: <Addr8: 36, Reg8: 1>  # Address: 000000c6
+==> 000000a5: <LoadFromEnvironment>: <Reg8: 3, Reg8: 2, UInt8: 3>
+==> 000000a9: <Call1>: <Reg8: 3, Reg8: 3, Reg8: 0>
+==> 000000ad: <GetById>: <Reg8: 6, Reg8: 3, UInt8: 3, string_id: 10364>  # String: 'UIManager' (Identifier)
+==> 000000b3: <GetById>: <Reg8: 5, Reg8: 6, UInt8: 4, string_id: 12629>  # String: 'getViewManagerConfig' (Identifier)
+==> 000000b9: <LoadConstString>: <Reg8: 3, string_id: 4454>  # String: 'RNCMaskedView' (String)
+==> 000000bd: <Call2>: <Reg8: 3, Reg8: 5, Reg8: 6, Reg8: 3>
+==> 000000c2: <Neq>: <Reg8: 1, Reg8: 3, Reg8: 4>
+==> 000000c6: <StoreNPToEnvironment>: <Reg8: 2, UInt8: 5, Reg8: 1>
+==> 000000ca: <Ret>: <Reg8: 0>
+
+

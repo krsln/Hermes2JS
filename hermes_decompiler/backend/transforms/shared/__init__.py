@@ -4,7 +4,13 @@ from ._absorb import absorb_arm_definitions, keep_call_this_unbound, substitute_
 from ._purity import is_pure, is_unfolded_literal_definition, prints_non_constant_statement, prints_definition, \
     has_side_effects, IMPURE_EXPRESSION_TYPES, PURE_CALLEES, TRIVIAL_NODE_TYPES
 from ._reaching_definition import resolve_identifier, is_bare_register
-from ._repoint import *
+from ._repoint import (
+    reclaim_definition,
+    reclaim_unfolded_definition,
+    repoint_node,
+    repoint_references,
+    sibling_arm_instructions,
+)
 from ._resolved_equal import resolved_structural_equal
 from ._structural_key import structural_key
 from ._liveness import is_dead_on_entry, mentions_register, reads_operand, OPERAND_REGISTER_RE
@@ -17,7 +23,7 @@ __all__ = [
     "is_loop_guard_shaped", "has_bottom_tested_guard",
     "is_pure", "is_unfolded_literal_definition", "prints_non_constant_statement", "prints_definition",
     "has_side_effects", "IMPURE_EXPRESSION_TYPES", "PURE_CALLEES", "TRIVIAL_NODE_TYPES",
-    "repoint_node", "repoint_references", "reclaim_definition", "reclaim_unfolded_definition",
+    "repoint_node", "repoint_references", "sibling_arm_instructions", "reclaim_definition", "reclaim_unfolded_definition",
     "structural_key", "may_alias", "read_members", "stored_member",
     "resolve_identifier", "is_bare_register",
     "resolved_structural_equal",

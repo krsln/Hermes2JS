@@ -6,7 +6,7 @@ from hermes_decompiler.backend.analysis.cfg.BasicBlock import BasicBlock
 from hermes_decompiler.backend.analysis.loops.NaturalLoop import NaturalLoop
 
 if TYPE_CHECKING:
-    from hermes_decompiler.backend.analysis.cfg import CFG
+    from hermes_decompiler.backend.analysis.cfg.CFG import CFG
 
 
 class LoopAnalysis:
@@ -42,6 +42,7 @@ class LoopAnalysis:
         """
 
         dominator_tree = self.cfg.dominator_tree
+        assert dominator_tree is not None
         self.loops.clear()
 
         for tail in self.cfg.blocks:

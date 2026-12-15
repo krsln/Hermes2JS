@@ -27,11 +27,11 @@ isolation, which happily "worked" on the wrong commit too. See
 `tests/test_hermes_disassembler_opcode.py` for that full-function diff,
 kept as a regression test for exactly this failure mode.
 
-Bytecode 99 is NOT supported here: its opcode set is confirmed to
-differ from 98's (NewTypedObjectWithBuffer added, CacheNewObject
-removed, ToUint32 added - diffed directly against 98's table at their
-respective pinned commits) and there is no apps/testy/99 bundle to
-validate a generated table against, so one hasn't been generated.
+Bytecode 99's opcode set differs from 98's (NewTypedObjectWithBuffer and
+ToUint32 added, CacheNewObject removed: 220 opcodes vs 219). Its table
+was generated from the pinned commit and validated against `hermesc`
+260318099 on apps/testy/99: the instruction multiset matches with zero
+unresolved operands.
 """
 from __future__ import annotations
 

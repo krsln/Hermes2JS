@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
@@ -181,13 +183,90 @@ class DeadMovEliminationPass(RegionPass):
 
                 if not (
                         isinstance(value, Identifier)
-                        and value.name.startswith("r")
-                        and value.name[1:].isdigit()
+                        and (
+                                (value.name.startswith("r") and value.name[1:].isdigit())
+                                or (value.name.startswith("param") and value.name[5:].isdigit())
+                        )
                 ):
                     continue
 
                 if self._is_dead_after(block, instr, instr.dest_reg):
                     block.instructions.remove(instr)
+
+        self._drop_unnamed_parameter_copies()
+
+    # -----------------------------------------------------------------
+
+    def _drop_unnamed_parameter_copies(self) -> None:
+        """Removes `rN = paramK;` when no other printed expression, statement or region field names `rN`.
+
+        Reads of a parameter's register print as `paramK`, so the copy `r3 = param1;` (the `LoadParam` line) is the
+        only place `r3` is named, and the forward scan above cannot see that: it only proves deadness by a later
+        redefinition. A register that nothing else mentions cannot be read by the printed code.
+        """
+        candidates = [
+            (block, instr)
+            for block in self.graph.blocks()
+            for instr in block.instructions
+            if instr.terminator is None
+            and instr.dest_reg is not None
+            and isinstance(instr.value, Identifier)
+            and instr.value.name.startswith("param")
+            and instr.value.name[5:].isdigit()
+        ]
+
+        if not candidates:
+            return
+
+        mentioned: dict[str, int] = {}
+        self._count_names(self.graph.root, mentioned, set())
+
+        for block in self.graph.blocks():
+            for instr in block.instructions:
+                self._count_names(instr.value, mentioned, set())
+                self._count_names(getattr(instr, "statement", None), mentioned, set())
+                self._count_names(instr.terminator, mentioned, set())
+
+        for block, instr in candidates:
+            # The candidate's own destination is not an `Identifier` in its value, so a count is a real mention.
+            if mentioned.get(f"r{instr.dest_reg}", 0) == 0:
+                block.instructions.remove(instr)
+
+    @classmethod
+    def _count_names(cls, obj, counts: dict[str, int], seen: set[int]) -> None:
+        if obj is None or isinstance(obj, (str, int, float, bool, bytes)):
+            return
+
+        if id(obj) in seen:
+            return
+        seen.add(id(obj))
+
+        if isinstance(obj, Identifier):
+            counts[obj.name] = counts.get(obj.name, 0) + 1
+            return
+
+        if isinstance(obj, BasicBlock):
+            return
+
+        if isinstance(obj, (list, tuple, set, frozenset)):
+            for item in obj:
+                cls._count_names(item, counts, seen)
+            return
+
+        if isinstance(obj, dict):
+            for item in obj.values():
+                cls._count_names(item, counts, seen)
+            return
+
+        if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+            for field in dataclasses.fields(obj):
+                cls._count_names(getattr(obj, field.name, None), counts, seen)
+            return
+
+        for key, value in vars(obj).items() if hasattr(obj, "__dict__") else ():
+            if key in ("parent", "_covered_blocks"):
+                continue
+            cls._count_names(value, counts, seen)
 
     # -----------------------------------------------------------------
 
@@ -217,7 +296,7 @@ class DeadMovEliminationPass(RegionPass):
         if reg in self._protected_registers.get(block, ()):
             return False
 
-        visited = set()
+        visited: set[Any] = set()
 
         start_index = block.instructions.index(after_instr) + 1
 

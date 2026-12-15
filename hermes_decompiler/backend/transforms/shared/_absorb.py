@@ -21,6 +21,8 @@ lose, between three outcomes:
 
 from __future__ import annotations
 
+from typing import Any
+
 import dataclasses
 
 from hermes_decompiler.ir import Node
@@ -109,7 +111,7 @@ def keep_call_this_unbound(node, updates: dict) -> dict:
     return updates
 
 
-def substitute_register(node, name: str, replacement):
+def substitute_register(node, name: str, replacement) -> Any:
     """`node` with every `Identifier(name)` replaced by `replacement`."""
     if isinstance(node, Identifier):
         return replacement if node.name == name else node
@@ -140,7 +142,7 @@ def substitute_register(node, name: str, replacement):
     return dataclasses.replace(node, **keep_call_this_unbound(node, updates)) if updates else node
 
 
-def absorb_arm_definitions(cfg, arm_instructions, result):
+def absorb_arm_definitions(cfg, arm_instructions, result) -> Any:
     """The arm's final value with its printed definitions folded in.
 
     `arm_instructions` are the arm's instructions in order, `result` is the
