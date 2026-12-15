@@ -1255,10 +1255,13 @@ def test_a_for_in_that_ends_the_enclosing_loop_loses_its_exit_test():
     assert "if (r15 === undefined)" not in code
 
 
-def test_a_for_in_beside_the_latch_code_keeps_its_exit_test():
-    """96/1132 `processBoxShadow`: `if (guard) { r18 = r20.push(r18); continue; } else { for-in }`. The for-in's exit
-    lands on the code the guard's other arm prints (the `push`), so dropping its done test would lose the `push`."""
-    hasm = (Path(__file__).parent / "data" / "for_in_exit_test_kept_96_1132.hasm").read_text()
+def test_a_property_list_guard_runs_the_after_loop_code_after_the_for_in():
+    """F-139, 96/1132 `processBoxShadow`: `if (r22 === undefined) { r18 = r20.push(r18); continue; } else { for-in }`.
+    The `push` is the code after the loop, which the `for-in` exit reaches through a `continue loop_4`: for an object
+    with keys it never ran. It is printed after the `for-in` and the guard and the exit test go."""
+    hasm = (Path(__file__).parent / "data" / "for_in_inverted_guard_96_1132.hasm").read_text()
     code = Decompiler.render(Decompiler.build_context(hasm, 1132, strict=False), verbose=False, raw=False)
 
-    assert "if (r18 === undefined) {\n                        continue loop_4;" in code
+    assert "continue loop_4" not in code
+    assert "HermesPropertyIterator" not in code
+    assert "            }\n            r20 = r0;\n            r18 = r15;\n            r18 = r20.push(r18);\n        }\n        return r0;" in code
