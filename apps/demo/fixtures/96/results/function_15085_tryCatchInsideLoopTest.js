@@ -68,16 +68,12 @@ function tryCatchInsideLoopTest(param1) {
                 // USED → r2 = console.log;
                 // CODE → addr:146 | <Call3>: <Reg8: 2, Reg8: 2, Reg8: 3, Reg8: 5, Reg8: 9>
                 console.log("__BC:Exceptions/ExceptionTests/tryCatchInsideLoopTest/caught", caughtException);
-                // CODE → addr:152 | <Mov>: <Reg8: 2, Reg8: 0>
-                r2 = r0;
                 // CODE → addr:155 | <Inc>: <Reg8: 0, Reg8: 2>
-                r0 = r2 + 1;
+                r0 = r0 + 1;
             }
             // ──────────────── Block 5 ──────────────── 
-            // CODE → addr:158 | <Mov>: <Reg8: 2, Reg8: 8>
-            r2 = r8;
             // CODE → addr:161 | <Inc>: <Reg8: 3, Reg8: 2>
-            r3 = r2 + 1;
+            r3 = r8 + 1;
             // CODE → addr:164 | <Mov>: <Reg8: 8, Reg8: 3>
             r8 = r3;
             // CODE → addr:167 | <Mov>: <Reg8: 2, Reg8: 7>

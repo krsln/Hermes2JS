@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
+from hermes_decompiler.backend.analysis.RegionLiveness import RegionLiveness
 from hermes_decompiler.backend.regions import RegionVisitor
 from hermes_decompiler.backend.transforms.shared import has_side_effects
 from hermes_decompiler.ir import Node
@@ -150,6 +151,7 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
                     if not instr.definition_used:
                         self._always_live |= _registers_in(instr.value) | _registers_in(instr.terminator)
         self._at_block_end = held.at_block_end
+        self._region_liveness: RegionLiveness | None = None
         self._live_out = self._compute_live_out()
 
         for block in list(self.graph.blocks()):
@@ -159,13 +161,17 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
                 first, second = block.instructions[index], block.instructions[index + 1]
 
                 if self._can_fold(first, second) and first.dest_reg is not None and (
-                        self._is_dead_after(block, second, first.dest_reg) or self._dead_by_liveness(block, index + 1, first.dest_reg)
+                        self._is_dead_after(block, second, first.dest_reg)
+                        or self._dead_by_liveness(block, index + 1, first.dest_reg)
+                        or self._dead_by_region_liveness(second, first.dest_reg)
                 ):
                     second.value = first.value
                     block.instructions.remove(first)
+                    self._region_liveness = None
                     continue
 
                 if self._try_forward_copy(block, index):
+                    self._region_liveness = None
                     continue
 
                 index += 1
@@ -223,7 +229,10 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
 
         reads = [n for n in user.value.walk() if isinstance(n, Identifier) and n.name == target]
 
-        if len(reads) != 1 or not self._dead_by_liveness(block, user_index, copy.dest_reg):
+        if len(reads) != 1 or not (
+                self._dead_by_liveness(block, user_index, copy.dest_reg)
+                or self._dead_by_region_liveness(user, copy.dest_reg)
+        ):
             return False
 
         user.value = self._rewrite_reads(user.value, reads[0], copy.value)
@@ -251,6 +260,23 @@ class FreshValueCopyFoldPass(DeadMovEliminationPass):
         value = second.value
 
         return isinstance(value, Identifier) and value.name == f"r{first.dest_reg}"
+
+    def _dead_by_region_liveness(self, instr, reg: int) -> bool:
+        """`reg` is not read after `instr` along any path of the region tree as it prints (F-31/F-140): the CFG
+        successor edges miss the flow the regions add (a loop body's closing block, tail copies, a region-held test).
+        The analysis is redone after every change, since a fold moves reads; an instruction the tree does not print
+        is never dead by it, and neither is one whose value was inlined into a reader (`definition_used` is True): the
+        reader holds its own copy of the expression, so a rewrite of the instruction misses it and the fold would
+        leave it naming a register nothing assigns (96/10399: `r7 = r6.id`, read at the call that ends the loop)."""
+        if instr.definition_used:
+            return False
+
+        if self._region_liveness is None:
+            self._region_liveness = RegionLiveness(self.graph.root)
+
+        live = self._region_liveness.live_after_instruction(instr)
+
+        return live is not None and reg not in live
 
     def _dead_by_liveness(self, block: BasicBlock, index: int, reg: int) -> bool:
         """`reg` is not live after `block.instructions[index]`: not named by any region-held expression or handler,
