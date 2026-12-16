@@ -1,0 +1,92 @@
+
+=> [Function #3553 "href" of 378 bytes]: 1 params, frame size=23, strict=1, exc handler=0, debug info=0  @ offset 0x0018f79b
+
+Bytecode listing:
+
+==> 00000000: <GetParentEnvironment>: <Reg8: 2, UInt8: 0>
+==> 00000003: <LoadFromEnvironment>: <Reg8: 4, Reg8: 2, UInt8: 45>
+==> 00000007: <LoadParam>: <Reg8: 3, UInt8: 0>
+==> 0000000a: <GetByVal>: <Reg8: 3, Reg8: 3, Reg8: 4>
+==> 0000000e: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 0, string_id: 228>  # String: 'url' (Identifier)
+==> 00000013: <GetByIdShort>: <Reg8: 6, Reg8: 5, UInt8: 1, string_id: 225>  # String: 'scheme' (Identifier)
+==> 00000018: <GetGlobalObject>: <Reg8: 3>
+==> 0000001a: <TryGetById>: <Reg8: 4, Reg8: 3, UInt8: 2, string_id: 10>  # String: 'HermesInternal' (Identifier)
+==> 00000020: <GetByIdShort>: <Reg8: 4, Reg8: 4, UInt8: 3, string_id: 105>  # String: 'concat' (Identifier)
+==> 00000025: <LoadConstString>: <Reg8: 10, string_id: 7425>  # String: ':' (Identifier)
+==> 00000029: <LoadConstString>: <Reg8: 8, string_id: 6457>  # String: '' (Identifier)
+==> 0000002d: <Call3>: <Reg8: 6, Reg8: 4, Reg8: 8, Reg8: 6, Reg8: 10>
+==> 00000033: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 4, string_id: 8298>  # String: 'host' (Identifier)
+==> 00000039: <LoadConstNull>: <Reg8: 1>
+==> 0000003b: <Mov>: <Reg8: 7, Reg8: 6>
+==> 0000003e: <JStrictEqualLong>: <Addr32: 144, Reg8: 1, Reg8: 4>  # Address: 000000ce
+==> 00000045: <LoadConstString>: <Reg8: 4, string_id: 839>  # String: '//' (String)
+==> 00000049: <Add>: <Reg8: 9, Reg8: 6, Reg8: 4>
+==> 0000004d: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 5, string_id: 18047>  # String: 'username' (Identifier)
+==> 00000053: <JStrictNotEqual>: <Addr8: 17, Reg8: 8, Reg8: 4>  # Address: 00000064
+==> 00000057: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 6, string_id: 13785>  # String: 'password' (Identifier)
+==> 0000005d: <Mov>: <Reg8: 6, Reg8: 9>
+==> 00000060: <JStrictEqual>: <Addr8: 61, Reg8: 8, Reg8: 4>  # Address: 0000009d
+==> 00000064: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 5, string_id: 18047>  # String: 'username' (Identifier)
+==> 0000006a: <Add>: <Reg8: 11, Reg8: 9, Reg8: 4>
+==> 0000006e: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 6, string_id: 13785>  # String: 'password' (Identifier)
+==> 00000074: <Mov>: <Reg8: 9, Reg8: 11>
+==> 00000077: <JStrictEqual>: <Addr8: 30, Reg8: 8, Reg8: 4>  # Address: 00000095
+==> 0000007b: <GetById>: <Reg8: 12, Reg8: 5, UInt8: 6, string_id: 13785>  # String: 'password' (Identifier)
+==> 00000081: <TryGetById>: <Reg8: 4, Reg8: 3, UInt8: 2, string_id: 10>  # String: 'HermesInternal' (Identifier)
+==> 00000087: <GetByIdShort>: <Reg8: 4, Reg8: 4, UInt8: 3, string_id: 105>  # String: 'concat' (Identifier)
+==> 0000008c: <Call2>: <Reg8: 4, Reg8: 4, Reg8: 10, Reg8: 12>
+==> 00000091: <Add>: <Reg8: 9, Reg8: 11, Reg8: 4>
+==> 00000095: <LoadConstString>: <Reg8: 4, string_id: 2107>  # String: '@' (String)
+==> 00000099: <AddS>: <Reg8: 6, Reg8: 9, Reg8: 4>
+==> 0000009d: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 4, string_id: 8298>  # String: 'host' (Identifier)
+==> 000000a3: <Add>: <Reg8: 6, Reg8: 6, Reg8: 4>
+==> 000000a7: <GetById>: <Reg8: 4, Reg8: 5, UInt8: 7, string_id: 6647>  # String: 'port' (Identifier)
+==> 000000ad: <Mov>: <Reg8: 7, Reg8: 6>
+==> 000000b0: <JStrictEqual>: <Addr8: 30, Reg8: 1, Reg8: 4>  # Address: 000000ce
+==> 000000b4: <GetById>: <Reg8: 9, Reg8: 5, UInt8: 7, string_id: 6647>  # String: 'port' (Identifier)
+==> 000000ba: <TryGetById>: <Reg8: 4, Reg8: 3, UInt8: 2, string_id: 10>  # String: 'HermesInternal' (Identifier)
+==> 000000c0: <GetByIdShort>: <Reg8: 4, Reg8: 4, UInt8: 3, string_id: 105>  # String: 'concat' (Identifier)
+==> 000000c5: <Call2>: <Reg8: 4, Reg8: 4, Reg8: 10, Reg8: 9>
+==> 000000ca: <Add>: <Reg8: 7, Reg8: 6, Reg8: 4>
+==> 000000ce: <GetById>: <Reg8: 6, Reg8: 5, UInt8: 4, string_id: 8298>  # String: 'host' (Identifier)
+==> 000000d4: <Mov>: <Reg8: 4, Reg8: 7>
+==> 000000d7: <JStrictNotEqual>: <Addr8: 60, Reg8: 1, Reg8: 6>  # Address: 00000113
+==> 000000db: <GetById>: <Reg8: 6, Reg8: 5, UInt8: 8, string_id: 11155>  # String: 'opaquePath' (Identifier)
+==> 000000e1: <Mov>: <Reg8: 4, Reg8: 7>
+==> 000000e4: <JmpTrue>: <Addr8: 47, Reg8: 6>  # Address: 00000113
+==> 000000e7: <GetByIdShort>: <Reg8: 6, Reg8: 5, UInt8: 9, string_id: 199>  # String: 'path' (Identifier)
+==> 000000ec: <GetByIdShort>: <Reg8: 6, Reg8: 6, UInt8: 10, string_id: 177>  # String: 'length' (Identifier)
+==> 000000f1: <LoadConstUInt8>: <Reg8: 0, UInt8: 1>
+==> 000000f4: <Mov>: <Reg8: 4, Reg8: 7>
+==> 000000f7: <JNotGreater>: <Addr8: 28, Reg8: 6, Reg8: 0>  # Address: 00000113
+==> 000000fb: <GetByIdShort>: <Reg8: 6, Reg8: 5, UInt8: 9, string_id: 199>  # String: 'path' (Identifier)
+==> 00000100: <GetByIndex>: <Reg8: 6, Reg8: 6, UInt8: 0>
+==> 00000104: <Mov>: <Reg8: 4, Reg8: 7>
+==> 00000107: <JStrictNotEqual>: <Addr8: 12, Reg8: 8, Reg8: 6>  # Address: 00000113
+==> 0000010b: <LoadConstString>: <Reg8: 6, string_id: 2018>  # String: '/.' (String)
+==> 0000010f: <Add>: <Reg8: 4, Reg8: 7, Reg8: 6>
+==> 00000113: <LoadFromEnvironment>: <Reg8: 2, Reg8: 2, UInt8: 43>
+==> 00000117: <LoadConstZero>: <Reg8: 0>
+==> 00000119: <Call2>: <Reg8: 2, Reg8: 2, Reg8: 0, Reg8: 5>
+==> 0000011e: <Add>: <Reg8: 6, Reg8: 4, Reg8: 2>
+==> 00000122: <GetById>: <Reg8: 2, Reg8: 5, UInt8: 11, string_id: 8444>  # String: 'query' (Identifier)
+==> 00000128: <Mov>: <Reg8: 4, Reg8: 6>
+==> 0000012b: <JStrictEqual>: <Addr8: 34, Reg8: 1, Reg8: 2>  # Address: 0000014d
+==> 0000012f: <GetById>: <Reg8: 8, Reg8: 5, UInt8: 11, string_id: 8444>  # String: 'query' (Identifier)
+==> 00000135: <TryGetById>: <Reg8: 2, Reg8: 3, UInt8: 2, string_id: 10>  # String: 'HermesInternal' (Identifier)
+==> 0000013b: <GetByIdShort>: <Reg8: 7, Reg8: 2, UInt8: 3, string_id: 105>  # String: 'concat' (Identifier)
+==> 00000140: <LoadConstString>: <Reg8: 2, string_id: 1865>  # String: '?' (String)
+==> 00000144: <Call2>: <Reg8: 2, Reg8: 7, Reg8: 2, Reg8: 8>
+==> 00000149: <Add>: <Reg8: 4, Reg8: 6, Reg8: 2>
+==> 0000014d: <GetById>: <Reg8: 6, Reg8: 5, UInt8: 12, string_id: 8684>  # String: 'fragment' (Identifier)
+==> 00000153: <Mov>: <Reg8: 2, Reg8: 4>
+==> 00000156: <JStrictEqual>: <Addr8: 34, Reg8: 1, Reg8: 6>  # Address: 00000178
+==> 0000015a: <GetById>: <Reg8: 6, Reg8: 5, UInt8: 12, string_id: 8684>  # String: 'fragment' (Identifier)
+==> 00000160: <TryGetById>: <Reg8: 3, Reg8: 3, UInt8: 2, string_id: 10>  # String: 'HermesInternal' (Identifier)
+==> 00000166: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 3, string_id: 105>  # String: 'concat' (Identifier)
+==> 0000016b: <LoadConstString>: <Reg8: 3, string_id: 6976>  # String: '#' (Identifier)
+==> 0000016f: <Call2>: <Reg8: 3, Reg8: 5, Reg8: 3, Reg8: 6>
+==> 00000174: <Add>: <Reg8: 2, Reg8: 4, Reg8: 3>
+==> 00000178: <Ret>: <Reg8: 2>
+
+

@@ -1,0 +1,36 @@
+
+=> [Function #6068 "fromImport" of 125 bytes]: 3 params, frame size=18, strict=1, exc handler=0, debug info=0  @ offset 0x001c1876
+
+Bytecode listing:
+
+==> 00000000: <CreateFunctionEnvironment>: <Reg8: 1, UInt8: 2>
+==> 00000003: <LoadParam>: <Reg8: 6, UInt8: 2>
+==> 00000006: <GetById>: <Reg8: 3, Reg8: 6, UInt8: 0, string_id: 9843>  # String: 'ErrorBoundary' (Identifier)
+==> 0000000c: <StoreToEnvironment>: <Reg8: 1, UInt8: 0, Reg8: 3>
+==> 00000010: <GetById>: <Reg8: 2, Reg8: 6, UInt8: 1, string_id: 14874>  # String: 'SuspenseFallback' (Identifier)
+==> 00000016: <NewObject>: <Reg8: 9>
+==> 00000018: <LoadConstNull>: <Reg8: 0>
+==> 0000001a: <NewObjectWithBufferAndParent>: <Reg8: 7, Reg8: 0, UInt32: 1376, UInt32: 18893>
+==> 00000025: <Mov>: <Reg8: 8, Reg8: 6>
+==> 00000028: <CallBuiltin>: <Reg8: 4, UInt8: 46, UInt8: 4>  # Built-in function: [#46 copyDataProperties]
+==> 0000002c: <StoreToEnvironment>: <Reg8: 1, UInt8: 1, Reg8: 4>
+==> 00000030: <JEqual>: <Addr8: 9, Reg8: 4, Reg8: 0>  # Address: 00000039
+==> 00000034: <GetByIdShort>: <Reg8: 5, Reg8: 4, UInt8: 2, string_id: 115>  # String: 'default' (Identifier)
+==> 00000039: <JmpTrue>: <Addr8: 24, Reg8: 3>  # Address: 00000051
+==> 0000003c: <NewObjectWithBuffer>: <Reg8: 3, UInt16: 1377, UInt16: 17356>  # Object: {'default': null, 'SuspenseFallback': null}
+==> 00000042: <GetByIdShort>: <Reg8: 4, Reg8: 4, UInt8: 2, string_id: 115>  # String: 'default' (Identifier)
+==> 00000047: <PutOwnBySlotIdx>: <Reg8: 3, Reg8: 4, UInt8: 0>
+==> 0000004b: <PutOwnBySlotIdx>: <Reg8: 3, Reg8: 2, UInt8: 1>
+==> 0000004f: <Ret>: <Reg8: 3>
+==> 00000051: <GetParentEnvironment>: <Reg8: 3, UInt8: 0>
+==> 00000054: <LoadFromEnvironment>: <Reg8: 3, Reg8: 3, UInt8: 4>
+==> 00000058: <GetByIdShort>: <Reg8: 4, Reg8: 3, UInt8: 2, string_id: 115>  # String: 'default' (Identifier)
+==> 0000005d: <GetById>: <Reg8: 3, Reg8: 4, UInt8: 3, string_id: 8207>  # String: 'forwardRef' (Identifier)
+==> 00000063: <CreateClosure>: <Reg8: 1, Reg8: 1, function_id: 11168>  # Function: [#11168  of 117 bytes]: 3 params @ offset 0x00224d06
+==> 00000068: <Call2>: <Reg8: 3, Reg8: 3, Reg8: 4, Reg8: 1>
+==> 0000006d: <NewObjectWithBuffer>: <Reg8: 1, UInt16: 1377, UInt16: 17356>  # Object: {'default': null, 'SuspenseFallback': null}
+==> 00000073: <PutOwnBySlotIdx>: <Reg8: 1, Reg8: 3, UInt8: 0>
+==> 00000077: <PutOwnBySlotIdx>: <Reg8: 1, Reg8: 2, UInt8: 1>
+==> 0000007b: <Ret>: <Reg8: 1>
+
+

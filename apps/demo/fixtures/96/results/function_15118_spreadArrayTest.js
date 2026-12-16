@@ -42,8 +42,6 @@ function spreadArrayTest() {
     // USED → r5 = 99;
     // CODE → addr:106 | <PutOwnByVal>: <Reg8: 6, Reg8: 5, Reg8: 2, UInt8: 1>
     r6[r2] = 99;
-    // CODE → addr:111 | <Add>: <Reg8: 2, Reg8: 2, Reg8: 4>
-    r2 = r2 + 1;
     // CODE → addr:115 | <TryGetById>: <Reg8: 5, Reg8: 1, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
     // USED → r5 = console;
     // CODE → addr:121 | <GetByIdShort>: <Reg8: 2, Reg8: 5, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)

@@ -21,6 +21,7 @@ from hermes_decompiler.backend.transforms.region_passes import (
     DeadThisPlaceholderPass,
     DeadMovEliminationPass,
     FreshValueCopyFoldPass,
+    DeadPureStorePass,
     DeadUndefinedStorePass,
     EmptyIfArmRegionPass,
     FlowSnapshot,
@@ -94,6 +95,10 @@ PASS_ORDER: tuple[tuple[str, str, str], ...] = (
     ("DeadMovEliminationPass", "FreshValueCopyFoldPass", "the copy fold relies on the dead copies being gone"),
     ("DeadMovEliminationPass", "DeadUndefinedStorePass", "needs liveness after every pass that rewrites reads"),
     ("FreshValueCopyFoldPass", "DeadUndefinedStorePass", "can expose more dead stores"),
+    ("DeadUndefinedStorePass", "DeadPureStorePass", "its stores are gone, so what they fed can go too"),
+    ("FreshValueCopyFoldPass", "DeadPureStorePass", "the folds are final: a dead store has no later reader"),
+    ("DeadPureStorePass", "EmptyIfArmRegionPass", "an arm only a dead store filled prints nothing"),
+    ("DeadPureStorePass", "TrailingReturnRegionPass", "that pass still sees the return as a read"),
     ("ReturnValueResolutionPass", "TrailingReturnRegionPass", "turns `return r0;` into `return undefined;` first"),
     ("DeadMovEliminationPass", "TrailingReturnRegionPass", "that pass still sees the return as a read"),
     ("ReturnValueResolutionPass", "EmptyIfArmRegionPass", "must see the final result of the passes above"),
@@ -420,6 +425,9 @@ class StructuralAnalyzer:
 
     def _run_cleanup_passes(self, graph: RegionGraph) -> None:
         """Stage 3d: drops what the passes above left empty, and names the loop variables (last)."""
+
+        # Drops a `rN = 0;`-like store of a plain value that nothing reads afterwards (RegionLiveness).
+        DeadPureStorePass(graph, self.cfg).run()
 
         # Drops the function's own final `return undefined;` (falling off
         # the end of a JS function already IS that). Needs

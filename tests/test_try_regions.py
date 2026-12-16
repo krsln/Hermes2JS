@@ -1007,10 +1007,10 @@ def _render_fixture(name: str, index: int) -> str:
     return Decompiler.render(Decompiler.build_context(hasm, index, strict=False), verbose=False, raw=False)
 
 
-def test_a_catch_register_that_the_join_reads_is_assigned_from_the_exception():
-    """99/841: `try { MaskedView = require(..).default } catch {}`, then `r3 != null` reads `r3`, which is the
-    register `Catch r3` bound on the catch path, so the binding stays."""
-    assert "r3 = caughtException;" in _render_fixture("catch_register_read_after_catch_99_841.hasm", 841)
+def test_a_catch_register_that_nothing_reads_gets_no_binding():
+    """99/841: `try { MaskedView = require(..).default } catch {}`; the join tests `r1`, and `Catch r3` binds a register
+    nothing reads afterwards (`r3` is written again before its next read), so the binding is a dead store."""
+    assert "= caughtException" not in _render_fixture("catch_register_read_after_catch_99_841.hasm", 841)
 
 
 def test_a_catch_register_that_every_path_writes_first_gets_no_binding():

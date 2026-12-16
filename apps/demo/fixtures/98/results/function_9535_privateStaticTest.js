@@ -46,8 +46,6 @@ function privateStaticTest() {
         r9.#__private_1__ = r5[5];
         // CODE → addr: 78 | <LoadFromEnvironment>: <Reg8: 10, Reg8: 5, UInt8: 6>
         r10 = r5[6];
-        // CODE → addr: 82 | <LoadConstZero>: <Reg8: 0>
-        r0 = 0;
         // CODE → addr: 84 | <AddOwnPrivateBySym>: <Reg8: 9, Reg8: 0, Reg8: 10>
         r9.#__private_0__ = r5[6];
         // CODE → addr: 88 | <TryGetById>: <Reg8: 7, Reg8: 3, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)

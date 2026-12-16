@@ -138,7 +138,10 @@ class RegionLiveness:
             elif _is_exit(instr):
                 live = registers_in(instr.value) | registers_in(statement) | registers_in(instr.terminator)
             else:
-                if instr.dest_reg is not None:
+                # An inlined instruction (`definition_used`) prints no write: a later read of its register still
+                # reaches the printed store before it (98/3553: `r4 = "@"`, then `r4 = r5.host` folded into the
+                # reader's own copy).
+                if instr.dest_reg is not None and not instr.definition_used:
                     live = live - {instr.dest_reg}
 
                 live = live | registers_in(instr.value) | registers_in(statement) | registers_in(instr.terminator)
