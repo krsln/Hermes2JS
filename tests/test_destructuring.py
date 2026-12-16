@@ -291,7 +291,7 @@ def _render_2() -> str:
 def test_the_targets_are_the_pattern():
     out = _render_2()
 
-    assert "[r7, r6, r5] = r11;" in out
+    assert "[r7, r6, r5] = r4;" in out
     assert "GetIterator" not in out
     assert ".next()" not in out
     assert ".return()" not in out
@@ -390,7 +390,7 @@ def test_fetch_that_reads_the_source_register_without_a_copy():
     # there is no `Mov t <- src` before the first fetch.
     code = _code("destructuring_no_source_copy_98_10000.hasm", 10000)
 
-    assert "[r3] = r2;" in code
+    assert "[r3] = r3;" in code
     assert ".next()" not in code
 
 
@@ -409,8 +409,9 @@ def test_no_source_copy_and_the_undefined_loaded_inside_the_check():
     # LoadConstUndefined; JmpTrue` (the shape of F-234 with the `undefined` loaded in the middle of the check).
     code = _code("destructuring_no_copy_late_undefined_98_10001.hasm", 10001)
 
-    # The copy `r1 = r2` stays: a block no CFG edge reaches may still read it (F-31, liveness).
-    assert "r1 = r2;\n    [r2] = r1;" in code
+    # The copy `r1 = r2` is gone: no printed read of `r1` follows it (F-31, liveness over the region tree).
+    assert "[r2] = r2;" in code
+    assert "r1 = r2;" not in code
     assert ".next()" not in code
 
 

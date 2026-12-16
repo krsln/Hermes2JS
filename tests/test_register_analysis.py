@@ -1068,3 +1068,13 @@ def test_a_string_written_by_one_arm_of_a_join_is_not_inlined_into_later_reads()
     assert '"" === "deg"' not in code
     assert '"" !== "px"' not in code
     assert 'r12 === "deg"' in code
+
+
+def test_a_copy_whose_reader_was_inlined_elsewhere_stays_printed():
+    """96/10399 `start`: `r6 = r5; r7 = r6.id; r6 = fn; r6 = r9.addListener(r7, r6)`. `r7 = r6.id` is inlined into the
+    call, which holds its own copy of the expression; folding the copy into the instruction left the call naming
+    an `r6` nothing assigned (found while the region-tree liveness was wired in)."""
+    hasm = (Path(__file__).parent / "data" / "copy_read_by_inlined_reader_96_10399.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 10399, strict=False), verbose=False, raw=False)
+
+    assert "r6 = r5;\n        r6 = r9.addListener(r6.id, function_10400);" in code

@@ -86,10 +86,8 @@ function loopBreakCrossesTryBoundaryTest(param1) {
                 console.log("__BC:Exceptions/ExceptionTests/loopBreakCrossesTryBoundaryTest/finally");
             }
             // ──────────────── Block 5 ──────────────── 
-            // CODE → addr:165 | <Mov>: <Reg8: 2, Reg8: 9>
-            r2 = r9;
             // CODE → addr:168 | <Inc>: <Reg8: 4, Reg8: 2>
-            r4 = r2 + 1;
+            r4 = r9 + 1;
             // CODE → addr:171 | <Mov>: <Reg8: 9, Reg8: 4>
             r9 = r4;
             // CODE → addr:174 | <Mov>: <Reg8: 2, Reg8: 8>

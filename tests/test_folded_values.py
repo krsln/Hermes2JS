@@ -94,8 +94,7 @@ def test_ternary_default_keeps_the_array_not_the_element():
     # i.e. param2 itself, so `.reduce` ran on a non-array.
     out = _decompile((_DATA / "array_literal_resolvePath.hasm").read_text(encoding="utf-8"), 10215)
 
-    assert "r0 = [param2]" in out
-    assert "r3 = r0;\n" in out
+    assert "r3 = [param2];" in out
     assert "r3 = r0[0]" not in out
 
 
