@@ -24,8 +24,6 @@ function Counter() {
         r2.#__private_1__ = r3[5];
         // CODE → addr: 31 | <LoadFromEnvironment>: <Reg8: 4, Reg8: 3, UInt8: 6>
         // USED → r4 = r3[6];
-        // CODE → addr: 35 | <LoadConstZero>: <Reg8: 0>
-        r0 = 0;
         // CODE → addr: 37 | <AddOwnPrivateBySym>: <Reg8: 2, Reg8: 0, Reg8: 4>
         r2.#__private_0__ = r3[6];
         // CODE → addr: 41 | <GetGlobalObject>: <Reg8: 4>

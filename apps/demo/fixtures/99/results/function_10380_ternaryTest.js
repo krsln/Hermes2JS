@@ -20,8 +20,6 @@ function ternaryTest(param1) {
         // ──────────────── Block 1 ──────────────── 
         // CODE → addr: 38 | <Less>: <Reg8: 0, Reg8: 3, Reg8: 2>
         // USED → r0 = param1 < 0;
-        // CODE → addr: 42 | <LoadConstString>: <Reg8: 4, string_id: 702>  # String: 'zero' (String)
-        r4 = param1 >= 0 ? "zero" : "negative";
         // ──────────────── Block 3 ──────────────── 
         // CODE → addr: 53 | <Mov>: <Reg8: 6, Reg8: 4>
         r6 = param1 >= 0 ? "zero" : "negative";
@@ -41,8 +39,6 @@ function ternaryTest(param1) {
         // ──────────────── Block 5 ──────────────── 
         // CODE → addr: 82 | <Less>: <Reg8: 0, Reg8: 3, Reg8: 2>
         // USED → r0 = param1 < 0;
-        // CODE → addr: 86 | <LoadConstZero>: <Reg8: 2>
-        r2 = param1 < 0 ? 0 : param1;
         // ──────────────── Block 7 ──────────────── 
         // CODE → addr: 94 | <Mov>: <Reg8: 4, Reg8: 2>
         r4 = param1 < 0 ? 0 : param1;

@@ -6,6 +6,7 @@ from .ConditionalExpressionRegionPass import ConditionalExpressionRegionPass
 from .ConstantConditionRegionPass import ConstantConditionRegionPass
 from .DeadMovEliminationPass import DeadMovEliminationPass
 from .DeadThisPlaceholderPass import DeadThisPlaceholderPass
+from .DeadPureStorePass import DeadPureStorePass
 from .DeadUndefinedStorePass import DeadUndefinedStorePass, FlowSnapshot
 from .EmptyIfArmRegionPass import EmptyIfArmRegionPass
 from .ForEachRegionPass import ForEachRegionPass
@@ -38,7 +39,7 @@ __all__ = [
     "DeadMovEliminationPass",
     "DeadThisPlaceholderPass",
     "EmptyIfArmRegionPass",
-    "DeadUndefinedStorePass", "FlowSnapshot",
+    "DeadPureStorePass", "DeadUndefinedStorePass", "FlowSnapshot",
     "ForEachRegionPass",
     "FreshValueCopyFoldPass",
     "GuardExitRegionPass",
