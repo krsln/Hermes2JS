@@ -23,7 +23,7 @@ function function_15205(param1, param2, param3, param4, param5, param6, param7) 
     // CODE → addr: 46 | <LoadConstString>: <Reg8: 0, string_id: 48>  # String: '__esModule' (Identifier)
     // USED → r0 = "__esModule";
     // CODE → addr: 50 | <Call4>: <Reg8: 0, Reg8: 8, Reg8: 9, Reg8: 1, Reg8: 0, Reg8: 3>
-    r0 = Object.defineProperty(param6, "__esModule", r3);
+    Object.defineProperty(param6, "__esModule", r3);
     // CODE → addr: 57 | <CreateClosure>: <Reg8: 0, Reg8: 5, function_id: 15208>  # Function: [#15208 privateStaticTest of 262 bytes]: 1 params @ offset 0x0026bc7a
     // USED → r0 = privateStaticTest;
     // CODE → addr: 62 | <PutById>: <Reg8: 1, Reg8: 0, UInt8: 1, string_id: 10854>  # String: 'privateStaticTest' (Identifier)
@@ -151,7 +151,7 @@ function function_15205(param1, param2, param3, param4, param5, param6, param7) 
     // CODE → addr:338 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 2, UInt16: 2, UInt16: 43, UInt16: 219>  # Object: {'writable': true, 'value': 'configured'}
     r5 = { "writable": true, "value": "configured" };
     // CODE → addr:348 | <Call4>: <Reg8: 5, Reg8: 6, Reg8: 7, Reg8: 4, Reg8: 3, Reg8: 5>
-    r5 = Object.defineProperty(r4, r3, r5);
+    Object.defineProperty(r4, r3, r5);
     // CODE → addr:355 | <TryGetById>: <Reg8: 6, Reg8: 2, UInt8: 4, string_id: 99>  # String: 'console' (Identifier)
     // USED → r6 = console;
     // CODE → addr:361 | <GetByIdShort>: <Reg8: 5, Reg8: 6, UInt8: 5, string_id: 90>  # String: 'log' (Identifier)

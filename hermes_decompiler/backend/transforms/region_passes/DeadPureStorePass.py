@@ -11,11 +11,14 @@ from hermes_decompiler.backend.regions import (
 )
 from hermes_decompiler.ir.expressions import (
     BinaryExpression,
+    CallExpression,
     ConditionalExpression,
     Identifier,
     Literal,
+    NewExpression,
     UnaryExpression,
 )
+from hermes_decompiler.ir.statements import ExpressionStatement
 from ._base import RegionPass
 
 _ROUNDS = 4
@@ -39,7 +42,9 @@ class DeadPureStorePass(RegionPass):
 
             for block in _blocks(self.graph.root):
                 for instr in list(block.instructions):
-                    if not _is_candidate(instr):
+                    plain = _is_candidate(instr)
+
+                    if not plain and not _is_a_dead_call_shape(instr):
                         continue
 
                     live = liveness.live_after_instruction(instr)
@@ -47,11 +52,29 @@ class DeadPureStorePass(RegionPass):
                     if live is None or instr.dest_reg in live:
                         continue
 
-                    block.instructions.remove(instr)
-                    dropped = True
+                    if plain:
+                        block.instructions.remove(instr)
+                        dropped = True
+                    else:
+                        # The call stays, its result goes: `r3 = r2.push(x);` prints `r2.push(x);`.
+                        instr.statement = ExpressionStatement(expression=instr.value)
+                        instr.dest_reg = None
 
             if not dropped:
                 return
+
+
+def _is_a_dead_call_shape(instr) -> bool:
+    return (
+        instr.dest_reg is not None
+        and isinstance(instr.value, (CallExpression, NewExpression))
+        and instr.statement is None
+        and instr.terminator is None
+        and not instr.definition_used
+        and not instr.definition_pinned
+        and not instr.handler.startswith("Put")
+        and not _is_plain(instr.value)
+    )
 
 
 def _is_candidate(instr) -> bool:
@@ -68,9 +91,18 @@ def _is_candidate(instr) -> bool:
     )
 
 
+# Reads of the closure environment chain: they do nothing but return it.
+_ENVIRONMENT_READS = frozenset({"getEnvironment", "getParentEnvironment"})
+
+
 def _is_plain(node) -> bool:
     if isinstance(node, (Literal, Identifier)):
         return True
+
+    if isinstance(node, CallExpression):
+        return isinstance(node.callee, Identifier) and node.callee.name in _ENVIRONMENT_READS and all(
+            isinstance(argument, Literal) for argument in node.arguments
+        )
 
     if isinstance(node, UnaryExpression):
         return node.operator != "delete" and _is_plain(node.operand)

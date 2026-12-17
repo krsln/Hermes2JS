@@ -29,7 +29,7 @@ function mapTest() {
     // CODE → addr: 57 | <LoadConstUInt8>: <Reg8: 0, UInt8: 90>
     // USED → r0 = 90;
     // CODE → addr: 60 | <Call3>: <Reg8: 0, Reg8: 4, Reg8: 2, Reg8: 3, Reg8: 0>
-    r0 = r2.set("alice", 90);
+    r2.set("alice", 90);
     // CODE → addr: 66 | <GetByIdShort>: <Reg8: 3, Reg8: 2, UInt8: 5, string_id: 185>  # String: 'set' (Identifier)
     // USED → r3 = r2.set;
     // CODE → addr: 71 | <LoadConstString>: <Reg8: 4, string_id: 2540>  # String: 'bob' (String)
@@ -37,7 +37,7 @@ function mapTest() {
     // CODE → addr: 75 | <LoadConstUInt8>: <Reg8: 0, UInt8: 75>
     // USED → r0 = 75;
     // CODE → addr: 78 | <Call3>: <Reg8: 0, Reg8: 3, Reg8: 2, Reg8: 4, Reg8: 0>
-    r0 = r2.set("bob", 75);
+    r2.set("bob", 75);
     // CODE → addr: 84 | <GetByIdShort>: <Reg8: 5, Reg8: 2, UInt8: 5, string_id: 185>  # String: 'set' (Identifier)
     // USED → r5 = r2.set;
     // CODE → addr: 89 | <LoadConstString>: <Reg8: 3, string_id: 677>  # String: 'carol' (String)
@@ -45,7 +45,7 @@ function mapTest() {
     // CODE → addr: 93 | <LoadConstUInt8>: <Reg8: 0, UInt8: 88>
     // USED → r0 = 88;
     // CODE → addr: 96 | <Call3>: <Reg8: 0, Reg8: 5, Reg8: 2, Reg8: 3, Reg8: 0>
-    r0 = r2.set("carol", 88);
+    r2.set("carol", 88);
     // CODE → addr:102 | <TryGetById>: <Reg8: 5, Reg8: 1, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
     // USED → r5 = console;
     // CODE → addr:108 | <GetByIdShort>: <Reg8: 3, Reg8: 5, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)
@@ -113,7 +113,7 @@ function mapTest() {
     // CODE → addr:258 | <GetByIdShort>: <Reg8: 3, Reg8: 2, UInt8: 10, string_id: 114>  # String: 'delete' (Identifier)
     // USED → r3 = r2.delete;
     // CODE → addr:263 | <Call2>: <Reg8: 3, Reg8: 3, Reg8: 2, Reg8: 4>
-    r3 = r2.delete("bob");
+    r2.delete("bob");
     // CODE → addr:268 | <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
     // USED → r4 = console;
     // CODE → addr:274 | <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)

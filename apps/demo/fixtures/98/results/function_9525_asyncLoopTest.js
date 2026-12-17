@@ -8,8 +8,6 @@ async function asyncLoopTest(param1) {
     r4 = arguments;
     // CODE → addr:  9 | <GetBuiltinClosure>: <Reg8: 3, UInt8: 57>  # Built-in function: [#57 spawnAsync]
     // USED → r3 = spawnAsync;
-    // CODE → addr: 12 | <GetParentEnvironment>: <Reg8: 1, UInt8: 0>
-    r1 = getParentEnvironment(0);
     // CODE → addr: 15 | <CreateClosure>: <Reg8: 2, Reg8: 1, function_id: 12487>  # Function: [#12487 ?anon_0_asyncLoopTest of 31 bytes]: 2 params @ offset 0x002443ac
     // USED → r2 = _anon_0_asyncLoopTest;
     // CODE → addr: 20 | <LoadParam>: <Reg8: 1, UInt8: 0>

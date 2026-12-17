@@ -164,7 +164,7 @@ def test_an_arm_that_runs_on_into_a_shared_return_does_not_lose_it():
 
     assert "goto" not in out
     assert out.count("Wrapper.prototype = r5;") == 1
-    assert out.index("r5 = r2.set(param1, Wrapper);") < out.index("Wrapper.prototype = r5;")
+    assert out.index("r2.set(param1, Wrapper);") < out.index("Wrapper.prototype = r5;")
 
 
 def test_an_arm_that_runs_on_into_a_long_shared_body_does_not_lose_it():

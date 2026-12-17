@@ -37,7 +37,7 @@ function makeSound() {
     // CODE → addr: 62 | <NewArray>: <Reg8: 3, UInt16: 0>
     r3 = [];
     // CODE → addr: 66 | <Call2>: <Reg8: 3, Reg8: 4, Reg8: 0, Reg8: 3>
-    r3 = r4(r3);
+    r4(r3);
     // CODE → addr: 71 | <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
     // USED → r5 = console;
     // CODE → addr: 77 | <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)

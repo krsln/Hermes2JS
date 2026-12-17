@@ -85,7 +85,7 @@ function callDestructuringTests() {
     // CODE → addr:210 | <LoadFromEnvironment>: <Reg8: 5, Reg8: 5, UInt8: 0>
     r5 = r5[0];
     // CODE → addr:214 | <Call1>: <Reg8: 1, Reg8: 5, Reg8: 2>
-    r1 = r5();
+    r5();
     // CODE → addr:218 | <NewObjectWithBuffer>: <Reg8: 5, UInt16: 1771, UInt16: 47361>  # Object: {'id': 7}
     r5 = { "id": 7 };
     // CODE → addr:224 | <GetByIdShort>: <Reg8: 10, Reg8: 5, UInt8: 6, string_id: 34>  # String: 'id' (Identifier)

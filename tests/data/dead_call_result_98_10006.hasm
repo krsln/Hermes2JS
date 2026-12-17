@@ -1,0 +1,39 @@
+
+=> [Function #10006 "getValue" of 133 bytes]: 1 params, frame size=20, strict=1, exc handler=0, debug info=0  @ offset 0x0020fac9
+
+Bytecode listing:
+
+==> 00000000: <GetParentEnvironment>: <Reg8: 2, UInt8: 0>
+==> 00000003: <LoadFromEnvironment>: <Reg8: 0, Reg8: 2, UInt8: 6>
+==> 00000007: <JmpTrue>: <Addr8: 120, Reg8: 0>  # Address: 0000007f
+==> 0000000a: <LoadConstTrue>: <Reg8: 0>
+==> 0000000c: <StoreNPToEnvironment>: <Reg8: 2, UInt8: 6, Reg8: 0>
+==> 00000010: <LoadFromEnvironment>: <Reg8: 3, Reg8: 2, UInt8: 2>
+==> 00000014: <GetClosureEnvironment>: <Reg8: 4, Reg8: 3>
+==> 00000017: <LoadFromEnvironment>: <Reg8: 3, Reg8: 4, UInt8: 0>
+==> 0000001b: <LoadConstUndefined>: <Reg8: 1>
+==> 0000001d: <Call1>: <Reg8: 8, Reg8: 3, Reg8: 1>
+==> 00000021: <GetGlobalObject>: <Reg8: 3>
+==> 00000023: <TryGetById>: <Reg8: 7, Reg8: 3, UInt8: 0, string_id: 23>  # String: 'Object' (Identifier)
+==> 00000029: <GetByIdShort>: <Reg8: 6, Reg8: 7, UInt8: 1, string_id: 116>  # String: 'defineProperty' (Identifier)
+==> 0000002e: <GetEnvironment>: <Reg8: 4, Reg8: 4, UInt8: 1>
+==> 00000032: <LoadFromEnvironment>: <Reg8: 5, Reg8: 4, UInt8: 1>
+==> 00000036: <NewObjectWithBuffer>: <Reg8: 4, UInt16: 1948, UInt16: 18048>  # Object: {'value': true, 'enumerable': false, 'configurable': false}
+==> 0000003c: <Call4>: <Reg8: 4, Reg8: 6, Reg8: 7, Reg8: 8, Reg8: 5, Reg8: 4>
+==> 00000043: <StoreToEnvironment>: <Reg8: 2, UInt8: 5, Reg8: 8>
+==> 00000047: <StoreNPToEnvironment>: <Reg8: 2, UInt8: 6, Reg8: 0>
+==> 0000004b: <TryGetById>: <Reg8: 7, Reg8: 3, UInt8: 0, string_id: 23>  # String: 'Object' (Identifier)
+==> 00000051: <GetByIdShort>: <Reg8: 6, Reg8: 7, UInt8: 1, string_id: 116>  # String: 'defineProperty' (Identifier)
+==> 00000056: <LoadFromEnvironment>: <Reg8: 5, Reg8: 2, UInt8: 0>
+==> 0000005a: <LoadFromEnvironment>: <Reg8: 4, Reg8: 2, UInt8: 1>
+==> 0000005e: <NewObjectWithBuffer>: <Reg8: 3, UInt16: 724, UInt16: 18006>  # Object: {'value': null, 'configurable': true, 'enumerable': null, 'writable': null}
+==> 00000064: <PutOwnBySlotIdx>: <Reg8: 3, Reg8: 8, UInt8: 0>
+==> 00000068: <LoadFromEnvironment>: <Reg8: 0, Reg8: 2, UInt8: 3>
+==> 0000006c: <PutOwnBySlotIdx>: <Reg8: 3, Reg8: 0, UInt8: 2>
+==> 00000070: <LoadFromEnvironment>: <Reg8: 0, Reg8: 2, UInt8: 4>
+==> 00000074: <PutOwnBySlotIdx>: <Reg8: 3, Reg8: 0, UInt8: 3>
+==> 00000078: <Call4>: <Reg8: 3, Reg8: 6, Reg8: 7, Reg8: 5, Reg8: 4, Reg8: 3>
+==> 0000007f: <LoadFromEnvironment>: <Reg8: 2, Reg8: 2, UInt8: 5>
+==> 00000083: <Ret>: <Reg8: 2>
+
+

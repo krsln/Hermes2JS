@@ -31,7 +31,7 @@ function objectLiteralTest() {
     // CODE → addr: 67 | <GetById>: <Reg8: 3, Reg8: 2, UInt8: 4, string_id: 17251>  # String: 'greet' (Identifier)
     // USED → r3 = r2.greet;
     // CODE → addr: 73 | <Call1>: <Reg8: 3, Reg8: 3, Reg8: 2>
-    r3 = r2.greet();
+    r2.greet();
     // CODE → addr: 77 | <GetByIdShort>: <Reg8: 5, Reg8: 2, UInt8: 2, string_id: 187>  # String: 'name' (Identifier)
     // USED → r5 = r2.name;
     // CODE → addr: 82 | <GetById>: <Reg8: 4, Reg8: 2, UInt8: 3, string_id: 7158>  # String: 'age' (Identifier)

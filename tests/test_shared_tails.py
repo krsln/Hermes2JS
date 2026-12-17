@@ -1488,5 +1488,5 @@ def test_the_aborted_arm_is_an_else_that_returns():
     assert "goto" not in out
     assert "if (!r4.aborted) {" in out
     # the arm ends in its own `return`: without it the code after it would run for an aborted signal as well
-    arm = out[out.index("r1 = q.call(0, function_14099, r1, r5);"):]
+    arm = out[out.index("q.call(0, function_14099, r1, r5);"):]
     assert arm.lstrip().split("\n")[1].strip() == "return undefined;"

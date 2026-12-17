@@ -8,8 +8,6 @@ async function parallelAwaitTest() {
     r4 = arguments;
     // CODE → addr:  9 | <GetBuiltinClosure>: <Reg8: 3, UInt8: 58>  # Built-in function: [#58 spawnAsync]
     // USED → r3 = spawnAsync;
-    // CODE → addr: 12 | <GetParentEnvironment>: <Reg8: 1, UInt8: 0>
-    r1 = getParentEnvironment(0);
     // CODE → addr: 15 | <CreateClosure>: <Reg8: 2, Reg8: 1, function_id: 13700>  # Function: [#13700 ?anon_0_parallelAwaitTest of 20 bytes]: 1 params @ offset 0x0027a5ab
     // USED → r2 = _anon_0_parallelAwaitTest;
     // CODE → addr: 20 | <LoadParam>: <Reg8: 1, UInt8: 0>

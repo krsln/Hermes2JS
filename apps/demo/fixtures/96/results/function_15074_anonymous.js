@@ -21,7 +21,7 @@ function function_15074(param1, param2, param3, param4, param5, param6, param7) 
     // CODE → addr: 35 | <LoadConstString>: <Reg8: 2, string_id: 48>  # String: '__esModule' (Identifier)
     // USED → r2 = "__esModule";
     // CODE → addr: 39 | <Call4>: <Reg8: 2, Reg8: 4, Reg8: 5, Reg8: 1, Reg8: 2, Reg8: 3>
-    r2 = Object.defineProperty(param6, "__esModule", r3);
+    Object.defineProperty(param6, "__esModule", r3);
     // CODE → addr: 46 | <CreateClosure>: <Reg8: 2, Reg8: 0, function_id: 15075>  # Function: [#15075 tryCatchTest of 220 bytes]: 1 params @ offset 0x0026886e
     // USED → r2 = tryCatchTest;
     // CODE → addr: 51 | <PutById>: <Reg8: 1, Reg8: 2, UInt8: 1, string_id: 11096>  # String: 'tryCatchTest' (Identifier)

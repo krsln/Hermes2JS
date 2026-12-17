@@ -75,7 +75,7 @@ function classTest() {
     // CODE → addr:159 | <GetById>: <Reg8: 1, Reg8: 2, UInt8: 4, string_id: 10340>  # String: 'makeSound' (Identifier)
     // USED → r1 = r2.makeSound;
     // CODE → addr:165 | <Call1>: <Reg8: 1, Reg8: 1, Reg8: 2>
-    r1 = r2.makeSound();
+    r2.makeSound();
     // CODE → addr:169 | <TryGetById>: <Reg8: 2, Reg8: 0, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
     // USED → r2 = console;
     // CODE → addr:175 | <GetByIdShort>: <Reg8: 1, Reg8: 2, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)
