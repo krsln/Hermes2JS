@@ -3,7 +3,7 @@ from __future__ import annotations
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import IfRegion, LoopRegion, RegionVisitor, SequenceRegion
 from hermes_decompiler.core.logging import get_logger
-from hermes_decompiler.ir.statements import ContinueStatement
+from hermes_decompiler.ir.statements import BreakStatement, ContinueStatement
 from hermes_decompiler.ir.terminators import TerminatorConditionalBranch, TerminatorJump
 from hermes_decompiler.backend.transforms.shared._negation import negate_condition
 from ._base import RegionPass
@@ -71,7 +71,7 @@ class ConditionalContinueRegionPass(RegionPass, RegionVisitor):
             ):
                 continue
 
-            self._convert(block, branch)
+            self._convert(block, branch, loop)
 
     @staticmethod
     def _is_a_bare_back_edge(block: BasicBlock) -> bool:
@@ -95,7 +95,7 @@ class ConditionalContinueRegionPass(RegionPass, RegionVisitor):
 
         return region is loop
 
-    def _convert(self, block: BasicBlock, branch: TerminatorConditionalBranch) -> None:
+    def _convert(self, block: BasicBlock, branch: TerminatorConditionalBranch, loop: LoopRegion) -> None:
         from hermes_decompiler.frontend.opcode import OpcodeEntry, OpcodeResult
 
         if not block.instructions or block.instructions[-1].terminator is not branch:
@@ -122,9 +122,56 @@ class ConditionalContinueRegionPass(RegionPass, RegionVisitor):
 
         assert owner is not None
         self.graph.insert_at(owner, owner.children.index(block) + 1, if_region)
+        self._break_after_last_test(loop, owner, block, branch, if_region)
         self._rejoin_else_arm(owner, block)
 
         logger.debug("conditional continue: block %d", block.id)
+
+    def _break_after_last_test(self, loop, owner, block, branch, if_region) -> None:
+        """`if (c) continue;` that ends the loop body, whose fall-through leaves the loop.
+
+        A body that falls off its end starts the next iteration, so when the test is the last thing in the body
+        and the block it falls into is outside the loop, that path needs its own `break`; without it the code of
+        the found path reads as the loop's exit for both ways out (98/2404 `getEventTypePropName`: `if (r11 ==
+        null) continue;` then the match's code after the loop).
+        """
+        if owner is not loop.body or owner.children[-1] is not if_region:
+            return
+
+        inside = loop.body.covered_blocks
+        fall_through = [s for s in block.successors if s.address != branch.target]
+
+        if len(fall_through) != 1 or fall_through[0] in inside or fall_through[0] is loop.header_block:
+            return
+
+        from hermes_decompiler.frontend.opcode import OpcodeEntry, OpcodeResult
+
+        exit_path = fall_through[0]
+        after = getattr(loop, "parent", None)
+        position = -1
+
+        if isinstance(after, SequenceRegion) and loop in after.children:
+            position = after.children.index(loop) + 1
+
+        # The block the test falls into is reached only from here and sits right behind the loop: it is the
+        # found path, which the done path skips, so it moves into the body ahead of the `break`.
+        if (
+                isinstance(after, SequenceRegion)
+                and 0 < position < len(after.children)
+                and after.children[position] is exit_path
+                and isinstance(exit_path, BasicBlock)
+                and list(exit_path.predecessors) == [block]
+                and exit_path.terminator is None
+        ):
+            self.graph.detach(exit_path)
+            self.graph.insert_at(owner, owner.children.index(if_region) + 1, exit_path)
+
+        marker = BasicBlock(self.cfg.allocate_block_id(), address=-1)
+        entry = OpcodeEntry(bytecode="<synthetic>: BreakStatement", hex_address="")
+        marker.instructions.append(OpcodeResult(entry, statement=BreakStatement(label=None)))
+        self.cfg.blocks.append(marker)
+        self.graph.insert_at(owner, len(owner.children), marker)
+        logger.debug("conditional continue: break after the last test, block %d", block.id)
 
     def _rejoin_else_arm(self, owner: SequenceRegion, block: BasicBlock) -> None:
         """`if (c) { T } else { F; if (d) continue; }` where F also falls into T.
