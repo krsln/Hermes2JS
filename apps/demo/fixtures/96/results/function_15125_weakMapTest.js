@@ -29,7 +29,7 @@ function weakMapTest() {
     // CODE → addr: 55 | <LoadConstString>: <Reg8: 1, string_id: 205>  # String: 'value' (Identifier)
     // USED → r1 = "value";
     // CODE → addr: 59 | <Call3>: <Reg8: 1, Reg8: 2, Reg8: 5, Reg8: 4, Reg8: 1>
-    r1 = r5.set(r4, "value");
+    r5.set(r4, "value");
     // CODE → addr: 65 | <TryGetById>: <Reg8: 3, Reg8: 0, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
     // USED → r3 = console;
     // CODE → addr: 71 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)

@@ -89,15 +89,15 @@ async function _anon_0_runAllTests() {
     // CODE → addr:370 | <GetById>: <Reg8: 13, Reg8: 9, UInt8: 13, string_id: 11200>  # String: 'labeledBreakTest' (Identifier)
     // USED → r13 = r9.labeledBreakTest;
     // CODE → addr:376 | <Call1>: <Reg8: 13, Reg8: 13, Reg8: 8>
-    r13 = r9.labeledBreakTest.call(undefined);
+    r9.labeledBreakTest.call(undefined);
     // CODE → addr:380 | <GetById>: <Reg8: 13, Reg8: 9, UInt8: 14, string_id: 11217>  # String: 'labeledContinueTest' (Identifier)
     // USED → r13 = r9.labeledContinueTest;
     // CODE → addr:386 | <Call1>: <Reg8: 13, Reg8: 13, Reg8: 8>
-    r13 = r9.labeledContinueTest.call(undefined);
+    r9.labeledContinueTest.call(undefined);
     // CODE → addr:390 | <GetById>: <Reg8: 13, Reg8: 9, UInt8: 15, string_id: 9830>  # String: 'labeledBlockBreakTest' (Identifier)
     // USED → r13 = r9.labeledBlockBreakTest;
     // CODE → addr:396 | <Call1>: <Reg8: 13, Reg8: 13, Reg8: 8>
-    r13 = r9.labeledBlockBreakTest.call(undefined);
+    r9.labeledBlockBreakTest.call(undefined);
     // CODE → addr:400 | <GetById>: <Reg8: 9, Reg8: 9, UInt8: 16, string_id: 11239>  # String: 'tripleNestedLabeledTest' (Identifier)
     // USED → r9 = r9.tripleNestedLabeledTest;
     // CODE → addr:406 | <Call1>: <Reg8: 9, Reg8: 9, Reg8: 8>
@@ -109,11 +109,11 @@ async function _anon_0_runAllTests() {
     // CODE → addr:420 | <LoadConstInt>: <Reg8: 13, Imm32: -3>
     r13 = -3;
     // CODE → addr:426 | <Call2>: <Reg8: 13, Reg8: 14, Reg8: 8, Reg8: 13>
-    r13 = r9.ternaryTest.call(undefined, r13);
+    r9.ternaryTest.call(undefined, r13);
     // CODE → addr:431 | <GetById>: <Reg8: 13, Reg8: 9, UInt8: 18, string_id: 11259>  # String: 'shortCircuitAssignTest' (Identifier)
     // USED → r13 = r9.shortCircuitAssignTest;
     // CODE → addr:437 | <Call1>: <Reg8: 13, Reg8: 13, Reg8: 8>
-    r13 = r9.shortCircuitAssignTest.call(undefined);
+    r9.shortCircuitAssignTest.call(undefined);
     // CODE → addr:441 | <GetById>: <Reg8: 9, Reg8: 9, UInt8: 19, string_id: 11252>  # String: 'logicalShortCircuitTest' (Identifier)
     // USED → r9 = r9.logicalShortCircuitTest;
     // CODE → addr:447 | <Call3>: <Reg8: 9, Reg8: 9, Reg8: 8, Reg8: 11, Reg8: 10>
@@ -330,7 +330,7 @@ async function _anon_0_runAllTests() {
     // CODE → addr: 81 | <LoadConstUndefined>: <Reg8: 7>
     // USED → r7 = undefined;
     // CODE → addr: 83 | <Call1>: <Reg8: 8, Reg8: 8, Reg8: 7>
-    r8 = r8();
+    r8();
     // CODE → addr: 87 | <LoadFromEnvironment>: <Reg8: 5, Reg8: 5, UInt8: 27>
     r5 = r5[27];
     // CODE → addr: 91 | <GetById>: <Reg8: 5, Reg8: 5, UInt8: 1, string_id: 11131>  # String: 'privateStaticTest' (Identifier)

@@ -1,7 +1,7 @@
 function arrayTest() {
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateEnvironment>: <Reg8: 1>
-    r1 = createEnvironment();
+    createEnvironment();
     // CODE → addr:  2 | <GetGlobalObject>: <Reg8: 0>
     // USED → r0 = globalThis;
     // CODE → addr:  4 | <TryGetById>: <Reg8: 4, Reg8: 0, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
@@ -27,11 +27,11 @@ function arrayTest() {
     // CODE → addr: 58 | <LoadConstUInt8>: <Reg8: 2, UInt8: 100>
     // USED → r2 = 100;
     // CODE → addr: 61 | <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = r4.push(100);
+    r4.push(100);
     // CODE → addr: 66 | <GetByIdShort>: <Reg8: 2, Reg8: 4, UInt8: 5, string_id: 199>  # String: 'pop' (Identifier)
     // USED → r2 = r4.pop;
     // CODE → addr: 71 | <Call1>: <Reg8: 2, Reg8: 2, Reg8: 4>
-    r2 = r4.pop();
+    r4.pop();
     // CODE → addr: 75 | <NewArray>: <Reg8: 6, UInt16: 0>
     r6 = [];
     // CODE → addr: 79 | <LoadConstZero>: <Reg8: 5>
@@ -39,7 +39,7 @@ function arrayTest() {
     // CODE → addr: 87 | <LoadConstZero>: <Reg8: 7>
     // USED → r7 = 0;
     // CODE → addr: 89 | <CallBuiltin>: <Reg8: 2, UInt8: 46, UInt8: 4>  # Built-in function: [#46 arraySpread]
-    r2 = arraySpread(r6, r4, 0);
+    arraySpread(r6, r4, 0);
     // CODE → addr: 93 | <GetById>: <Reg8: 3, Reg8: 6, UInt8: 6, string_id: 7576>  # String: 'sort' (Identifier)
     // USED → r3 = r6.sort;
     // CODE → addr: 99 | <CreateClosure>: <Reg8: 2, Reg8: 1, function_id: 15111>  # Function: [#15111  of 12 bytes]: 3 params @ offset 0x001f6a9c

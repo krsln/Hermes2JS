@@ -9,7 +9,7 @@ function _asyncLoopTest() {
     // CODE → addr: 11 | <GetByIdShort>: <Reg8: 3, Reg8: 2, UInt8: 1, string_id: 107>  # String: 'default' (Identifier)
     r3 = r2.default;
     // CODE → addr: 16 | <CreateEnvironment>: <Reg8: 2>
-    r2 = createEnvironment();
+    createEnvironment();
     // CODE → addr: 18 | <CreateGeneratorClosure>: <Reg8: 2, Reg8: 2, function_id: 15184>  # Function: [#15184  of 9 bytes]: 2 params @ offset 0x0026b444
     r2 = function_15184;
     // CODE → addr: 23 | <Call2>: <Reg8: 3, Reg8: 3, Reg8: 4, Reg8: 2>

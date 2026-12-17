@@ -101,11 +101,11 @@ function classTest() {
     // CODE → addr:219 | <GetById>: <Reg8: 2, Reg8: 3, UInt8: 3, string_id: 10532>  # String: 'makeSound' (Identifier)
     // USED → r2 = r3.makeSound;
     // CODE → addr:225 | <Call1>: <Reg8: 2, Reg8: 2, Reg8: 3>
-    r2 = r3.makeSound();
+    r3.makeSound();
     // CODE → addr:229 | <GetById>: <Reg8: 2, Reg8: 3, UInt8: 3, string_id: 10532>  # String: 'makeSound' (Identifier)
     // USED → r2 = r3.makeSound;
     // CODE → addr:235 | <Call1>: <Reg8: 2, Reg8: 2, Reg8: 3>
-    r2 = r3.makeSound();
+    r3.makeSound();
     // CODE → addr:239 | <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 5, string_id: 44>  # String: 'create' (Identifier)
     // USED → r3 = r4.create;
     // CODE → addr:244 | <LoadConstString>: <Reg8: 2, string_id: 2777>  # String: 'Buddy' (String)
@@ -115,7 +115,7 @@ function classTest() {
     // CODE → addr:253 | <GetById>: <Reg8: 2, Reg8: 3, UInt8: 3, string_id: 10532>  # String: 'makeSound' (Identifier)
     // USED → r2 = r3.makeSound;
     // CODE → addr:259 | <Call1>: <Reg8: 2, Reg8: 2, Reg8: 3>
-    r2 = r3.makeSound();
+    r3.makeSound();
     // CODE → addr:263 | <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r3 = console;
     // CODE → addr:269 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)

@@ -25,11 +25,11 @@ function arrayTest() {
     // CODE → addr: 56 | <LoadConstUInt8>: <Reg8: 0, UInt8: 100>
     // USED → r0 = 100;
     // CODE → addr: 59 | <Call2>: <Reg8: 4, Reg8: 4, Reg8: 5, Reg8: 0>
-    r4 = r5.push(100);
+    r5.push(100);
     // CODE → addr: 64 | <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 4, string_id: 81>  # String: 'pop' (Identifier)
     // USED → r4 = r5.pop;
     // CODE → addr: 69 | <Call1>: <Reg8: 4, Reg8: 4, Reg8: 5>
-    r4 = r5.pop();
+    r5.pop();
     // CODE → addr: 73 | <NewArray>: <Reg8: 7, UInt16: 0>
     r7 = [];
     // CODE → addr: 77 | <LoadConstZero>: <Reg8: 0>
@@ -37,7 +37,7 @@ function arrayTest() {
     // CODE → addr: 85 | <LoadConstZero>: <Reg8: 8>
     // USED → r8 = 0;
     // CODE → addr: 87 | <CallBuiltin>: <Reg8: 1, UInt8: 48, UInt8: 4>  # Built-in function: [#48 arraySpread]
-    r1 = arraySpread(r7, r5, 0);
+    arraySpread(r7, r5, 0);
     // CODE → addr: 91 | <GetById>: <Reg8: 6, Reg8: 7, UInt8: 5, string_id: 7752>  # String: 'sort' (Identifier)
     // USED → r6 = r7.sort;
     // CODE → addr: 97 | <LoadConstUndefined>: <Reg8: 2>

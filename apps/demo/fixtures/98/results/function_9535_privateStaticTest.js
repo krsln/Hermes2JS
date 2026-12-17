@@ -37,7 +37,7 @@ function privateStaticTest() {
         // CODE → addr:395 | <LoadConstString>: <Reg8: 13, string_id: 2847>  # String: 'Cannot initialize private field twice.' (String)
         // USED → r13 = "Cannot initialize private field twice.";
         // CODE → addr:399 | <CallBuiltin>: <Reg8: 3, UInt8: 44, UInt8: 2>  # Built-in function: [#44 throwTypeError]
-        r3 = throwTypeError("Cannot initialize private field twice.");
+        throwTypeError("Cannot initialize private field twice.");
     } else {
         // ──────────────── Block 3 ──────────────── 
         // CODE → addr: 72 | <LoadConstUndefined>: <Reg8: 1>
@@ -87,7 +87,7 @@ function privateStaticTest() {
             // CODE → addr:387 | <LoadConstString>: <Reg8: 13, string_id: 2847>  # String: 'Cannot initialize private field twice.' (String)
             // USED → r13 = "Cannot initialize private field twice.";
             // CODE → addr:391 | <CallBuiltin>: <Reg8: 3, UInt8: 44, UInt8: 2>  # Built-in function: [#44 throwTypeError]
-            r3 = throwTypeError("Cannot initialize private field twice.");
+            throwTypeError("Cannot initialize private field twice.");
         } else {
             // ──────────────── Block 6 ──────────────── 
             // CODE → addr:168 | <AddOwnPrivateBySym>: <Reg8: 6, Reg8: 1, Reg8: 12>

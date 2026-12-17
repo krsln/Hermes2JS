@@ -37,7 +37,7 @@ function setTest() {
     // CODE → addr: 82 | <LoadConstUInt8>: <Reg8: 0, UInt8: 4>
     // USED → r0 = 4;
     // CODE → addr: 85 | <Call2>: <Reg8: 0, Reg8: 2, Reg8: 3, Reg8: 0>
-    r0 = r3.add(4);
+    r3.add(4);
     // CODE → addr: 90 | <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
     // USED → r4 = console;
     // CODE → addr: 96 | <GetByIdShort>: <Reg8: 2, Reg8: 4, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)
@@ -71,7 +71,7 @@ function setTest() {
     // CODE → addr:167 | <LoadConstZero>: <Reg8: 8>
     // USED → r8 = 0;
     // CODE → addr:175 | <CallBuiltin>: <Reg8: 2, UInt8: 46, UInt8: 4>  # Built-in function: [#46 arraySpread]
-    r2 = arraySpread(r4, r3, 0);
+    arraySpread(r4, r3, 0);
     // CODE → addr:179 | <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
     // USED → r3 = console;
     // CODE → addr:185 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)

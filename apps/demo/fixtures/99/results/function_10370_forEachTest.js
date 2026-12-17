@@ -19,7 +19,7 @@ function forEachTest() {
     // CODE → addr: 37 | <CreateClosure>: <Reg8: 2, Reg8: 0, function_id: 13682>  # Function: [#13682  of 78 bytes]: 3 params @ offset 0x00279f7b
     // USED → r2 = function_13682;
     // CODE → addr: 42 | <Call2>: <Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = r4.forEach(function_13682);
+    r4.forEach(function_13682);
     // CODE → addr: 47 | <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
     // USED → r3 = console;
     // CODE → addr: 53 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)

@@ -1,7 +1,7 @@
 function function_15091(param1, param2, param3, param4, param5, param6, param7) {
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateEnvironment>: <Reg8: 0>
-    r0 = createEnvironment();
+    createEnvironment();
     // CODE → addr:  5 | <GetGlobalObject>: <Reg8: 2>
     // USED → r2 = globalThis;
     // CODE → addr:  7 | <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
@@ -17,7 +17,7 @@ function function_15091(param1, param2, param3, param4, param5, param6, param7) 
     // CODE → addr: 26 | <LoadConstString>: <Reg8: 2, string_id: 48>  # String: '__esModule' (Identifier)
     // USED → r2 = "__esModule";
     // CODE → addr: 30 | <Call4>: <Reg8: 2, Reg8: 4, Reg8: 5, Reg8: 1, Reg8: 2, Reg8: 3>
-    r2 = Object.defineProperty(param6, "__esModule", r3);
+    Object.defineProperty(param6, "__esModule", r3);
     // CODE → addr: 37 | <CreateClosure>: <Reg8: 2, Reg8: 0, function_id: 15092>  # Function: [#15092 forOfTest of 93 bytes]: 1 params @ offset 0x00269315
     // USED → r2 = forOfTest;
     // CODE → addr: 42 | <PutById>: <Reg8: 1, Reg8: 2, UInt8: 1, string_id: 11254>  # String: 'forOfTest' (Identifier)

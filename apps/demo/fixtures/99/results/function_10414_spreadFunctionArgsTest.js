@@ -21,7 +21,7 @@ function spreadFunctionArgsTest() {
     // CODE → addr: 39 | <NewArrayWithBuffer>: <Reg8: 8, UInt16: 3, UInt16: 3, UInt16: 19779>  # Array: [1, 2, 3]
     r8 = [1, 2, 3];
     // CODE → addr: 50 | <CallBuiltin>: <Reg8: 0, UInt8: 48, UInt8: 4>  # Built-in function: [#48 arraySpread]
-    r0 = arraySpread(r6, r8, 0);
+    arraySpread(r6, r8, 0);
     // CODE → addr: 54 | <LoadConstUndefined>: <Reg8: 1>
     // USED → r1 = undefined;
     // CODE → addr: 56 | <CreateClosure>: <Reg8: 9, Reg8: 1, function_id: 13689>  # Function: [#13689 sum of 19 bytes]: 4 params @ offset 0x0027a01c

@@ -1020,7 +1020,7 @@ def test_the_loop_reads_the_register_not_the_parameter():
     hasm = (_DATA / "param_copy_rewritten_in_loop_96_1822.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 1822, strict=False), verbose=False, raw=False)
 
-    assert "r3 = r4.push(r2);" in out
+    assert "r4.push(r2);" in out
     assert re.search(r"r2 = .*\(undefined, r2\);", out)
     assert "(param1);" not in out.split("do {")[1].split("} while")[0]
     assert "r4.push(param1)" not in out

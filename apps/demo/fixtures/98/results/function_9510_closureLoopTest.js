@@ -30,7 +30,7 @@ function closureLoopTest() {
     do {
         // ──────────────── Block 1 ──────────────── 
         // CODE → addr: 48 | <Call2>: <Reg8: 7, Reg8: 6, Reg8: 5, Reg8: 2>
-        r7 = _loop.call(0, r2);
+        _loop.call(0, r2);
         // CODE → addr: 53 | <AddN>: <Reg8: 2, Reg8: 2, Reg8: 4>
         r2 = r2 + 1;
     } while (r2 < 3);

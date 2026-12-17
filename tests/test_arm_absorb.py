@@ -576,4 +576,4 @@ def test_value_is_not_inlined_across_a_conditional_redefinition_of_its_operand()
     assert "r3[0](" not in code
     assert "r6 = r3[0];" in code
     assert "r6(" in code
-    assert code.index("r6 = r3[0];") < code.index("r1 = r6(")
+    assert code.index("r6 = r3[0];") < code.index("r6(r12")

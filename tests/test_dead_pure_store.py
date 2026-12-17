@@ -29,3 +29,12 @@ def test_a_store_read_across_an_inlined_write_of_the_same_register_stays():
     """98/3553 `href`: `r4 = "@"` is read by `r9 + r4 + host` after `r4 = r5.host`, which was folded into that reader
     and prints no write, so the store is not dead."""
     assert 'r4 = "@";' in _code("dead_store_before_inlined_write_98_3553.hasm", 3553)
+
+
+def test_a_call_whose_result_nothing_reads_prints_as_a_statement():
+    """98/10006 `getValue`: `r3 = Object.defineProperty(r5, r4, r3);` assigned a register nothing reads."""
+    code = _code("dead_call_result_98_10006.hasm", 10006)
+
+    assert "\n        Object.defineProperty(r5, r4, r3);" in code
+    assert "= Object.defineProperty(r5, r4, r3)" not in code
+

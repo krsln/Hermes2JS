@@ -33,15 +33,15 @@ function closureTest() {
     // CODE → addr: 64 | <GetById>: <Reg8: 3, Reg8: 6, UInt8: 2, string_id: 12688>  # String: 'increment' (Identifier)
     // USED → r3 = r6.increment;
     // CODE → addr: 70 | <Call1>: <Reg8: 3, Reg8: 3, Reg8: 6>
-    r3 = r6.increment();
+    r6.increment();
     // CODE → addr: 74 | <GetById>: <Reg8: 3, Reg8: 6, UInt8: 2, string_id: 12688>  # String: 'increment' (Identifier)
     // USED → r3 = r6.increment;
     // CODE → addr: 80 | <Call1>: <Reg8: 3, Reg8: 3, Reg8: 6>
-    r3 = r6.increment();
+    r6.increment();
     // CODE → addr: 84 | <GetById>: <Reg8: 3, Reg8: 6, UInt8: 3, string_id: 16868>  # String: 'decrement' (Identifier)
     // USED → r3 = r6.decrement;
     // CODE → addr: 90 | <Call1>: <Reg8: 3, Reg8: 3, Reg8: 6>
-    r3 = r6.decrement();
+    r6.decrement();
     // CODE → addr: 94 | <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
     // USED → r5 = console;
     // CODE → addr:100 | <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)

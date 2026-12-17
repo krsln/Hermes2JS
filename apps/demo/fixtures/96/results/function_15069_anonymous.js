@@ -1,7 +1,7 @@
 function function_15069(param1, param2, param3, param4, param5, param6, param7) {
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <CreateEnvironment>: <Reg8: 0>
-    r0 = createEnvironment();
+    createEnvironment();
     // CODE → addr:  5 | <GetGlobalObject>: <Reg8: 2>
     // USED → r2 = globalThis;
     // CODE → addr:  7 | <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
@@ -17,7 +17,7 @@ function function_15069(param1, param2, param3, param4, param5, param6, param7) 
     // CODE → addr: 26 | <LoadConstString>: <Reg8: 2, string_id: 48>  # String: '__esModule' (Identifier)
     // USED → r2 = "__esModule";
     // CODE → addr: 30 | <Call4>: <Reg8: 2, Reg8: 4, Reg8: 5, Reg8: 1, Reg8: 2, Reg8: 3>
-    r2 = Object.defineProperty(param6, "__esModule", r3);
+    Object.defineProperty(param6, "__esModule", r3);
     // CODE → addr: 37 | <CreateClosure>: <Reg8: 2, Reg8: 0, function_id: 15070>  # Function: [#15070 ternaryTest of 137 bytes]: 2 params @ offset 0x002685a6
     // USED → r2 = ternaryTest;
     // CODE → addr: 42 | <PutById>: <Reg8: 1, Reg8: 2, UInt8: 1, string_id: 9849>  # String: 'ternaryTest' (Identifier)

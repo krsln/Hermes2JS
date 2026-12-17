@@ -536,7 +536,7 @@ def test_arm_write_read_by_a_mov_is_printed_and_the_reader_names_the_register():
     code = _code(_SCROLL_TO_HASM, 5704)
 
     assert "if (!r5) {\n            r5 = 0;\n        }" in code
-    assert "r0 = r2.scrollTo(r2, r3, r5, r4, r9);" in code  # the Mov `r11 = r5` folds into the call that reads it
+    assert "r2.scrollTo(r2, r3, r5, r4, r9);" in code  # the Mov `r11 = r5` folds into the call that reads it
     assert "if (!r5) {\n        }" not in code
 
 
@@ -969,7 +969,7 @@ def test_a_window_copy_is_folded_past_the_other_copies_that_fill_the_window():
     hasm = (Path(__file__).parent / "data" / "copy_forward_window_96_11733.hasm").read_text()
     code = Decompiler.render(Decompiler.build_context(hasm, 11733, strict=False), verbose=False, raw=False)
 
-    assert "r6 = arraySpread(r0, r7, 0);" in code
+    assert "arraySpread(r0, r7, 0);" in code
     assert "r13 = r0;" not in code and "r12 = r7;" not in code
 
 

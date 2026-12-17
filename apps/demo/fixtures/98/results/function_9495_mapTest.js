@@ -29,7 +29,7 @@ function mapTest() {
     // CODE → addr: 57 | <LoadConstString>: <Reg8: 3, string_id: 5119>  # String: 'alice' (String)
     // USED → r3 = "alice";
     // CODE → addr: 61 | <Call3>: <Reg8: 3, Reg8: 5, Reg8: 2, Reg8: 3, Reg8: 4>
-    r3 = r2.set("alice", 90);
+    r2.set("alice", 90);
     // CODE → addr: 67 | <GetByIdShort>: <Reg8: 5, Reg8: 2, UInt8: 4, string_id: 55>  # String: 'set' (Identifier)
     // USED → r5 = r2.set;
     // CODE → addr: 72 | <LoadConstUInt8>: <Reg8: 3, UInt8: 75>
@@ -37,7 +37,7 @@ function mapTest() {
     // CODE → addr: 75 | <LoadConstString>: <Reg8: 4, string_id: 4356>  # String: 'bob' (String)
     // USED → r4 = "bob";
     // CODE → addr: 79 | <Call3>: <Reg8: 3, Reg8: 5, Reg8: 2, Reg8: 4, Reg8: 3>
-    r3 = r2.set("bob", 75);
+    r2.set("bob", 75);
     // CODE → addr: 85 | <GetByIdShort>: <Reg8: 8, Reg8: 2, UInt8: 4, string_id: 55>  # String: 'set' (Identifier)
     // USED → r8 = r2.set;
     // CODE → addr: 90 | <LoadConstUInt8>: <Reg8: 5, UInt8: 88>
@@ -45,7 +45,7 @@ function mapTest() {
     // CODE → addr: 93 | <LoadConstString>: <Reg8: 3, string_id: 666>  # String: 'carol' (String)
     // USED → r3 = "carol";
     // CODE → addr: 97 | <Call3>: <Reg8: 3, Reg8: 8, Reg8: 2, Reg8: 3, Reg8: 5>
-    r3 = r2.set("carol", 88);
+    r2.set("carol", 88);
     // CODE → addr:103 | <TryGetById>: <Reg8: 8, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r8 = console;
     // CODE → addr:109 | <GetByIdShort>: <Reg8: 5, Reg8: 8, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
@@ -98,7 +98,7 @@ function mapTest() {
     // CODE → addr:302 | <GetByIdShort>: <Reg8: 3, Reg8: 2, UInt8: 8, string_id: 118>  # String: 'delete' (Identifier)
     // USED → r3 = r2.delete;
     // CODE → addr:307 | <Call2>: <Reg8: 3, Reg8: 3, Reg8: 2, Reg8: 4>
-    r3 = r2.delete("bob");
+    r2.delete("bob");
     // CODE → addr:312 | <TryGetById>: <Reg8: 4, Reg8: 1, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r4 = console;
     // CODE → addr:318 | <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
