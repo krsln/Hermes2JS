@@ -1300,3 +1300,13 @@ def test_a_for_in_header_that_re_primes_a_member_read_is_still_a_for_in():
     assert "for (const r12 in r14) {" in code
     # the inner loop whose done test is a `continue` of the outer one stays as it is
     assert "continue loop_93;" in code
+
+
+def test_a_for_in_whose_found_path_leaves_the_loop_breaks_out_with_that_code():
+    """F-139, 98/2404 `getEventTypePropName`: the loop ends with `if (r11 == null) continue;` and the code that runs when
+    it is not taken (`r9 = { bubbled: ... }`) sat behind the loop, so the done path ran it as well and the found path
+    had no `break`. The found path belongs in the body, ahead of `break`."""
+    hasm = (Path(__file__).parent / "data" / "for_in_found_exit_98_2404.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2404, strict=False), verbose=False, raw=False)
+
+    assert "r9 = r11;\n                break;\n            }" in code

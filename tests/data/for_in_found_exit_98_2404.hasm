@@ -1,0 +1,102 @@
+
+=> [Function #2404 "getEventTypePropName" of 394 bytes]: 3 params, frame size=29, strict=1, exc handler=0, debug info=0  @ offset 0x00166b4a
+
+Bytecode listing:
+
+==> 00000000: <GetParentEnvironment>: <Reg8: 17, UInt8: 0>
+==> 00000003: <LoadParam>: <Reg8: 10, UInt8: 1>
+==> 00000006: <LoadParam>: <Reg8: 6, UInt8: 2>
+==> 00000009: <LoadFromEnvironment>: <Reg8: 8, Reg8: 17, UInt8: 1>
+==> 0000000d: <GetByVal>: <Reg8: 7, Reg8: 8, Reg8: 10>
+==> 00000011: <LoadConstUndefined>: <Reg8: 5>
+==> 00000013: <JStrictNotEqualLong>: <Addr32: 356, Reg8: 7, Reg8: 5>  # Address: 00000177
+==> 0000001a: <LoadFromEnvironment>: <Reg8: 9, Reg8: 17, UInt8: 0>
+==> 0000001e: <GetById>: <Reg8: 12, Reg8: 9, UInt8: 0, string_id: 16734>  # String: 'customBubblingEventTypes' (Identifier)
+==> 00000024: <LoadConstNull>: <Reg8: 5>
+==> 00000026: <LoadConstUInt8>: <Reg8: 0, UInt8: 3>
+==> 00000029: <LoadConstUInt8>: <Reg8: 3, UInt8: 90>
+==> 0000002c: <LoadConstUInt8>: <Reg8: 4, UInt8: 65>
+==> 0000002f: <LoadConstString>: <Reg8: 16, string_id: 75>  # String: 'top' (Identifier)
+==> 00000033: <GetPNameList>: <Reg8: 13, Reg8: 12, Reg8: 1, Reg8: 2>
+==> 00000038: <JmpUndefinedLong>: <Addr32: 151, Reg8: 13>  # Address: 000000cf
+==> 0000003e: <GetNextPName>: <Reg8: 9, Reg8: 13, Reg8: 12, Reg8: 1, Reg8: 2>
+==> 00000044: <JmpUndefinedLong>: <Addr32: 139, Reg8: 9>  # Address: 000000cf
+==> 0000004a: <Mov>: <Reg8: 14, Reg8: 9>
+==> 0000004d: <GetById>: <Reg8: 11, Reg8: 14, UInt8: 1, string_id: 7212>  # String: 'charCodeAt' (Identifier)
+==> 00000053: <Call2>: <Reg8: 15, Reg8: 11, Reg8: 14, Reg8: 0>
+==> 00000058: <GetByIdShort>: <Reg8: 11, Reg8: 14, UInt8: 2, string_id: 232>  # String: 'startsWith' (Identifier)
+==> 0000005d: <Call2>: <Reg8: 18, Reg8: 11, Reg8: 14, Reg8: 16>
+==> 00000062: <Mov>: <Reg8: 11, Reg8: 14>
+==> 00000065: <JmpFalse>: <Addr8: 36, Reg8: 18>  # Address: 00000089
+==> 00000068: <Mov>: <Reg8: 11, Reg8: 14>
+==> 0000006b: <JNotGreaterEqual>: <Addr8: 30, Reg8: 15, Reg8: 4>  # Address: 00000089
+==> 0000006f: <Mov>: <Reg8: 11, Reg8: 14>
+==> 00000072: <JNotLessEqual>: <Addr8: 23, Reg8: 15, Reg8: 3>  # Address: 00000089
+==> 00000076: <GetByIdShort>: <Reg8: 15, Reg8: 14, UInt8: 3, string_id: 120>  # String: 'slice' (Identifier)
+==> 0000007b: <Call2>: <Reg8: 18, Reg8: 15, Reg8: 14, Reg8: 0>
+==> 00000080: <GetByIdShort>: <Reg8: 15, Reg8: 18, UInt8: 4, string_id: 242>  # String: 'toLowerCase' (Identifier)
+==> 00000085: <Call1>: <Reg8: 11, Reg8: 15, Reg8: 18>
+==> 00000089: <JStrictNotEqual>: <Addr8: -75, Reg8: 11, Reg8: 10>  # Address: 0000003e
+==> 0000008d: <LoadFromEnvironment>: <Reg8: 11, Reg8: 17, UInt8: 0>
+==> 00000091: <GetById>: <Reg8: 11, Reg8: 11, UInt8: 0, string_id: 16734>  # String: 'customBubblingEventTypes' (Identifier)
+==> 00000097: <GetByVal>: <Reg8: 11, Reg8: 11, Reg8: 14>
+==> 0000009b: <GetByIdShort>: <Reg8: 11, Reg8: 11, UInt8: 5, string_id: 204>  # String: 'phasedRegistrationNames' (Identifier)
+==> 000000a0: <JEqual>: <Addr8: -98, Reg8: 11, Reg8: 5>  # Address: 0000003e
+==> 000000a4: <GetById>: <Reg8: 12, Reg8: 11, UInt8: 6, string_id: 16280>  # String: 'bubbled' (Identifier)
+==> 000000aa: <JNotEqual>: <Addr8: 6, Reg8: 12, Reg8: 5>  # Address: 000000b0
+==> 000000ae: <LoadConstNull>: <Reg8: 12>
+==> 000000b0: <NewObjectWithBuffer>: <Reg8: 9, UInt16: 46, UInt16: 17356>  # Object: {'bubbled': null, 'captured': null}
+==> 000000b6: <PutOwnBySlotIdx>: <Reg8: 9, Reg8: 12, UInt8: 0>
+==> 000000ba: <GetById>: <Reg8: 11, Reg8: 11, UInt8: 7, string_id: 16363>  # String: 'captured' (Identifier)
+==> 000000c0: <JNotEqual>: <Addr8: 6, Reg8: 11, Reg8: 5>  # Address: 000000c6
+==> 000000c4: <LoadConstNull>: <Reg8: 11>
+==> 000000c6: <PutOwnBySlotIdx>: <Reg8: 9, Reg8: 11, UInt8: 1>
+==> 000000ca: <JmpLong>: <Addr32: 144>  # Address: 0000015a
+==> 000000cf: <LoadFromEnvironment>: <Reg8: 11, Reg8: 17, UInt8: 0>
+==> 000000d3: <GetById>: <Reg8: 14, Reg8: 11, UInt8: 8, string_id: 16549>  # String: 'customDirectEventTypes' (Identifier)
+==> 000000d9: <LoadConstNull>: <Reg8: 9>
+==> 000000db: <GetPNameList>: <Reg8: 15, Reg8: 14, Reg8: 1, Reg8: 2>
+==> 000000e0: <JmpUndefined>: <Addr8: 122, Reg8: 15>  # Address: 0000015a
+==> 000000e3: <LoadConstNull>: <Reg8: 9>
+==> 000000e5: <GetNextPName>: <Reg8: 13, Reg8: 15, Reg8: 14, Reg8: 1, Reg8: 2>
+==> 000000eb: <JmpUndefined>: <Addr8: 111, Reg8: 13>  # Address: 0000015a
+==> 000000ee: <Mov>: <Reg8: 12, Reg8: 13>
+==> 000000f1: <GetById>: <Reg8: 11, Reg8: 12, UInt8: 1, string_id: 7212>  # String: 'charCodeAt' (Identifier)
+==> 000000f7: <Call2>: <Reg8: 18, Reg8: 11, Reg8: 12, Reg8: 0>
+==> 000000fc: <GetByIdShort>: <Reg8: 11, Reg8: 12, UInt8: 2, string_id: 232>  # String: 'startsWith' (Identifier)
+==> 00000101: <Call2>: <Reg8: 19, Reg8: 11, Reg8: 12, Reg8: 16>
+==> 00000106: <Mov>: <Reg8: 11, Reg8: 12>
+==> 00000109: <JmpFalse>: <Addr8: 36, Reg8: 19>  # Address: 0000012d
+==> 0000010c: <Mov>: <Reg8: 11, Reg8: 12>
+==> 0000010f: <JNotGreaterEqual>: <Addr8: 30, Reg8: 18, Reg8: 4>  # Address: 0000012d
+==> 00000113: <Mov>: <Reg8: 11, Reg8: 12>
+==> 00000116: <JNotLessEqual>: <Addr8: 23, Reg8: 18, Reg8: 3>  # Address: 0000012d
+==> 0000011a: <GetByIdShort>: <Reg8: 18, Reg8: 12, UInt8: 3, string_id: 120>  # String: 'slice' (Identifier)
+==> 0000011f: <Call2>: <Reg8: 19, Reg8: 18, Reg8: 12, Reg8: 0>
+==> 00000124: <GetByIdShort>: <Reg8: 18, Reg8: 19, UInt8: 4, string_id: 242>  # String: 'toLowerCase' (Identifier)
+==> 00000129: <Call1>: <Reg8: 11, Reg8: 18, Reg8: 19>
+==> 0000012d: <JStrictNotEqual>: <Addr8: -74, Reg8: 11, Reg8: 10>  # Address: 000000e3
+==> 00000131: <LoadFromEnvironment>: <Reg8: 11, Reg8: 17, UInt8: 0>
+==> 00000135: <GetById>: <Reg8: 11, Reg8: 11, UInt8: 8, string_id: 16549>  # String: 'customDirectEventTypes' (Identifier)
+==> 0000013b: <GetByVal>: <Reg8: 12, Reg8: 11, Reg8: 12>
+==> 0000013f: <GetByIdShort>: <Reg8: 11, Reg8: 12, UInt8: 9, string_id: 216>  # String: 'registrationName' (Identifier)
+==> 00000144: <JEqual>: <Addr8: -97, Reg8: 11, Reg8: 5>  # Address: 000000e3
+==> 00000148: <NewObjectWithBuffer>: <Reg8: 11, UInt16: 46, UInt16: 17356>  # Object: {'bubbled': null, 'captured': null}
+==> 0000014e: <GetByIdShort>: <Reg8: 12, Reg8: 12, UInt8: 9, string_id: 216>  # String: 'registrationName' (Identifier)
+==> 00000153: <PutOwnBySlotIdx>: <Reg8: 11, Reg8: 12, UInt8: 0>
+==> 00000157: <Mov>: <Reg8: 9, Reg8: 11>
+==> 0000015a: <JNotEqual>: <Addr8: 6, Reg8: 9, Reg8: 5>  # Address: 00000160
+==> 0000015e: <Ret>: <Reg8: 5>
+==> 00000160: <PutByValStrict>: <Reg8: 8, Reg8: 10, Reg8: 9>
+==> 00000164: <JmpTrue>: <Addr8: 11, Reg8: 6>  # Address: 0000016f
+==> 00000167: <GetById>: <Reg8: 8, Reg8: 9, UInt8: 6, string_id: 16280>  # String: 'bubbled' (Identifier)
+==> 0000016d: <Jmp>: <Addr8: 8>  # Address: 00000175
+==> 0000016f: <GetById>: <Reg8: 8, Reg8: 9, UInt8: 7, string_id: 16363>  # String: 'captured' (Identifier)
+==> 00000175: <Ret>: <Reg8: 8>
+==> 00000177: <JmpTrue>: <Addr8: 11, Reg8: 6>  # Address: 00000182
+==> 0000017a: <GetById>: <Reg8: 6, Reg8: 7, UInt8: 6, string_id: 16280>  # String: 'bubbled' (Identifier)
+==> 00000180: <Jmp>: <Addr8: 8>  # Address: 00000188
+==> 00000182: <GetById>: <Reg8: 6, Reg8: 7, UInt8: 7, string_id: 16363>  # String: 'captured' (Identifier)
+==> 00000188: <Ret>: <Reg8: 6>
+
+
