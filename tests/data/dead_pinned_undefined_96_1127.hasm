@@ -1,0 +1,51 @@
+
+=> [Function #1127 "merge" of 148 bytes]: 3 params, frame size=27, strict=1, exc handler=0, debug info=0  @ offset 0x0010e855
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 0, UInt8: 1>
+==> 00000003: <LoadParam>: <Reg8: 11, UInt8: 2>
+==> 00000006: <JmpTrue>: <Addr8: 5, Reg8: 11>  # Address: 0000000b
+==> 00000009: <Ret>: <Reg8: 0>
+==> 0000000b: <JmpTrue>: <Addr8: 5, Reg8: 0>  # Address: 00000010
+==> 0000000e: <Ret>: <Reg8: 11>
+==> 00000010: <Mov>: <Reg8: 9, Reg8: 11>
+==> 00000013: <LoadConstUndefined>: <Reg8: 5>
+==> 00000015: <GetEnvironment>: <Reg8: 4, UInt8: 0>
+==> 00000018: <LoadConstString>: <Reg8: 3, string_id: 7532>  # String: 'object' (Identifier)
+==> 0000001c: <LoadConstUndefined>: <Reg8: 2>
+==> 0000001e: <LoadConstUndefined>: <Reg8: 1>
+==> 00000020: <GetPNameList>: <Reg8: 10, Reg8: 9, Reg8: 8, Reg8: 7>
+==> 00000025: <JmpUndefined>: <Addr8: 109, Reg8: 10>  # Address: 00000092
+==> 00000028: <Mov>: <Reg8: 12, Reg8: 1>
+==> 0000002b: <GetNextPName>: <Reg8: 6, Reg8: 10, Reg8: 9, Reg8: 8, Reg8: 7>
+==> 00000031: <JmpUndefined>: <Addr8: 97, Reg8: 6>  # Address: 00000092
+==> 00000034: <Mov>: <Reg8: 14, Reg8: 6>
+==> 00000037: <GetByIdShort>: <Reg8: 13, Reg8: 11, UInt8: 1, string_id: 154>  # String: 'hasOwnProperty' (Identifier)
+==> 0000003c: <Call2>: <Reg8: 13, Reg8: 13, Reg8: 11, Reg8: 14>
+==> 00000041: <Mov>: <Reg8: 1, Reg8: 12>
+==> 00000044: <JmpFalse>: <Addr8: -28, Reg8: 13>  # Address: 00000028
+==> 00000047: <GetByVal>: <Reg8: 17, Reg8: 11, Reg8: 14>
+==> 0000004b: <GetByIdShort>: <Reg8: 13, Reg8: 0, UInt8: 1, string_id: 154>  # String: 'hasOwnProperty' (Identifier)
+==> 00000050: <Call2>: <Reg8: 15, Reg8: 13, Reg8: 0, Reg8: 14>
+==> 00000055: <Mov>: <Reg8: 13, Reg8: 17>
+==> 00000058: <JmpFalse>: <Addr8: 46, Reg8: 15>  # Address: 00000086
+==> 0000005b: <GetByVal>: <Reg8: 15, Reg8: 0, Reg8: 14>
+==> 0000005f: <TypeOf>: <Reg8: 16, Reg8: 17>
+==> 00000062: <Mov>: <Reg8: 13, Reg8: 17>
+==> 00000065: <Mov>: <Reg8: 12, Reg8: 15>
+==> 00000068: <JStrictNotEqual>: <Addr8: 30, Reg8: 16, Reg8: 3>  # Address: 00000086
+==> 0000006c: <TypeOf>: <Reg8: 16, Reg8: 15>
+==> 0000006f: <Mov>: <Reg8: 13, Reg8: 17>
+==> 00000072: <Mov>: <Reg8: 12, Reg8: 15>
+==> 00000075: <JStrictNotEqual>: <Addr8: 17, Reg8: 16, Reg8: 3>  # Address: 00000086
+==> 00000079: <LoadFromEnvironment>: <Reg8: 16, Reg8: 4, UInt8: 18>
+==> 0000007d: <Call3>: <Reg8: 13, Reg8: 16, Reg8: 5, Reg8: 15, Reg8: 17>
+==> 00000083: <Mov>: <Reg8: 12, Reg8: 15>
+==> 00000086: <PutByVal>: <Reg8: 0, Reg8: 14, Reg8: 13>
+==> 0000008a: <Mov>: <Reg8: 2, Reg8: 13>
+==> 0000008d: <Mov>: <Reg8: 1, Reg8: 12>
+==> 00000090: <Jmp>: <Addr8: -104>  # Address: 00000028
+==> 00000092: <Ret>: <Reg8: 0>
+
+

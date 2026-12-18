@@ -95,3 +95,12 @@ def test_a_class_name_read_for_its_prototype_does_not_print_its_load():
 
     assert "r0 = SharedTransition;" not in code
     assert "return new SharedTransition();" in code
+
+
+def test_a_pinned_literal_whose_only_reader_was_removed_is_dropped():
+    """96/1127 `merge`: `r1 = undefined;` was pinned by a `Mov` that read it and went away as a dead store, so it
+    printed above the `for-in` and nothing read it."""
+    code = _code("dead_pinned_undefined_96_1127.hasm", 1127)
+
+    assert "r1 = undefined;" not in code
+    assert "for (const r6 in r9) {" in code
