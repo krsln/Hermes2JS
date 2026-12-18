@@ -1199,10 +1199,10 @@ def test_both_tests_that_jump_to_the_tail_reach_it():
 
     assert "goto" not in out
     # `n()` runs when the state is not writable AND when the second test holds
-    assert out.count("r0 = n();") == 1
+    assert out.count("n();") == 1
     assert 'if ("writable" === r3)' in out
     assert "if (!r2) {" in out
-    assert out.index("r0 = r2(r0, n);") < out.index("r0 = n();")
+    assert out.index("r2(r0, n);") < out.index("n();")
 
 
 # ----------------------------------------------------------------------------------------------------

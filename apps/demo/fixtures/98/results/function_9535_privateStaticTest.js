@@ -73,7 +73,7 @@ function privateStaticTest() {
             // CODE → addr:141 | <LoadConstString>: <Reg8: 13, string_id: 4299>  # String: 'Trying to call a non-function' (String)
             // USED → r13 = "Trying to call a non-function";
             // CODE → addr:145 | <CallBuiltin>: <Reg8: 6, UInt8: 44, UInt8: 2>  # Built-in function: [#44 throwTypeError]
-            r6 = throwTypeError("Trying to call a non-function");
+            throwTypeError("Trying to call a non-function");
         }
         // ──────────────── Block 5 ──────────────── 
         // CODE → addr:149 | <GetByIdShort>: <Reg8: 6, Reg8: 4, UInt8: 2, string_id: 212>  # String: 'prototype' (Identifier)
@@ -109,11 +109,11 @@ function privateStaticTest() {
             // CODE → addr:205 | <GetById>: <Reg8: 6, Reg8: 9, UInt8: 3, string_id: 11123>  # String: 'increment' (Identifier)
             // USED → r6 = r9.increment;
             // CODE → addr:211 | <Call1>: <Reg8: 6, Reg8: 6, Reg8: 9>
-            r6 = r9.increment();
+            r9.increment();
             // CODE → addr:215 | <GetById>: <Reg8: 6, Reg8: 9, UInt8: 3, string_id: 11123>  # String: 'increment' (Identifier)
             // USED → r6 = r9.increment;
             // CODE → addr:221 | <Call1>: <Reg8: 6, Reg8: 6, Reg8: 9>
-            r6 = r9.increment();
+            r9.increment();
             // CODE → addr:225 | <LoadConstUInt8>: <Reg8: 0, UInt8: 200>
             // USED → r0 = 200;
             // CODE → addr:228 | <PutByIdStrict>: <Reg8: 9, Reg8: 0, UInt8: 0, string_id: 211>  # String: 'value' (Identifier)
@@ -159,7 +159,7 @@ function privateStaticTest() {
             // CODE → addr:333 | <GetById>: <Reg8: 5, Reg8: 4, UInt8: 8, string_id: 7259>  # String: 'reset' (Identifier)
             // USED → r5 = r4.reset;
             // CODE → addr:339 | <Call1>: <Reg8: 5, Reg8: 5, Reg8: 4>
-            r5 = r4.reset();
+            r4.reset();
             // CODE → addr:343 | <TryGetById>: <Reg8: 6, Reg8: 3, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
             // USED → r6 = console;
             // CODE → addr:349 | <GetByIdShort>: <Reg8: 5, Reg8: 6, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)

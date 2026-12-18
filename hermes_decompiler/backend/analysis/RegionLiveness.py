@@ -13,7 +13,10 @@ from hermes_decompiler.ir.expressions import Identifier
 from hermes_decompiler.ir.statements.Jumps import BreakStatement, ContinueStatement
 
 # Every register: what a jump the analysis cannot place (a `goto`, an unknown label) keeps alive.
-_ALL = frozenset(range(2048))
+_ALL = frozenset(range(8192))
+
+# An inlined instruction gets a virtual register from here on (see `RegionLiveness.__init__`).
+_PIN_BASE = 4096
 
 
 def registers_in(node) -> frozenset[int]:
@@ -59,15 +62,35 @@ class RegionLiveness:
         # innermost last: (region, label, live at `break`, live at `continue`)
         self._jumps: list[tuple[object, str | None, frozenset[int], frozenset[int]]] = []
         # An instruction whose value was inlined into a reader (`definition_used` is True: its own statement is not
-        # printed) reads where that reader is, not where the tree puts the instruction: those registers stay live
-        # everywhere (96/10399: `r7 = r6.id` is read by the call that closes the loop body).
-        self._extra: frozenset[int] = _inlined_reads(root)
+        # printed) reads where that reader is, not where the tree puts the instruction: its registers are live from the
+        # instruction to the end of the function (96/10399: `r7 = r6.id` is read by the call that closes the loop
+        # body, after `r6` was written again). The pin is a virtual register per instruction: live from the end of the
+        # function back to the instruction, where it is killed, so a store BEFORE the instruction is not kept alive by
+        # a reader of another part of the function (96/1595: the reads of `r5` further down).
+        self._pins: dict[int, int] = {}
+        self._pin_regs: dict[int, frozenset[int]] = {}
+        _collect_pins(root, self._pins, self._pin_regs)
+        # What a `try` handler reads: live at every point of the body.
+        self._extra: frozenset[int] = frozenset()
         self._record = True
-        self._entry = self._node(root, frozenset())
+        self._entry = self._expand(self._node(root, frozenset(self._pin_regs)))
 
     @property
     def live_in_at_entry(self) -> frozenset[int]:
         return self._entry
+
+    def _expand(self, live: frozenset[int]) -> frozenset[int]:
+        """`live` with the registers each live pin stands for."""
+        if not self._pin_regs:
+            return live
+
+        pinned: set[int] = set()
+
+        for reg in live:
+            if reg >= _PIN_BASE:
+                pinned |= self._pin_regs.get(reg, frozenset())
+
+        return live | pinned if pinned else live
 
     def covers(self, block: BasicBlock) -> bool:
         return id(block) in self._seen
@@ -120,7 +143,7 @@ class RegionLiveness:
     def _block(self, block: BasicBlock, out: frozenset[int]) -> frozenset[int]:
         if self._record:
             self._seen.add(id(block))
-            self._at_end[id(block)] = out | self._extra
+            self._at_end[id(block)] = self._expand(out | self._extra)
 
         live = out | registers_in(block.terminator)
 
@@ -128,8 +151,8 @@ class RegionLiveness:
             instr = block.instructions[index]
 
             if self._record:
-                self._after[(id(block), index)] = live | self._extra
-                self._after_instr[id(instr)] = live | self._extra
+                self._after[(id(block), index)] = self._expand(live | self._extra)
+                self._after_instr[id(instr)] = self._expand(live | self._extra)
 
             statement = instr.statement
 
@@ -143,6 +166,9 @@ class RegionLiveness:
                 # reader's own copy).
                 if instr.dest_reg is not None and not instr.definition_used:
                     live = live - {instr.dest_reg}
+
+                if id(instr) in self._pins:
+                    live = live - {self._pins[id(instr)]}
 
                 live = live | registers_in(instr.value) | registers_in(statement) | registers_in(instr.terminator)
 
@@ -264,8 +290,9 @@ def _is_exit(instr) -> bool:
 
 
 
-def _inlined_reads(root) -> frozenset[int]:
-    found: set[int] = set()
+def _collect_pins(root, pins: dict[int, int], regs: dict[int, frozenset[int]]) -> None:
+    """One virtual register per inlined instruction (`pins`: id(instr) -> virtual register, `regs`: virtual register -> what
+    the instruction reads)."""
     stack = [root]
 
     while stack:
@@ -277,7 +304,9 @@ def _inlined_reads(root) -> frozenset[int]:
         if isinstance(node, BasicBlock):
             for instr in node.instructions:
                 if instr.definition_used and instr.statement is None:
-                    found |= registers_in(instr.value) | registers_in(instr.terminator)
+                    virtual = _PIN_BASE + len(pins)
+                    pins[id(instr)] = virtual
+                    regs[virtual] = registers_in(instr.value) | registers_in(instr.terminator)
 
             continue
 
@@ -294,4 +323,3 @@ def _inlined_reads(root) -> frozenset[int]:
             stack.append(node.try_body)
             stack.extend(part.body for part in (node.catch, node.finally_) if part is not None)
 
-    return frozenset(found)

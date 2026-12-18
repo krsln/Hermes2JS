@@ -1149,7 +1149,7 @@ def test_a_guarded_call_in_the_condition_reads_the_right_register():
     out = _render_5("value_diamond_with_call_98_9957.hasm", 9957)
 
     assert "param1 === r3 && (r1[0] && r1[0].onDismiss)" in out
-    assert "r4 = r1[0];\n            r3 = r4.onDismiss();" in out
+    assert "r4 = r1[0];\n            r4.onDismiss();" in out
 
 
 # ----------------------------------------------------------------------------------------------------

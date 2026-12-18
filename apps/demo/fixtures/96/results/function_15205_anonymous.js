@@ -125,7 +125,7 @@ function function_15205(param1, param2, param3, param4, param5, param6, param7) 
     // CODE → addr:269 | <NewObjectWithBuffer>: <Reg8: 4, UInt16: 2, UInt16: 2, UInt16: 43, UInt16: 45>  # Object: {'writable': true, 'value': 0}
     r4 = { "writable": true, "value": 0 };
     // CODE → addr:279 | <Call4>: <Reg8: 4, Reg8: 7, Reg8: 8, Reg8: 6, Reg8: 9, Reg8: 4>
-    r4 = Object.defineProperty(r6, r9, r4);
+    Object.defineProperty(r6, r9, r4);
     // CODE → addr:286 | <LoadConstUInt8>: <Reg8: 4, UInt8: 100>
     // USED → r4 = 100;
     // CODE → addr:289 | <PutById>: <Reg8: 6, Reg8: 4, UInt8: 2, string_id: 11547>  # String: 'MAX' (Identifier)

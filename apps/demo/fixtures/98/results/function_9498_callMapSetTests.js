@@ -47,7 +47,7 @@ function callMapSetTests() {
     // CODE → addr: 91 | <LoadConstString>: <Reg8: 3, string_id: 211>  # String: 'value' (Identifier)
     // USED → r3 = "value";
     // CODE → addr: 95 | <Call3>: <Reg8: 3, Reg8: 4, Reg8: 7, Reg8: 6, Reg8: 3>
-    r3 = r7.set(r6, "value");
+    r7.set(r6, "value");
     // CODE → addr:101 | <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r5 = console;
     // CODE → addr:107 | <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)
