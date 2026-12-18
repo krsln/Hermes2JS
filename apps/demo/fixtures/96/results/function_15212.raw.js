@@ -33,13 +33,13 @@ function set(param1) {
     // CODE → addr: 64 | <GetEnvironment>: <Reg8: 1, UInt8: 0>
     r1 = getEnvironment(0);
     // CODE → addr: 67 | <LoadFromEnvironment>: <Reg8: 1, Reg8: 1, UInt8: 0>
-    r1 = Counter;
+    // USED → r1 = Counter;
     // CODE → addr: 71 | <GetById>: <Reg8: 4, Reg8: 1, UInt8: 6, string_id: 11547>  # String: 'MAX' (Identifier)
-    // USED → r4 = r1.MAX;
+    // USED → r4 = Counter.MAX;
     // CODE → addr: 77 | <LoadParam>: <Reg8: 1, UInt8: 1>
     // USED → r1 = param1;
     // CODE → addr: 80 | <Call3>: <Reg8: 1, Reg8: 5, Reg8: 6, Reg8: 1, Reg8: 4>
-    r1 = Math.min(param1, r1.MAX);
+    r1 = Math.min(param1, Counter.MAX);
     // CODE → addr: 86 | <PutByVal>: <Reg8: 3, Reg8: 2, Reg8: 1>
     r3[r2] = r1;
     // CODE → addr: 90 | <Ret>: <Reg8: 0>
