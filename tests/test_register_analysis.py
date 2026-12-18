@@ -933,7 +933,7 @@ def test_a_copied_temporary_that_is_read_later_stays():
     hasm = (Path(__file__).parent / "data" / "live_temporary_copy_96_599.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 599, strict=False), verbose=False, raw=False)
 
-    assert "r0 = [];\n    r3 = arraySpread(r0, r4, 0);" in out  # the window copy `r12 = r0` folds into the call
+    assert "r0 = [];\n    arraySpread(r0, r4, 0);" in out  # the window copy `r12 = r0` folds into the call
     assert "r12 = [];" not in out
 
 
@@ -955,7 +955,7 @@ def test_a_copy_read_once_by_the_next_instruction_is_folded_into_the_read():
     hasm = (Path(__file__).parent / "data" / "copy_forward_96_12859.hasm").read_text()
     code = Decompiler.render(Decompiler.build_context(hasm, 12859, strict=False), verbose=False, raw=False)
 
-    assert "r6 = copyDataProperties(r0, r8);" in code
+    assert "copyDataProperties(r0, r8);" in code
     assert "r9" not in code
 
 

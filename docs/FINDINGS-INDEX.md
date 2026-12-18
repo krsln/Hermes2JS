@@ -18,7 +18,7 @@ Next free id: **F-403**.
 |---|---|---|
 | F-12 | `goto` remains | `await`/`yield` dispatch and generator state machines (partly fixed; checked 2026-12-01) |
 | F-13 | wrong or misleading output | Loops with two latches |
-| F-30 | readability | Loop condition `i < r8; r8 = r8.length` |
+| F-30 | readability | Loop condition `i < r8; r8 = r8.length`. **2026-12-11 (general check of the open entries against the 2026-1... |
 | F-31 | readability | Redundant copies (partly fixed) |
 | F-139 | wrong or misleading output | Messy `for-in` (partly fixed) |
 | F-140 | wrong or misleading output | `deepDiffer` (partly fixed) |

@@ -15,7 +15,7 @@ function function_15201(param1) {
     // CODE → addr: 25 | <LoadParam>: <Reg8: 2, UInt8: 1>
     // USED → r2 = param1;
     // CODE → addr: 28 | <Call3>: <Reg8: 2, Reg8: 5, Reg8: 3, Reg8: 4, Reg8: 2>
-    r2 = r2.default.call(undefined, Dog, param1);
+    r2.default.call(undefined, Dog, param1);
     // CODE → addr: 34 | <LoadFromEnvironment>: <Reg8: 1, Reg8: 1, UInt8: 4>
     r1 = r1[4];
     // CODE → addr: 38 | <GetByIdShort>: <Reg8: 2, Reg8: 1, UInt8: 1, string_id: 107>  # String: 'default' (Identifier)

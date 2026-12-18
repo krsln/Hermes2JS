@@ -464,7 +464,7 @@ def test_the_try_body_ends_without_a_goto():
 
     assert "goto" not in out
     assert out.count("finally {") == 1
-    assert out.index("r3 = r5.enqueue(r3);") < out.index("} catch")
+    assert out.index("r5.enqueue(r3);") < out.index("} catch")
 
 
 # ----------------------------------------------------------------------------------------------------

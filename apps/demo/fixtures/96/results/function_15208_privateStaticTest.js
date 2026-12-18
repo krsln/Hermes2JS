@@ -31,15 +31,15 @@ function privateStaticTest() {
     // CODE → addr: 58 | <CreateThis>: <Reg8: 7, Reg8: 2, Reg8: 3>
     // USED → r7 = CreateThis(r3.prototype);
     // CODE → addr: 62 | <Construct>: <Reg8: 2, Reg8: 3, UInt8: 1>
-    r2 = new Counter();
+    new Counter();
     // CODE → addr: 66 | <GetById>: <Reg8: 2, Reg8: 5, UInt8: 4, string_id: 10830>  # String: 'increment' (Identifier)
     // USED → r2 = r5.increment;
     // CODE → addr: 72 | <Call1>: <Reg8: 2, Reg8: 2, Reg8: 5>
-    r2 = r5.increment();
+    r5.increment();
     // CODE → addr: 76 | <GetById>: <Reg8: 2, Reg8: 5, UInt8: 4, string_id: 10830>  # String: 'increment' (Identifier)
     // USED → r2 = r5.increment;
     // CODE → addr: 82 | <Call1>: <Reg8: 2, Reg8: 2, Reg8: 5>
-    r2 = r5.increment();
+    r5.increment();
     // CODE → addr: 86 | <LoadConstUInt8>: <Reg8: 2, UInt8: 200>
     // USED → r2 = 200;
     // CODE → addr: 89 | <PutById>: <Reg8: 5, Reg8: 2, UInt8: 1, string_id: 205>  # String: 'value' (Identifier)
@@ -89,7 +89,7 @@ function privateStaticTest() {
     // CODE → addr:202 | <GetById>: <Reg8: 2, Reg8: 3, UInt8: 9, string_id: 7840>  # String: 'reset' (Identifier)
     // USED → r2 = r3.reset;
     // CODE → addr:208 | <Call1>: <Reg8: 2, Reg8: 2, Reg8: 3>
-    r2 = r3.reset();
+    r3.reset();
     // CODE → addr:212 | <TryGetById>: <Reg8: 3, Reg8: 0, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
     // USED → r3 = console;
     // CODE → addr:218 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)

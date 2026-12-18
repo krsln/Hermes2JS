@@ -79,7 +79,7 @@ function defaultWithRestTest() {
     // CODE → addr:133 | <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 5, string_id: 210>  # String: 'reduce' (Identifier)
     // USED → r3 = r4.reduce;
     // CODE → addr:138 | <CreateEnvironment>: <Reg8: 2>
-    r2 = createEnvironment();
+    createEnvironment();
     // CODE → addr:140 | <CreateClosure>: <Reg8: 2, Reg8: 2, function_id: 15156>  # Function: [#15156  of 12 bytes]: 3 params @ offset 0x00269c66
     // USED → r2 = function_15156;
     // CODE → addr:145 | <Call3>: <Reg8: 3, Reg8: 3, Reg8: 4, Reg8: 2, Reg8: 5>

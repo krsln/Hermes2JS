@@ -21,7 +21,7 @@ function makeSound() {
     // CODE → addr: 35 | <GetByIdWithReceiverLong>: <Reg8: 3, Reg8: 3, UInt8: 2, Reg8: 1, string_id: 10532>  # String: 'makeSound' (Identifier)
     r3 = Reflect.get(r3, "makeSound", this);
     // CODE → addr: 44 | <Call1>: <Reg8: 3, Reg8: 3, Reg8: 1>
-    r3 = r3.call(this);
+    r3.call(this);
     // CODE → addr: 48 | <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
     // USED → r5 = console;
     // CODE → addr: 54 | <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)

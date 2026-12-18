@@ -38,3 +38,12 @@ def test_a_call_whose_result_nothing_reads_prints_as_a_statement():
     assert "\n        Object.defineProperty(r5, r4, r3);" in code
     assert "= Object.defineProperty(r5, r4, r3)" not in code
 
+
+
+def test_a_register_read_only_by_an_inlined_reader_further_down_is_not_pinned_above_its_rewrite():
+    """F-140, 96/1595 `deepDiffer`: `r5 = arguments[2]` was kept because other inlined readers of `r5` further down the
+    function pinned it everywhere, although `r5` is rewritten on every path before they read it."""
+    code = _code("folded_ternary_stale_test_96_1595.hasm", 1595)
+
+    assert "r5 = arguments[2];" not in code
+    assert "arguments[2] === undefined ? -1 : arguments[2]" in code
