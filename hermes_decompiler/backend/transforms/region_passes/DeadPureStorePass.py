@@ -15,6 +15,7 @@ from hermes_decompiler.ir.expressions import (
     ConditionalExpression,
     Identifier,
     Literal,
+    MemberExpression,
     NewExpression,
     UnaryExpression,
 )
@@ -67,13 +68,14 @@ class DeadPureStorePass(RegionPass):
 def _is_a_dead_call_shape(instr) -> bool:
     return (
         instr.dest_reg is not None
-        and isinstance(instr.value, (CallExpression, NewExpression))
+        and isinstance(instr.value, (CallExpression, NewExpression, MemberExpression))
         and instr.statement is None
         and instr.terminator is None
         and not instr.definition_used
         and not instr.definition_pinned
         and not instr.handler.startswith("Put")
         and not _is_plain(instr.value)
+        and not _is_an_environment_load(instr)
     )
 
 
@@ -87,7 +89,18 @@ def _is_candidate(instr) -> bool:
         and (not instr.definition_pinned or isinstance(instr.value, Literal))
         and not instr.handler.startswith("Put")
         and not (isinstance(instr.value, Identifier) and instr.value.name == f"r{instr.dest_reg}")
-        and _is_plain(instr.value)
+        and (_is_plain(instr.value) or _is_an_environment_load(instr))
+    )
+
+
+# A slot of a closure environment is read like a variable: it cannot throw or run a getter.
+_ENVIRONMENT_LOADS = frozenset({"LoadFromEnvironment", "LoadFromEnvironmentL"})
+
+def _is_an_environment_load(instr) -> bool:
+    return (
+        instr.handler in _ENVIRONMENT_LOADS
+        and isinstance(instr.value, MemberExpression)
+        and isinstance(instr.value.obj, Identifier)
     )
 
 

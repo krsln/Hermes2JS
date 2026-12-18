@@ -94,7 +94,7 @@ async function _anon_0_asyncTryCatchTest() {
                 // CODE → addr:307 | <LoadFromEnvironment>: <Reg8: 18, Reg8: 1, UInt8: 2>
                 // USED → r18 = r1[2];
                 // CODE → addr:311 | <Mov>: <Reg8: 6, Reg8: 18>
-                r6 = r1[2];
+                r1[2];
                 // CODE → addr:314 | <StoreNPToEnvironment>: <Reg8: 1, UInt8: 3, Reg8: 17>
                 r1[3] = 0;
                 // CODE → addr:318 | <TryGetById>: <Reg8: 20, Reg8: 15, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
@@ -107,8 +107,6 @@ async function _anon_0_asyncTryCatchTest() {
                 throw r1[2];
             default:
                 // ──────────────── Block 31 ──────────────── 
-                // CODE → addr:232 | <LoadFromEnvironment>: <Reg8: 6, Reg8: 1, UInt8: 2>
-                r6 = r1[2];
                 // CODE → addr:236 | <StoreNPToEnvironment>: <Reg8: 1, UInt8: 3, Reg8: 5>
                 r1[3] = 1;
                 // CODE → addr:240 | <TryGetById>: <Reg8: 19, Reg8: 15, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)

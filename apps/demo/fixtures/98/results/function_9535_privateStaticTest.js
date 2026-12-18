@@ -58,8 +58,6 @@ function privateStaticTest() {
         console.log("__BC:Classes/PrivateStaticTests/Counter/constructor");
         // CODE → addr:108 | <LoadFromEnvironment>: <Reg8: 8, Reg8: 5, UInt8: 2>
         r8 = r5[2];
-        // CODE → addr:112 | <LoadFromEnvironment>: <Reg8: 7, Reg8: 5, UInt8: 4>
-        r7 = r5[4];
         // CODE → addr:116 | <GetOwnPrivateBySym>: <Reg8: 6, Reg8: 8, UInt8: 1, Reg8: 7>
         r6 = r5[2].#__private_7__;
         // CODE → addr:121 | <Inc>: <Reg8: 6, Reg8: 6>

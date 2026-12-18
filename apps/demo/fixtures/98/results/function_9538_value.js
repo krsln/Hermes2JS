@@ -12,8 +12,6 @@ function value(param1) {
     // USED → r3 = "__BC:Classes/PrivateStaticTests/Counter/set-value";
     // CODE → addr: 20 | <Call2>: <Reg8: 3, Reg8: 4, Reg8: 5, Reg8: 3>
     console.log("__BC:Classes/PrivateStaticTests/Counter/set-value");
-    // CODE → addr: 25 | <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 6>
-    r3 = r1[6];
     // CODE → addr: 29 | <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 2, string_id: 19>  # String: 'Math' (Identifier)
     // USED → r5 = Math;
     // CODE → addr: 35 | <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 3, string_id: 184>  # String: 'min' (Identifier)
