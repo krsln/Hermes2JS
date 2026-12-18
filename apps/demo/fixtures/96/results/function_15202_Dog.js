@@ -8,8 +8,6 @@ function Dog(param1, param2) {
     r1 = r0[3];
     // CODE → addr: 10 | <GetByIdShort>: <Reg8: 1, Reg8: 1, UInt8: 1, string_id: 107>  # String: 'default' (Identifier)
     // USED → r1 = r1.default;
-    // CODE → addr: 15 | <GetEnvironment>: <Reg8: 2, UInt8: 0>
-    r2 = getEnvironment(0);
     // CODE → addr: 18 | <LoadFromEnvironment>: <Reg8: 3, Reg8: 2, UInt8: 0>
     r3 = Dog;
     // CODE → addr: 24 | <Call3>: <Reg8: 1, Reg8: 1, Reg8: 2, Reg8: 4, Reg8: 3>

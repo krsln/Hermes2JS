@@ -30,8 +30,6 @@ function set(param1) {
     // USED → r6 = Math;
     // CODE → addr: 59 | <GetByIdShort>: <Reg8: 5, Reg8: 6, UInt8: 5, string_id: 113>  # String: 'min' (Identifier)
     // USED → r5 = Math.min;
-    // CODE → addr: 64 | <GetEnvironment>: <Reg8: 1, UInt8: 0>
-    r1 = getEnvironment(0);
     // CODE → addr: 67 | <LoadFromEnvironment>: <Reg8: 1, Reg8: 1, UInt8: 0>
     r1 = Counter;
     // CODE → addr: 71 | <GetById>: <Reg8: 4, Reg8: 1, UInt8: 6, string_id: 11547>  # String: 'MAX' (Identifier)

@@ -22,8 +22,6 @@ function taggedTemplateTest(param1) {
     r4 = getTemplateObject(1, r8, "x squared is ", "");
     // CODE → addr: 42 | <Mul>: <Reg8: 3, Reg8: 0, Reg8: 0>
     r3 = param1 * param1;
-    // CODE → addr: 46 | <GetEnvironment>: <Reg8: 0, UInt8: 0>
-    r0 = getEnvironment(0);
     // CODE → addr: 49 | <LoadFromEnvironment>: <Reg8: 2, Reg8: 0, UInt8: 0>
     // USED → r2 = tag;
     // CODE → addr: 53 | <LoadConstUndefined>: <Reg8: 0>

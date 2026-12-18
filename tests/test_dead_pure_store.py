@@ -47,3 +47,27 @@ def test_a_register_read_only_by_an_inlined_reader_further_down_is_not_pinned_ab
 
     assert "r5 = arguments[2];" not in code
     assert "arguments[2] === undefined ? -1 : arguments[2]" in code
+
+
+def test_an_environment_read_that_only_fed_a_class_name_is_dropped():
+    """96/15215 `get`: `r1 = getEnvironment(0);` was kept (pinned) although `LoadFromEnvironment` resolved the slot to the
+    class name and never named `r1`."""
+    from hermes_decompiler.frontend.batch_pipeline import BatchContext, BatchPipeline
+    from hermes_decompiler.frontend.batch_pipeline.stages import (
+        ClassEnvironmentTableStage,
+        CreatorTableStage,
+        EnvironmentOriginTableStage,
+        PrivateNameTableStage,
+    )
+
+    sections = [
+        (15209, (_DATA / "class_env_dead_getenvironment_96_15215_creator.hasm").read_text(encoding="utf-8")),
+        (15215, (_DATA / "class_env_dead_getenvironment_96_15215.hasm").read_text(encoding="utf-8")),
+    ]
+    tables = BatchPipeline([
+        CreatorTableStage(), EnvironmentOriginTableStage(), PrivateNameTableStage(), ClassEnvironmentTableStage(),
+    ]).run(BatchContext(sections=sections)).to_batch_tables()
+    code = Decompiler.render(Decompiler.build_context(sections[1][1], 15215, batch_tables=tables), verbose=False)
+
+    assert "getEnvironment(0)" not in code
+    assert "r2 = Counter;" in code

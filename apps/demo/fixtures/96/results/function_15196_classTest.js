@@ -10,8 +10,6 @@ function classTest() {
     // USED → r1 = "__BC:Classes/ClassTests/classTest/start";
     // CODE → addr: 17 | <Call2>: <Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 1>
     console.log("__BC:Classes/ClassTests/classTest/start");
-    // CODE → addr: 22 | <GetEnvironment>: <Reg8: 1, UInt8: 0>
-    r1 = getEnvironment(0);
     // CODE → addr: 25 | <LoadFromEnvironment>: <Reg8: 5, Reg8: 1, UInt8: 5>
     r5 = Animal;
     // CODE → addr: 29 | <GetByIdShort>: <Reg8: 2, Reg8: 5, UInt8: 3, string_id: 206>  # String: 'prototype' (Identifier)

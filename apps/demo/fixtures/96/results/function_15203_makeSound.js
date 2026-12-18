@@ -18,8 +18,6 @@ function makeSound() {
     r0 = r0[1];
     // CODE → addr: 32 | <GetByIdShort>: <Reg8: 6, Reg8: 0, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
     r6 = r0.default;
-    // CODE → addr: 37 | <GetEnvironment>: <Reg8: 0, UInt8: 0>
-    r0 = getEnvironment(0);
     // CODE → addr: 40 | <LoadFromEnvironment>: <Reg8: 10, Reg8: 0, UInt8: 0>
     r10 = Dog;
     // CODE → addr: 44 | <LoadConstUndefined>: <Reg8: 0>
