@@ -1,7 +1,5 @@
 function asyncLoopTest(param1) {
     // ──────────────── Block 0 ──────────────── 
-    // CODE → addr:  2 | <GetEnvironment>: <Reg8: 1, UInt8: 0>
-    r1 = getEnvironment(0);
     // CODE → addr:  5 | <LoadFromEnvironment>: <Reg8: 3, Reg8: 1, UInt8: 8>
     r3 = _asyncLoopTest;
     // CODE → addr:  9 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 65>  # String: 'apply' (Identifier)

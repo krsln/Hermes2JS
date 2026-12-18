@@ -16,8 +16,6 @@ function get() {
     r1 = r0[4];
     // CODE → addr: 29 | <GetByIdShort>: <Reg8: 3, Reg8: 1, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
     r3 = r1.default;
-    // CODE → addr: 34 | <GetEnvironment>: <Reg8: 1, UInt8: 0>
-    r1 = getEnvironment(0);
     // CODE → addr: 37 | <LoadFromEnvironment>: <Reg8: 2, Reg8: 1, UInt8: 0>
     r2 = Counter;
     // CODE → addr: 41 | <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 6>

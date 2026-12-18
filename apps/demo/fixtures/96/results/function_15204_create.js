@@ -10,8 +10,6 @@ function create(param1) {
     // USED → r0 = "__BC:Classes/ClassTests/Dog/static-create";
     // CODE → addr: 17 | <Call2>: <Reg8: 0, Reg8: 1, Reg8: 2, Reg8: 0>
     console.log("__BC:Classes/ClassTests/Dog/static-create");
-    // CODE → addr: 22 | <GetEnvironment>: <Reg8: 0, UInt8: 0>
-    r0 = getEnvironment(0);
     // CODE → addr: 25 | <LoadFromEnvironment>: <Reg8: 3, Reg8: 0, UInt8: 0>
     r3 = Dog;
     // CODE → addr: 29 | <GetByIdShort>: <Reg8: 0, Reg8: 3, UInt8: 3, string_id: 206>  # String: 'prototype' (Identifier)

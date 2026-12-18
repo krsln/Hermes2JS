@@ -14,8 +14,6 @@ function tryCatchFinallyImplicitThrowTest(param1) {
     console.log("__BC:Exceptions/ExceptionTests/tryCatchFinallyImplicitThrowTest/start");
     try {
         // ──────────────── Block 0 ──────────────── 
-        // CODE → addr: 25 | <GetEnvironment>: <Reg8: 2, UInt8: 0>
-        r2 = getEnvironment(0);
         // CODE → addr: 28 | <LoadFromEnvironment>: <Reg8: 3, Reg8: 2, UInt8: 0>
         // USED → r3 = mayThrow;
         // CODE → addr: 32 | <Mov>: <Reg8: 2, Reg8: 0>

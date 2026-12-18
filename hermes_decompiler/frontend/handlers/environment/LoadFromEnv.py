@@ -43,8 +43,6 @@ class LoadFromEnvironment(OpcodeHandler):
 
         dest_reg, env_reg, slot = map(int, match.groups())
 
-        env = self.get_register_expression(ctx.analysis, env_reg)
-
         env_state = ctx.analysis.get_register_state(env_reg)
         depth = env_state.definition.env_source[0] if env_state and env_state.definition.env_source else None
 
@@ -56,6 +54,7 @@ class LoadFromEnvironment(OpcodeHandler):
             expression: Expression = Identifier(name=class_name)
             env_source = None
         else:
+            env = self.get_register_expression(ctx.analysis, env_reg)
             expression = MemberExpression(obj=env, prop=NumericLiteral(slot), computed=True)
             env_source = (depth, slot) if depth is not None else None
 

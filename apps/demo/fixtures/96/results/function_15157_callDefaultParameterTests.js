@@ -10,8 +10,6 @@ function callDefaultParameterTests() {
     // USED → r0 = "__BC:Functions/DefaultParameterTests/callDefaultParameterTests/start";
     // CODE → addr: 17 | <Call2>: <Reg8: 0, Reg8: 2, Reg8: 3, Reg8: 0>
     console.log("__BC:Functions/DefaultParameterTests/callDefaultParameterTests/start");
-    // CODE → addr: 22 | <GetEnvironment>: <Reg8: 2, UInt8: 0>
-    r2 = getEnvironment(0);
     // CODE → addr: 25 | <LoadFromEnvironment>: <Reg8: 6, Reg8: 2, UInt8: 0>
     // USED → r6 = defaultParameterTest;
     // CODE → addr: 29 | <LoadConstUndefined>: <Reg8: 0>

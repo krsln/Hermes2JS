@@ -8,8 +8,6 @@ function Animal(param1, param2) {
     r0 = r0[3];
     // CODE → addr: 10 | <GetByIdShort>: <Reg8: 3, Reg8: 0, UInt8: 1, string_id: 107>  # String: 'default' (Identifier)
     r3 = r0.default;
-    // CODE → addr: 15 | <GetEnvironment>: <Reg8: 0, UInt8: 0>
-    r0 = getEnvironment(0);
     // CODE → addr: 18 | <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 0>
     r1 = Animal;
     // CODE → addr: 22 | <LoadConstUndefined>: <Reg8: 0>

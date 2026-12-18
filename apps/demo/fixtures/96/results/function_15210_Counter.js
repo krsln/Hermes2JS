@@ -8,8 +8,6 @@ function Counter() {
     r0 = r3[2];
     // CODE → addr: 10 | <GetByIdShort>: <Reg8: 1, Reg8: 0, UInt8: 1, string_id: 107>  # String: 'default' (Identifier)
     r1 = r0.default;
-    // CODE → addr: 15 | <GetEnvironment>: <Reg8: 0, UInt8: 0>
-    r0 = getEnvironment(0);
     // CODE → addr: 18 | <LoadFromEnvironment>: <Reg8: 2, Reg8: 0, UInt8: 0>
     r2 = Counter;
     // CODE → addr: 22 | <LoadConstUndefined>: <Reg8: 0>
