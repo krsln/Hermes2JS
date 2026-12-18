@@ -84,7 +84,7 @@ def _is_candidate(instr) -> bool:
         and instr.statement is None
         and instr.terminator is None
         and not instr.definition_used
-        and not instr.definition_pinned
+        and (not instr.definition_pinned or isinstance(instr.value, Literal))
         and not instr.handler.startswith("Put")
         and not (isinstance(instr.value, Identifier) and instr.value.name == f"r{instr.dest_reg}")
         and _is_plain(instr.value)
