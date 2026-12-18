@@ -12,8 +12,6 @@ function value() {
     console.log("__BC:Classes/PrivateStaticTests/Counter/get-value");
     // CODE → addr: 22 | <GetParentEnvironment>: <Reg8: 0, UInt8: 0>
     r0 = getParentEnvironment(0);
-    // CODE → addr: 25 | <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 6>
-    r1 = r0[6];
     // CODE → addr: 29 | <LoadParam>: <Reg8: 0, UInt8: 0>
     // USED → r0 = this;
     // CODE → addr: 32 | <GetOwnPrivateBySym>: <Reg8: 0, Reg8: 0, UInt8: 0, Reg8: 1>

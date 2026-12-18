@@ -47,7 +47,7 @@ function* generatorTryFinallyTest() {
             // CODE → addr:249 | <LoadFromEnvironment>: <Reg8: 12, Reg8: 1, UInt8: 2>
             // USED → r12 = r1[2];
             // CODE → addr:253 | <Mov>: <Reg8: 6, Reg8: 12>
-            r6 = r1[2];
+            r1[2];
             // CODE → addr:256 | <StoreNPToEnvironment>: <Reg8: 1, UInt8: 3, Reg8: 11>
             r1[3] = 0;
             // CODE → addr:260 | <TryGetById>: <Reg8: 14, Reg8: 10, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)

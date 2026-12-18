@@ -39,8 +39,6 @@ async function _anon_0_asyncLoopTest(param1) {
         // LOOP → START (while)
         while (!(r14 === undefined)) {
             // ──────────────── Block 13 ──────────────── 
-            // CODE → addr:248 | <LoadFromEnvironment>: <Reg8: 15, Reg8: 1, UInt8: 2>
-            r15 = r1[2];
             // CODE → addr:252 | <LoadFromEnvironment>: <Reg8: 14, Reg8: 1, UInt8: 1>
             r14 = r1[1];
             // CODE → addr:256 | <IteratorNext>: <Reg8: 16, Reg8: 14, Reg8: 15>
@@ -121,7 +119,7 @@ async function _anon_0_asyncLoopTest(param1) {
             // CODE → addr:150 | <LoadFromEnvironment>: <Reg8: 14, Reg8: 1, UInt8: 7>
             // USED → r14 = r1[7];
             // CODE → addr:154 | <Mov>: <Reg8: 6, Reg8: 14>
-            r6 = r1[7];
+            r1[7];
             // CODE → addr:157 | <StoreNPToEnvironment>: <Reg8: 1, UInt8: 6, Reg8: 13>
             r1[6] = 0;
             // CODE → addr:161 | <LoadFromEnvironment>: <Reg8: 15, Reg8: 1, UInt8: 1>

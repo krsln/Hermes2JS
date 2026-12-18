@@ -20,9 +20,13 @@ def test_a_literal_store_that_nothing_reads_is_dropped():
     assert "r0 = 0;" not in _code("dead_pure_store_98_1634.hasm", 1634)
 
 
-def test_a_member_read_that_nothing_reads_stays():
-    """98/6068 `fromImport`: `r5 = r4.default;` can throw on `null` or run a getter, so it is not a plain value."""
-    assert "r5 = r4.default;" in _code("dead_member_store_98_6068.hasm", 6068)
+def test_a_member_read_that_nothing_reads_stays_as_a_statement():
+    """98/6068 `fromImport`: `r5 = r4.default;` can throw on `null` or run a getter, so the read stays, without the
+    register nothing reads."""
+    code = _code("dead_member_store_98_6068.hasm", 6068)
+
+    assert "\n        r4.default;" in code
+    assert "r5 = r4.default;" not in code
 
 
 def test_a_store_read_across_an_inlined_write_of_the_same_register_stays():
@@ -104,3 +108,18 @@ def test_a_pinned_literal_whose_only_reader_was_removed_is_dropped():
 
     assert "r1 = undefined;" not in code
     assert "for (const r6 in r9) {" in code
+
+
+def test_a_dead_environment_slot_load_is_dropped_but_not_a_fold_that_starts_with_one():
+    """99/10457 `get_value`: `r1 = r0[6];` nothing reads goes. 96/2103 `r2 = r1[135] || r1[429].call(...)` starts with an
+    environment load too, but the call in it must still run."""
+    code = _code("dead_member_store_98_6068.hasm", 6068)
+
+    assert "r4.default;" in code
+
+    from pathlib import Path
+
+    hasm = (Path(__file__).parent / "data" / "switch_case_fallthrough_96_2103.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 2103, strict=False), verbose=False, raw=False)
+
+    assert "r1[429].call(undefined, param3, param2);" in out
