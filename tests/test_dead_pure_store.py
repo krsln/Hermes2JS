@@ -71,3 +71,27 @@ def test_an_environment_read_that_only_fed_a_class_name_is_dropped():
 
     assert "getEnvironment(0)" not in code
     assert "r2 = Counter;" in code
+
+
+def test_a_class_name_read_for_its_prototype_does_not_print_its_load():
+    """96/10441 `createInstance`: `r0 = SharedTransition;` stayed because `r0.prototype` (the `CreateThis` source) read the
+    register instead of the class name."""
+    from hermes_decompiler.frontend.batch_pipeline import BatchContext, BatchPipeline
+    from hermes_decompiler.frontend.batch_pipeline.stages import (
+        ClassEnvironmentTableStage,
+        CreatorTableStage,
+        EnvironmentOriginTableStage,
+        PrivateNameTableStage,
+    )
+
+    sections = [
+        (10432, (_DATA / "class_name_prototype_read_96_10441_creator.hasm").read_text(encoding="utf-8")),
+        (10441, (_DATA / "class_name_prototype_read_96_10441.hasm").read_text(encoding="utf-8")),
+    ]
+    tables = BatchPipeline([
+        CreatorTableStage(), EnvironmentOriginTableStage(), PrivateNameTableStage(), ClassEnvironmentTableStage(),
+    ]).run(BatchContext(sections=sections)).to_batch_tables()
+    code = Decompiler.render(Decompiler.build_context(sections[1][1], 10441, batch_tables=tables), verbose=False)
+
+    assert "r0 = SharedTransition;" not in code
+    assert "return new SharedTransition();" in code

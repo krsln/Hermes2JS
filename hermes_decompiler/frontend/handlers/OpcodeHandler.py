@@ -530,6 +530,19 @@ class OpcodeHandler(ABC):
         if state is None:
             return Identifier(name=f"r{reg}_undefined")
 
+        # A class name a `LoadFromEnvironment` resolved is as stable as a global: `r0.prototype` reads `Counter.prototype`
+        # and the load does not have to print for it (96/10441 `createInstance`: `r0 = SharedTransition;`).
+        if (
+                state.handler == "LoadFromEnvironment"
+                and isinstance(state.value, Identifier)
+                and not (state.value.name.startswith("r") and state.value.name[1:].isdigit())
+                and analysis.may_inline(state)
+        ):
+            state.mark_read()
+            state.mark_used()
+
+            return dataclasses.replace(state.value)
+
         # _GET_BY_ARGUMENT_INLINE_OPCODES
         if analysis.may_inline(state) and not cls._parameter_is_rewritten(analysis, state,
                                                                           reg) and state.handler in frozenset({
