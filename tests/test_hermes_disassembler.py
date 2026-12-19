@@ -2212,6 +2212,15 @@ def test_an_opcode_that_no_bundle_uses_still_gets_a_statement(instruction: str, 
     assert expected in out
 
 
+@pytest.mark.parametrize("instruction", ["<Call>: <Reg8: 2, Reg8: 1, UInt8: 1>", "<Construct>: <Reg8: 2, Reg8: 1, UInt8: 1>"])
+def test_a_call_before_any_register_is_written_is_an_invalid_call_not_a_crash(instruction: str):
+    """`max()` of no registers raised `ValueError`, which the dispatcher reports as a handler crash."""
+    out = _render_body([instruction, "<Ret>: <Reg8: 2>"])
+
+    assert "Invalid arguments" in out or "Expected arguments" in out or "Error" in out
+    assert "ValueError" not in out and "max()" not in out
+
+
 def test_a_second_handler_with_the_same_name_is_refused():
     """The registry is keyed by class name: the old size check could not see a clash (211 -> 210 stays above 200)."""
     before = dict(OpcodeHandler.registry)
