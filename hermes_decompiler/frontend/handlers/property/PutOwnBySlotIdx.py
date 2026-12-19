@@ -53,3 +53,34 @@ class PutOwnBySlotIdxLong(PutOwnBySlotIdx):
     """Set an existing own property identified at a slot index."""
 
     ARGUMENTS = ArgsPattern(sequence(REG, REG, UINT32), "Reg8, Reg8, UInt32 (total size 6)")
+
+
+# Reg8, Reg8, UInt8 (total size 3)
+# DEFINE_OPCODE_3(GetOwnBySlotIdx, Reg8, Reg8, UInt8)
+# Bytecode 98 and 99. Not used by apps/testy.
+class GetOwnBySlotIdx(OpcodeHandler):
+    """Read an own property by hidden-class slot index: `obj.<key at slot N>` (the key comes from the literal that
+    built the object when it is known, like `PutOwnBySlotIdx`; `slot_N` otherwise)."""
+
+    ARGUMENTS = ArgsPattern(sequence(REG, REG, UINT8), "Reg8, Reg8, UInt8 (total size 3)")
+
+    def handle(self, ctx: OpcodeContext) -> OpcodeResult:
+        match = self.match_arguments(ctx)
+        if isinstance(match, OpcodeResult):
+            return match
+
+        dest_reg, obj_reg, slot_idx = map(int, match.groups())
+
+        property_name = ctx.entry.identifier_name or slot_key(ctx, obj_reg, slot_idx) or f"slot_{slot_idx}"
+        expression = property_access(self.get_register_expression(ctx.analysis, obj_reg), property_name)
+
+        result = OpcodeResult(ctx.entry, value=expression, dest_reg=dest_reg)
+        ctx.analysis.add_result(result)
+
+        return result
+
+
+# Reg8, Reg8, UInt32 (total size 6)
+# DEFINE_OPCODE_3(GetOwnBySlotIdxLong, Reg8, Reg8, UInt32)
+class GetOwnBySlotIdxLong(GetOwnBySlotIdx):
+    ARGUMENTS = ArgsPattern(sequence(REG, REG, UINT32), "Reg8, Reg8, UInt32 (total size 6)")

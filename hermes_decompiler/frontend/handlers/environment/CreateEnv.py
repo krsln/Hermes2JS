@@ -37,3 +37,10 @@ class CreateEnvironment(OpcodeHandler):
         ctx.analysis.add_result(result)
 
         return result
+
+
+# Reg8, Reg8, UInt32 (total size 6)
+# DEFINE_OPCODE_3(CreateInnerEnvironment, Reg8, Reg8, UInt32)
+# Bytecode 96 only. Not used by apps/testy.
+class CreateInnerEnvironment(CreateEnvironment):
+    """A new environment nested in the one in the second register: printed like `CreateEnvironment`."""

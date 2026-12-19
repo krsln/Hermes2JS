@@ -2147,7 +2147,7 @@ def test_no_duplicate_registration_shadowing():
 # ----------------------------------------------------------------------------------------------------
 _NO_SOURCE_TEXT = "runtime check or profiling hook: it has no source-level JavaScript"
 _NATIVE_96 = "Static Hermes native integer/memory op (96 only); not used by any React Native bundle seen"
-_UNCONFIRMED = "no bundle uses it, so its meaning is not confirmed by any output (F-403)"
+_UNCONFIRMED = "no bundle uses it and its operands are not confirmed by any output, so no handler guesses them (F-403)"
 
 OPCODES_WITHOUT_HANDLER: dict[str, str] = {
     "AsyncBreakCheck": _NO_SOURCE_TEXT,
@@ -2156,12 +2156,7 @@ OPCODES_WITHOUT_HANDLER: dict[str, str] = {
         "Add32", "Sub32", "Mul32", "Divi32", "Divu32",
         "Loadi8", "Loadi16", "Loadi32", "Loadu8", "Loadu16", "Loadu32", "Store8", "Store16", "Store32",
     )},
-    **{name: _UNCONFIRMED for name in (
-        "CoerceThisNS", "CallRequire", "CallLong", "CreateAsyncClosure", "CreateAsyncClosureLongIndex",
-        "CreateInnerEnvironment", "DelByIdLong", "PutNewOwnNEById", "PutNewOwnNEByIdLong", "TryPutById",
-        "TryPutByIdLong", "GetOwnBySlotIdx", "GetOwnBySlotIdxLong", "TypedLoadParent",
-        "NewTypedObjectWithBuffer",
-    )},
+    **{name: _UNCONFIRMED for name in ("CallRequire", "TypedLoadParent", "NewTypedObjectWithBuffer")},
 }
 
 
@@ -2178,6 +2173,43 @@ def test_every_opcode_of_a_supported_version_has_a_handler_or_a_reason():
         f"OPCODES_WITHOUT_HANDLER lists opcodes that have a handler (or no version defines them): "
         f"{sorted(OPCODES_WITHOUT_HANDLER.keys() - missing)}"
     )
+
+
+def _render_body(instructions: list[str]) -> str:
+    from hermes_decompiler.Decompiler import Decompiler
+
+    lines = "".join(f"==> {0x10 + 3 * i:08x}: {text}\n" for i, text in enumerate(instructions))
+    hasm = (
+        '=> [Function #0 "f" of 40 bytes]: 3 params, frame size=6, strict=1, exc handler=0, debug info=0  @ offset 0x00000010\n\n'
+        "Bytecode listing:\n\n" + lines
+    )
+
+    return Decompiler.render(Decompiler.build_context(hasm, 0, strict=True), verbose=False, raw=False)
+
+
+@pytest.mark.parametrize(
+    ("instruction", "expected"),
+    [
+        ("<DelByIdLong>: <Reg8: 2, Reg8: 1, string_id: 7>  # String: 'x' (Identifier)", "delete"),
+        ("<PutNewOwnNEById>: <Reg8: 1, Reg8: 2, string_id: 7>  # String: 'x' (Identifier)", "x = "),
+        ("<PutNewOwnNEByIdLong>: <Reg8: 1, Reg8: 2, string_id: 7>  # String: 'x' (Identifier)", "x = "),
+        ("<TryPutById>: <Reg8: 1, Reg8: 2, UInt8: 0, string_id: 7>  # String: 'x' (Identifier)", "x = "),
+        ("<TryPutByIdLong>: <Reg8: 1, Reg8: 2, UInt8: 0, string_id: 7>  # String: 'x' (Identifier)", "x = "),
+        ("<CallLong>: <Reg8: 2, Reg8: 1, UInt32: 1>", "("),
+        ("<CreateAsyncClosure>: <Reg8: 2, Reg8: 1, function_id: 5>", "function_5"),
+        ("<CreateAsyncClosureLongIndex>: <Reg8: 2, Reg8: 1, function_id: 5>", "function_5"),
+        ("<CreateInnerEnvironment>: <Reg8: 2, Reg8: 1, UInt32: 1>", "createEnvironment"),
+        ("<GetOwnBySlotIdx>: <Reg8: 2, Reg8: 1, UInt8: 3>", "slot_3"),
+        ("<GetOwnBySlotIdxLong>: <Reg8: 2, Reg8: 1, UInt32: 3>", "slot_3"),
+        ("<CoerceThisNS>: <Reg8: 2, Reg8: 1>", "__coerceThisNS__("),
+    ],
+)
+def test_an_opcode_that_no_bundle_uses_still_gets_a_statement(instruction: str, expected: str):
+    """F-403: the handlers added for opcodes that apps/testy 96, 98 and 99 never use print them, not `// Unhandled opcode`."""
+    out = _render_body(["<LoadConstUndefined>: <Reg8: 1>", "<LoadConstUndefined>: <Reg8: 0>", instruction, "<Ret>: <Reg8: 2>"])
+
+    assert "Unhandled opcode" not in out
+    assert expected in out
 
 
 def test_a_second_handler_with_the_same_name_is_refused():
