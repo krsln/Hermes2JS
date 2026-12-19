@@ -723,7 +723,19 @@ class LoopBreakStructurer(RegionStructurer):
             for block in covered if isinstance(block, BasicBlock) and block is not latch
             for s in block.successors
             if s not in covered and s is not exits[0]
+            and not (block in loop.latches and self._is_a_latchs_own_return(s, block))
         ) == 1
+
+    @staticmethod
+    def _is_a_latchs_own_return(exit_block: BasicBlock, owner: BasicBlock) -> bool:
+        """A lone `return`/`throw` block only `owner` reaches: a copy of the tail, the way out of another latch of
+        the same loop that is a test followed by that exit (96/1339 `parseDropShadow`: one copy of the tail per
+        `switch` case), not a second place the loop is left."""
+        return (
+            isinstance(owner.terminator, TerminatorConditionalBranch)
+            and isinstance(exit_block.terminator, (TerminatorReturn, TerminatorThrow))
+            and list(exit_block.predecessors) == [owner]
+        )
 
     @staticmethod
     def _reaches_forward(start: BasicBlock, goal: BasicBlock) -> bool:
