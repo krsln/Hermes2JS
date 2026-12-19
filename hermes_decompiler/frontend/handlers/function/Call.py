@@ -33,10 +33,8 @@ class Call(OpcodeHandler):
 
         dest_reg, func_reg, num_args = map(int, match.groups())
 
-        highest = max(
-            int(r[1:])
-            for r in ctx.analysis.registers
-        )
+        # No register written yet (a call at the start of a function): `build_invalid_args_result` below.
+        highest = max((int(r[1:]) for r in ctx.analysis.registers), default=-1)
 
         if highest + 1 < num_args:
             return self.build_invalid_args_result(ctx.analysis, ctx.entry)

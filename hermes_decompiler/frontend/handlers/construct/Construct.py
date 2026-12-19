@@ -48,10 +48,8 @@ class Construct(OpcodeHandler):
 
         constructor = self.get_register_expression(ctx.analysis, ctor_reg)
 
-        highest = max(
-            int(r[1:])
-            for r in ctx.analysis.registers
-        )
+        # No register written yet (a call at the start of a function): `build_invalid_args_result` below.
+        highest = max((int(r[1:]) for r in ctx.analysis.registers), default=-1)
 
         if highest + 1 < arg_count:
             return self.build_invalid_args_result(ctx.analysis, ctx.entry)
