@@ -241,6 +241,11 @@ class _DominanceIfBuilder(RegionStructurer):
             # structuring runs; nothing can be safely classified without it.
             return False
 
+        if block.instructions[-1].terminator is None:
+            # Something trails the branch in its block (the placeholder of a line the parser could not read):
+            # the branch is not the block's last instruction, so no `if` can take its place.
+            return False
+
         block_index = region.children.index(block)
         then_start = block_index + 1
 
