@@ -4,9 +4,13 @@ Kept apart from the register state `HermesAnalysis` holds for the frontend; `Her
 `_generate_js` (one attempt at one rung) and `_warn_if_invalid_js`."""
 import dataclasses
 import logging
+import threading
 from typing import Any
 
 from hermes_decompiler.frontend.batch_pipeline.tables import CreatorFacts
+
+# One attempt at a time per process: `_attempt` swaps the handlers of the shared package logger (F-404).
+_LOGGER_SWAP = threading.RLock()
 
 
 class _RecordBuffer(logging.Handler):
@@ -176,36 +180,37 @@ class RetryLadder:
         Returns `(lines, reason, failed, ok, records)`; an exception inside
         the retry is treated as "no better output" instead of failing the
         function the first attempt already produced."""
-        handler = _RecordBuffer()
-        package_logger = logging.getLogger("hermes_decompiler")
-        # The CLI's console handler sits on this very logger: take it off for
-        # the attempt, or the records print once per attempt AND once again
-        # when the chosen attempt's are replayed.
-        saved_handlers = package_logger.handlers[:]
-        saved_propagate = package_logger.propagate
-        package_logger.handlers = [handler]
-        package_logger.propagate = False
+        with _LOGGER_SWAP:
+            handler = _RecordBuffer()
+            package_logger = logging.getLogger("hermes_decompiler")
+            # The CLI's console handler sits on this very logger: take it off for
+            # the attempt, or the records print once per attempt AND once again
+            # when the chosen attempt's are replayed.
+            saved_handlers = package_logger.handlers[:]
+            saved_propagate = package_logger.propagate
+            package_logger.handlers = [handler]
+            package_logger.propagate = False
 
-        failure = None
+            failure = None
 
-        try:
-            lines, reason = self._generate_js(verbose, raw, creator_facts, duplicate_returns, labeled_exits)
-            return lines, reason, False, True, handler.records
-        except Exception as error:
-            if not duplicate_returns:
-                raise
-            failure = error
-            return [], None, True, False, []
-        finally:
-            package_logger.handlers = saved_handlers
-            package_logger.propagate = saved_propagate
+            try:
+                lines, reason = self._generate_js(verbose, raw, creator_facts, duplicate_returns, labeled_exits)
+                return lines, reason, False, True, handler.records
+            except Exception as error:
+                if not duplicate_returns:
+                    raise
+                failure = error
+                return [], None, True, False, []
+            finally:
+                package_logger.handlers = saved_handlers
+                package_logger.propagate = saved_propagate
 
-            if failure is not None:
-                # Not shown by default, but a retry that raises is otherwise invisible
-                # (96/7556: level 2 died in `compute_dominators` and nothing said so).
-                logging.getLogger(__name__).debug(
-                    "retry level %s failed: %r", duplicate_returns, failure, exc_info=failure
-                )
+                if failure is not None:
+                    # Not shown by default, but a retry that raises is otherwise invisible
+                    # (96/7556: level 2 died in `compute_dominators` and nothing said so).
+                    logging.getLogger(__name__).debug(
+                        "retry level %s failed: %r", duplicate_returns, failure, exc_info=failure
+                    )
 
     @staticmethod
     def _has_goto(lines: list[str]) -> bool:
