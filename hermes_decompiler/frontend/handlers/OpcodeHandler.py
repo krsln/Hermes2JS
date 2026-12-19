@@ -60,6 +60,16 @@ class OpcodeHandler(ABC):
         if cls.__dict__.get("_abstract", False):
             return
 
+        # The registry is keyed by class name: a second class with the same name would silently replace the
+        # first handler. A reload of the same module (same qualified name) is not a clash.
+        previous = OpcodeHandler.registry.get(cls.__name__)
+
+        if previous is not None and (type(previous).__module__, type(previous).__qualname__) != (
+                cls.__module__, cls.__qualname__):
+            raise TypeError(
+                f"Two opcode handlers are named {cls.__name__!r}: {type(previous).__module__} and {cls.__module__}"
+            )
+
         OpcodeHandler.registry[cls.__name__] = cls()
 
     @abstractmethod

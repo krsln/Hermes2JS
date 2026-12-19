@@ -2140,6 +2140,76 @@ def test_no_duplicate_registration_shadowing():
     assert len(OpcodeHandler.registry) >= MIN_EXPECTED_HANDLER_COUNT
 
 
+# ----------------------------------------------------------------------------------------------------
+# The other direction (F-403): every opcode a supported bytecode version defines has a handler, or is listed
+# here with the reason it has none. An opcode without a handler prints `// Unhandled opcode: X` (and raises with
+# `--strict`); a value-producing one loses its result. None of these occurs in apps/testy 96, 98 or 99.
+# ----------------------------------------------------------------------------------------------------
+_NO_SOURCE_TEXT = "runtime check or profiling hook: it has no source-level JavaScript"
+_NATIVE_96 = "Static Hermes native integer/memory op (96 only); not used by any React Native bundle seen"
+_UNCONFIRMED = "no bundle uses it, so its meaning is not confirmed by any output (F-403)"
+
+OPCODES_WITHOUT_HANDLER: dict[str, str] = {
+    "AsyncBreakCheck": _NO_SOURCE_TEXT,
+    "ProfilePoint": _NO_SOURCE_TEXT,
+    **{name: _NATIVE_96 for name in (
+        "Add32", "Sub32", "Mul32", "Divi32", "Divu32",
+        "Loadi8", "Loadi16", "Loadi32", "Loadu8", "Loadu16", "Loadu32", "Store8", "Store16", "Store32",
+    )},
+    **{name: _UNCONFIRMED for name in (
+        "CoerceThisNS", "CallRequire", "CallLong", "CreateAsyncClosure", "CreateAsyncClosureLongIndex",
+        "CreateInnerEnvironment", "DelByIdLong", "PutNewOwnNEById", "PutNewOwnNEByIdLong", "TryPutById",
+        "TryPutByIdLong", "GetOwnBySlotIdx", "GetOwnBySlotIdxLong", "TypedLoadParent",
+        "NewTypedObjectWithBuffer",
+    )},
+}
+
+
+def test_every_opcode_of_a_supported_version_has_a_handler_or_a_reason():
+    defined = {
+        name for version in (96, 98, 99) for name, _operands, _semantics in load_opcode_table(version)
+    }
+    missing = {name for name in defined if name not in OpcodeHandler.registry}
+
+    assert not missing - OPCODES_WITHOUT_HANDLER.keys(), (
+        f"opcodes with no handler and no entry in OPCODES_WITHOUT_HANDLER: {sorted(missing - OPCODES_WITHOUT_HANDLER.keys())}"
+    )
+    assert not OPCODES_WITHOUT_HANDLER.keys() - missing, (
+        f"OPCODES_WITHOUT_HANDLER lists opcodes that have a handler (or no version defines them): "
+        f"{sorted(OPCODES_WITHOUT_HANDLER.keys() - missing)}"
+    )
+
+
+def test_a_second_handler_with_the_same_name_is_refused():
+    """The registry is keyed by class name: the old size check could not see a clash (211 -> 210 stays above 200)."""
+    before = dict(OpcodeHandler.registry)
+
+    try:
+        first = type("ClashProbe", (OpcodeHandler,), {"__module__": "probe.one", "handle": lambda self, ctx: None})
+        assert "ClashProbe" in OpcodeHandler.registry and first is not None
+
+        with pytest.raises(TypeError, match="ClashProbe"):
+            type("ClashProbe", (OpcodeHandler,), {"__module__": "probe.two", "handle": lambda self, ctx: None})
+    finally:
+        OpcodeHandler.registry.clear()
+        OpcodeHandler.registry.update(before)
+
+
+def test_the_debugger_opcode_prints_a_debugger_statement():
+    from hermes_decompiler.Decompiler import Decompiler
+
+    hasm = (
+        '=> [Function #0 "f" of 8 bytes]: 1 params, frame size=1, strict=1, exc handler=0, debug info=0  @ offset 0x00000010\n\n'
+        "Bytecode listing:\n\n"
+        "==> 00000000: <Debugger>: <>\n"
+        "==> 00000001: <LoadConstUndefined>: <Reg8: 0>\n"
+        "==> 00000003: <Ret>: <Reg8: 0>\n"
+    )
+    out = Decompiler.render(Decompiler.build_context(hasm, 0, strict=True), verbose=False, raw=False)
+
+    assert "debugger;" in out
+
+
 def test_basic_blocks_compare_by_id():
     # Distinct instances representing the same CFG node.
     a = BasicBlock(block_id=3, address=100)
