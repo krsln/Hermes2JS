@@ -106,7 +106,7 @@ class FileOperations:
             try:
                 with open(path, 'r', encoding='utf-8') as f:
                     sections.append((function_index, f.read()))
-            except OSError as e:
+            except (OSError, UnicodeDecodeError) as e:
                 logger.warning("Could not read %s while building batch tables: %s", path, e)
 
         context = BatchPipeline([
@@ -187,7 +187,7 @@ class FileOperations:
             if not hasm_content.strip():
                 logger.error("File is empty: %s", file_path)
                 return False
-        except OSError as e:
+        except (OSError, UnicodeDecodeError) as e:
             logger.error("Error reading %s: %s", file_path, e)
             return False
 
