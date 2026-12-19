@@ -55,11 +55,19 @@ def main() -> None:
 
     logger.info("Starting .hasm to JavaScript conversion. Verbose: %s | Strict: %s", args.verbose, args.strict)
 
-    if not input_dir.exists():
+    if not input_dir.is_dir():
         logger.error("Input directory does not exist: %s", input_dir)
         raise SystemExit(1)
 
-    output_dir.mkdir(parents=True, exist_ok=True)
+    if args.start is not None and args.end is not None and args.start > args.end:
+        logger.error("--start (%d) is after --end (%d): no section can match.", args.start, args.end)
+        raise SystemExit(1)
+
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        logger.error("Cannot create the output directory %s: %s", output_dir, e)
+        raise SystemExit(1)
 
     files = FileOperations.get_section_files(
         str(input_dir),
