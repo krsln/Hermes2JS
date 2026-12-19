@@ -106,3 +106,16 @@ class TryPutByIdLooseLong(TryPutByIdLoose):
 # DEFINE_OPCODE_4(TryPutByIdStrictLong, Reg8, Reg8, UInt8, UInt32)
 class TryPutByIdStrictLong(TryPutByIdStrict):
     pass
+
+
+# Reg8, Reg8, UInt8, UInt16 (string_id) (total size 5)
+# DEFINE_OPCODE_4(TryPutById, Reg8, Reg8, UInt8, UInt16)
+# Bytecode 96 only (98 and later: `TryPutByIdLoose`/`TryPutByIdStrict`). Not used by apps/testy.
+class TryPutById(PutById):
+    pass
+
+
+# Reg8, Reg8, UInt8, UInt32 (string_id) (total size 7)
+# DEFINE_OPCODE_4(TryPutByIdLong, Reg8, Reg8, UInt8, UInt32)
+class TryPutByIdLong(TryPutById):
+    pass

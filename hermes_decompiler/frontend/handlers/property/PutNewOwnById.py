@@ -68,3 +68,17 @@ class PutNewOwnByIdShort(PutNewOwnById):
 class PutNewOwnByIdLong(PutNewOwnByIdShort):
     """Set an existing own property identified at a slot index."""
     pass
+
+
+# Reg8, Reg8, UInt16 (string_id) (total size 4)
+# DEFINE_OPCODE_3(PutNewOwnNEById, Reg8, Reg8, UInt16)
+# Bytecode 96 only. Not used by apps/testy.
+class PutNewOwnNEById(PutNewOwnById):
+    """Define a new own NON-enumerable property: printed like `PutNewOwnById` (`obj.name = value`), the
+    non-enumerable flag has no JavaScript assignment form."""
+
+
+# Reg8, Reg8, UInt32 (string_id) (total size 6)
+# DEFINE_OPCODE_3(PutNewOwnNEByIdLong, Reg8, Reg8, UInt32)
+class PutNewOwnNEByIdLong(PutNewOwnNEById):
+    pass

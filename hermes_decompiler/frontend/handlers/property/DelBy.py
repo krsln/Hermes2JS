@@ -33,6 +33,9 @@ class DelById(OpcodeHandler):
 
 # Reg8, Reg8, UInt32 (string_id) (total size 6)
 # DEFINE_OPCODE_3(DelByIdLong, Reg8, Reg8, UInt32)
+# Bytecode 96 only (98 and later name it `DelByIdLooseLong`/`DelByIdStrictLong`). Not used by apps/testy.
+class DelByIdLong(DelById):
+    """`DelById` with a 32-bit string id."""
 
 # Reg8, Reg8, UInt16 (string_id) (total size 4)
 # DEFINE_OPCODE_3(DelByIdLoose, Reg8, Reg8, UInt16)
