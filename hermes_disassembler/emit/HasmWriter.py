@@ -90,6 +90,7 @@ filenames, not anonymous `section_N` ones.
 from __future__ import annotations
 
 import json
+import struct
 
 from hermes_disassembler.core.Exceptions import HermesBytecodeError
 from hermes_disassembler.format.BigIntTable import resolve_bigint
@@ -484,9 +485,13 @@ def format_bundle(data: bytes, bc_header: BytecodeFileHeader, table: StringTable
     resolved = resolve_overflowed_headers(data, bc_header, entries)
 
     blocks = []
-    for entry in resolved:
+    for function_index, entry in enumerate(resolved):
         assert entry.offset is not None and entry.bytecode_size_in_bytes is not None
-        instructions = decode_function(data, entry.offset, entry.bytecode_size_in_bytes, version)
-        blocks.append(format_function(data, entry, instructions, table, version, resolved, bc_header))
+        try:
+            instructions = decode_function(data, entry.offset, entry.bytecode_size_in_bytes, version)
+            blocks.append(format_function(data, entry, instructions, table, version, resolved, bc_header))
+        except (IndexError, ValueError, struct.error) as exc:
+            # An operand or table entry that points outside its table: a damaged file, not a bug here.
+            raise HermesBytecodeError(f"function #{function_index}: {type(exc).__name__}: {exc}") from exc
 
     return f"\n\n\n{SECTION_SEPARATOR}\n\n".join(blocks) + f"\n\n\n{SECTION_SEPARATOR}\n\n"
