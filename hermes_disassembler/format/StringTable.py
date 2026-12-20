@@ -317,6 +317,11 @@ def _resolve_entry(
     small_length = (raw >> 24) & 0xFF
 
     if small_length == _OVERFLOW_LENGTH_SENTINEL:
+        if small_offset >= len(overflow_entries):
+            raise HermesBytecodeError(
+                f"string table: overflow index {small_offset} is outside the overflow table "
+                f"({len(overflow_entries)} entries)"
+            )
         offset, length = overflow_entries[small_offset]
         return StringTableEntry(is_utf16=is_utf16, offset=offset, length=length, is_overflowed=True)
 
