@@ -23,7 +23,7 @@ Next free id: **F-404**.
 | F-139 | wrong or misleading output | Messy `for-in` (partly fixed) |
 | F-140 | wrong or misleading output | `deepDiffer` (partly fixed) |
 | F-184 | `goto` remains | `IfTailMergeRegionPass` hoists the `return` of a block a raw guard still jumps to (latent; 98/6630 and 96/1... |
-| F-215 | wrong or misleading output | Iterator destructuring that still stays open-coded (partly fixed; F-272 adds an object element with `...res... |
+| F-215 | wrong or misleading output | Iterator destructuring that still stays open-coded (partly fixed; the history, with the F-232 to F-251 fixe... |
 | F-263 | readability | Async bodies and loops the structurer still cannot shape (no `goto` left; moved here 2026-12-19, the rest i... |
 | F-304 | wrong or misleading output | Babel's `for (... of ...)` helper compiles to overlapping handler ranges |
 | F-320 | wrong or misleading output | (remainder) 98 still renders slower than 96 because of a few functions that run the whole retry ladder (98/... |
