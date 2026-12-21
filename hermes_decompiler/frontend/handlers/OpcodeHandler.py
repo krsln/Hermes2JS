@@ -216,7 +216,7 @@ class OpcodeHandler(ABC):
         """A string constant the `else` arm of a join wrote, read after the join: the read sees both arms."""
         return bool(
             isinstance(state.value, StringLiteral) and state.handler == "LoadConstString"
-            and analysis.is_else_arm_value_passed(state)
+            and (analysis.is_else_arm_value_passed(state) or analysis.is_overwrite_passed(state))
         )
 
     @staticmethod

@@ -59,6 +59,7 @@ class BaseJCompare(OpcodeHandler):
             target = ctx.entry.address + offset
 
         ctx.analysis.goto_list.append(target)
+        ctx.analysis.jump_operands[ctx.entry.address] = (lhs_reg, rhs_reg)
 
         # Jump conditions must stay symbolic — do not inline definitions.
         lhs = self.resolve_condition_argument(ctx.analysis, lhs_reg)

@@ -9,6 +9,25 @@ from hermes_decompiler.ir.expressions import (
 from hermes_decompiler.ir.memory import may_alias, read_members, stored_member
 from .RegisterState import RegisterState
 
+def _register_names(node: Any) -> set[int]:
+    """The numbers of the registers an expression names (`r30.presentation` -> {30})."""
+    names: set[int] = set()
+    stack = [node]
+
+    while stack:
+        current = stack.pop()
+
+        if isinstance(current, Identifier) and re.fullmatch(r"r\d+", current.name):
+            names.add(int(current.name[1:]))
+
+        children = getattr(current, "children", None)
+
+        if callable(children):
+            stack.extend(children())
+
+    return names
+
+
 _MEMBER_OR_PARAMETER_LOADS = frozenset({"LoadParam", "LoadParamLong", "GetById", "GetByIdShort", "GetByIdLong", "GetByVal"})
 
 
@@ -54,6 +73,7 @@ class AnalysisState:
         # strictly inside one is skipped on the path that takes the jump, so
         # a write there is conditional (see `_is_phi_write`).
         self.skip_ranges: list[tuple[int, int]] = []
+        self.jump_operands: dict[int, tuple[int, ...]] = {}
         # `LoadConstNull R` addresses that default `R` after a jump testing it (`if (R == null) R = null`).
         self.default_null_writes: set[int] = set()
         self.chain_tail_writes: set[int] = set()
@@ -373,6 +393,33 @@ class AnalysisState:
         return (
             any(end == address for _, end in self.skip_ranges)
             and any(start < address < end < current for start, end in self.skip_ranges)
+        )
+
+    def is_overwrite_passed(self, state: RegisterState) -> bool:
+        """A one-path write whose skipped span ended BEFORE the read, over an earlier definition holding something
+        else; the skipping jump is a compare that does not read the register (96/14160)."""
+        current = self.current_address
+
+        if current is None or state.version == 0:
+            return False
+
+        address = state.definition.address
+        earlier = self.history.get(state.definition.name, ())[state.version - 1]
+
+        # (two constants fold into one `?:`, which needs the value inlined: `c ? "black" : "white"`)
+        if earlier.value == state.value or earlier.handler.startswith("LoadConst"):
+            return False
+
+        register = int(state.definition.name[1:])
+        # ...and not of what the earlier value was copied from (`r4 = r2; if (r2 === "exps:") r4 = "https:"`).
+        sources = _register_names(earlier.value)
+
+        return any(
+            start < address < end < current
+            and start in self.jump_operands
+            and register not in self.jump_operands[start]
+            and not sources.intersection(self.jump_operands[start])
+            for start, end in self.skip_ranges
         )
 
     def is_nested_join_value(self, state: RegisterState) -> bool:
