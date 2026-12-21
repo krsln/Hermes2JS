@@ -26,6 +26,9 @@ def check(text):
             if not stack: continue
             fr=stack[-1]
             fr['branches'].append((cur,term))
+            if fr.get('update') and not re.match(r'^\}\s*else',ln):
+                # the update clause runs after the body: it reads what the body assigned
+                for r in reads(fr['update'])-cur: bad.append((r,fr['header']))
             if re.match(r'^\}\s*else',ln):
                 cur=set(fr['base']); term=False
                 # reads in else-if condition
@@ -56,8 +59,14 @@ def check(text):
         if m or ln=='do {':
             kind=m.group(1) if m else 'do'
             expr=m.group(2) if m else ''
-            for r in reads(expr)-cur-{f"r{x}" for x in []}: bad.append((r,ln))
-            stack.append({'kind':'if' if kind=='if' else kind,'base':set(cur),'branches':[],'has_else':False})
+            update=None
+            fm=re.match(r'^\s*\((.*?);(.*?);(.*)\)\s*$',expr.rstrip('{ ').rstrip()) if kind=='for' else None
+            if fm:
+                expr=fm.group(1)+';'+fm.group(2)
+                update=fm.group(3)
+            for r in reads(expr)-cur: bad.append((r,ln))
+            stack.append({'kind':'if' if kind=='if' else kind,'base':set(cur),'branches':[],'has_else':False,
+                          'update':update,'header':ln})
             if kind=='if': pass
             continue
         if re.match(r'^(case .*|default):$',ln): cur=set(stack[-1]['base']) if stack else cur; continue
