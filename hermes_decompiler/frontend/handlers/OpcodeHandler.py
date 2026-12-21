@@ -154,6 +154,17 @@ class OpcodeHandler(ABC):
             if isinstance(earlier.value, UndefinedLiteral) and earlier.definition.definition_used:
                 earlier.materialize()
 
+    @staticmethod
+    def _restore_skipped_member_read(analysis: AnalysisState, state) -> None:
+        """A branch test names a register two paths merged into: the write the skipping path carries (the one just
+        before the arm's) has to print too. A member read a test already consumed (`r1 = r4._nativeTag` folded
+        into `undefined === r4._nativeTag`) prints nothing else (96/2706 `getNodeFromInstance`: `if (r1)` named a
+        register whose first write was never printed)."""
+        earlier = analysis.history.get(state.definition.name, ())[state.version - 1]
+
+        if isinstance(earlier.value, MemberExpression) and earlier.definition.definition_used:
+            earlier.materialize()
+
     @classmethod
     def get_register_reference(cls, analysis: AnalysisState, reg: int, materialize: bool = True) -> Identifier:
         """Always symbolic - never inlines the defining expression.

@@ -1,0 +1,29 @@
+
+=> [Function #2706 "getNodeFromInstance" of 85 bytes]: 2 params, frame size=14, strict=1, exc handler=0, debug info=0  @ offset 0x001486fc
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 0, UInt8: 1>
+==> 00000003: <GetByIdShort>: <Reg8: 4, Reg8: 0, UInt8: 1, string_id: 234>  # String: 'stateNode' (Identifier)
+==> 00000008: <GetByIdShort>: <Reg8: 1, Reg8: 4, UInt8: 2, string_id: 54>  # String: '_nativeTag' (Identifier)
+==> 0000000d: <LoadConstUndefined>: <Reg8: 3>
+==> 0000000f: <StrictEq>: <Reg8: 2, Reg8: 3, Reg8: 1>
+==> 00000013: <JmpFalse>: <Addr8: 14, Reg8: 2>  # Address: 00000021
+==> 00000016: <GetByIdShort>: <Reg8: 5, Reg8: 4, UInt8: 3, string_id: 86>  # String: 'canonical' (Identifier)
+==> 0000001b: <LoadConstNull>: <Reg8: 0>
+==> 0000001d: <Neq>: <Reg8: 2, Reg8: 0, Reg8: 5>
+==> 00000021: <Mov>: <Reg8: 0, Reg8: 4>
+==> 00000024: <JmpFalse>: <Addr8: 25, Reg8: 2>  # Address: 0000003d
+==> 00000027: <GetByIdShort>: <Reg8: 2, Reg8: 4, UInt8: 3, string_id: 86>  # String: 'canonical' (Identifier)
+==> 0000002c: <GetById>: <Reg8: 1, Reg8: 2, UInt8: 4, string_id: 7334>  # String: 'nativeTag' (Identifier)
+==> 00000032: <GetByIdShort>: <Reg8: 4, Reg8: 4, UInt8: 3, string_id: 86>  # String: 'canonical' (Identifier)
+==> 00000037: <GetById>: <Reg8: 0, Reg8: 4, UInt8: 5, string_id: 11561>  # String: 'publicInstance' (Identifier)
+==> 0000003d: <JmpTrue>: <Addr8: 22, Reg8: 1>  # Address: 00000053
+==> 00000040: <GetGlobalObject>: <Reg8: 1>
+==> 00000042: <TryGetById>: <Reg8: 2, Reg8: 1, UInt8: 6, string_id: 12>  # String: 'Error' (Identifier)
+==> 00000048: <LoadConstString>: <Reg8: 1, string_id: 1520>  # String: 'All native instances should have a tag.' (String)
+==> 0000004c: <Call2>: <Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 1>
+==> 00000051: <Throw>: <Reg8: 1>
+==> 00000053: <Ret>: <Reg8: 0>
+
+
