@@ -644,8 +644,11 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
     def _definition_is_read_elsewhere(self, loop: LoopRegion, reg: int, definition) -> bool:
         """True when something other than the (already extracted) loop
         condition may read what `definition` writes to `r{reg}`: code after it
-        in bytecode order, or the loop's own code before it - reached through
-        the back edge - up to the next write of the register."""
+        in bytecode order, or the loop's own code up to and including it -
+        reached through the back edge - up to the next write of the register.
+        The definition itself counts: `r2 = r2 + 1` reads what the previous
+        iteration wrote, so folding it into the condition would drop the
+        update (F-410)."""
         if _reads_register_by_name(self.cfg, reg, definition.address):
             return True
 
@@ -654,7 +657,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
                 instruction
                 for block in loop.covered_blocks
                 for instruction in block.instructions
-                if instruction.address < definition.address
+                if instruction.address <= definition.address
             ),
             key=lambda instruction: instruction.address,
         )
