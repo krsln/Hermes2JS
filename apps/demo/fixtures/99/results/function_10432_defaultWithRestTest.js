@@ -1,4 +1,4 @@
-function defaultWithRestTest() {
+function defaultWithRestTest(param1) {
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <LoadParam>: <Reg8: 6, UInt8: 1>
     // USED → r6 = param1 !== undefined ? param1 : 1;
