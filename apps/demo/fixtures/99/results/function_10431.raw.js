@@ -1,4 +1,4 @@
-function defaultParameterTest(param1) {
+function defaultParameterTest(param1, param2, param3) {
     // ──────────────── Block 0 ──────────────── 
     // CODE → addr:  0 | <LoadParam>: <Reg8: 6, UInt8: 2>
     // USED → r6 = param2;
