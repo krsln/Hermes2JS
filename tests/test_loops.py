@@ -1314,3 +1314,27 @@ def test_a_for_in_whose_found_path_leaves_the_loop_breaks_out_with_that_code():
     code = Decompiler.render(Decompiler.build_context(hasm, 2404, strict=False), verbose=False, raw=False)
 
     assert "r9 = r11;\n                break;\n            }" in code
+
+
+# ----------------------------------------------------------------------------------------------------
+# loop_counter_read_by_the_test
+#
+# A counter that only the loop test reads lost its update (F-410). `for (let i = 0; i < 31; i++) lanes.push(x)` is
+# `Call push; Inc r2; JLess -> body`: `_inline_condition_operands` folded `r2 = r2 + 1` into the test
+# (`while (31 > r2 + 1)`) and removed the statement, so the loop never ended.
+# ----------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "name, function_id, update, condition",
+    [
+        ("loop_counter_read_by_the_test_96_1847", 1847, "r2 = r2 + 1;", "} while (31 > r2);"),
+        ("loop_countdown_read_by_the_test_96_3", 3, "r4 = r4 - 1;", "} while (r4 > 0);"),
+    ],
+)
+def test_a_counter_that_only_the_loop_test_reads_keeps_its_update(name, function_id, update, condition):
+    hasm = (_DATA / f"{name}.hasm").read_text(encoding="utf-8")
+    code = Decompiler.render(Decompiler.build_context(hasm, function_id, strict=False), verbose=False, raw=False)
+
+    assert update in code
+    assert condition in code
