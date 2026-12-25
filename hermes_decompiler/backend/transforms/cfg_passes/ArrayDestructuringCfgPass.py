@@ -41,7 +41,7 @@ from typing import Any
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
 from hermes_decompiler.backend.transforms.cfg_passes._generator_dispatch import _operands
-from hermes_decompiler.backend.transforms.shared._repoint import _repoint_terminator, repoint_node
+from hermes_decompiler.backend.transforms.shared._repoint import repoint_terminator, repoint_node
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.ir.expressions import ArrayExpression, AssignmentExpression, CallExpression, Identifier, \
     MemberExpression, NumericLiteral
@@ -1466,7 +1466,7 @@ class ArrayDestructuringCfgPass:
                                 setattr(instruction, field, replaced)
 
                 if block.terminator is not None:
-                    block.terminator = _repoint_terminator(block.terminator, old, new, structural=False)
+                    block.terminator = repoint_terminator(block.terminator, old, new, structural=False)
 
 
 @dataclass(slots=True)

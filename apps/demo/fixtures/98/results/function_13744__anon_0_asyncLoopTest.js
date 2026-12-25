@@ -51,7 +51,7 @@ async function _anon_0_asyncLoopTest(param1) {
             // CODE → addr: 90 | <LoadFromEnvironment>: <Reg8: 15, Reg8: 1, UInt8: 4>
             // USED → r15 = r1[4];
             // CODE → addr: 94 | <Add>: <Reg8: 14, Reg8: 14, Reg8: 0>
-            r14 = r1[3] + param2;
+            r14 = r1[3] + r0;
             // CODE → addr: 98 | <StoreToEnvironment>: <Reg8: 15, UInt8: 0, Reg8: 14>
             r1[4][0] = r14;
             // CODE → addr:102 | <StoreNPToEnvironment>: <Reg8: 1, UInt8: 6, Reg8: 13>
@@ -74,7 +74,7 @@ async function _anon_0_asyncLoopTest(param1) {
             // CODE → addr:296 | <LoadFromEnvironment>: <Reg8: 14, Reg8: 14, UInt8: 1>
             r14 = r1[4][1];
             // CODE → addr:300 | <Call2>: <Reg8: 15, Reg8: 15, Reg8: 13, Reg8: 14>
-            await r1[5][0].call(0, r14);
+            r0 = await r1[5][0].call(0, r14);
         }
         // LOOP → END
         // ──────────────── Block 15 ──────────────── 

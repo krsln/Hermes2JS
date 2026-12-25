@@ -23,12 +23,12 @@ async function _anon_0_asyncTryCatchTest() {
         // CODE → addr:378 | <LoadFromEnvironment>: <Reg8: 18, Reg8: 13, UInt8: 0>
         // USED → r18 = r13[0];
         // CODE → addr:382 | <Call2>: <Reg8: 19, Reg8: 18, Reg8: 17, Reg8: 5>
-        await r13[0].call(0, 1);
+        r0 = await r13[0].call(0, 1);
         // ──────────────── Block 7 ──────────────── 
         // CODE → addr:115 | <LoadFromEnvironment>: <Reg8: 18, Reg8: 1, UInt8: 0>
         r18 = r1[0];
         // CODE → addr:119 | <StoreToEnvironment>: <Reg8: 18, UInt8: 0, Reg8: 0>
-        r1[0][0] = param2;
+        r1[0][0] = r0;
         // CODE → addr:123 | <TryGetById>: <Reg8: 21, Reg8: 15, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)
         // USED → r21 = console;
         // CODE → addr:129 | <GetByIdShort>: <Reg8: 20, Reg8: 21, UInt8: 1, string_id: 178>  # String: 'log' (Identifier)

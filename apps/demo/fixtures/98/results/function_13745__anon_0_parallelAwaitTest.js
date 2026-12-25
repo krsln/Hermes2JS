@@ -41,12 +41,10 @@ async function _anon_0_parallelAwaitTest() {
     // CODE → addr:378 | <DefineOwnInDenseArray>: <Reg8: 7, Reg8: 10, UInt8: 1>
     r7[1] = r10;
     // CODE → addr:382 | <Call2>: <Reg8: 7, Reg8: 8, Reg8: 9, Reg8: 7>
-    await Promise.all(r7);
+    r0 = await Promise.all(r7);
     // ──────────────── Block 5 ──────────────── 
-    // CODE → addr: 80 | <Mov>: <Reg8: 5, Reg8: 0>
-    r5 = param2;
     // CODE → addr: 83 | <IteratorBegin>: <Reg8: 8, Reg8: 5>
-    [r1[2][0], r1[2][1]] = r5;
+    [r1[2][0], r1[2][1]] = r0;
     // ──────────────── Block 12 ──────────────── 
     // CODE → addr:191 | <LoadFromEnvironment>: <Reg8: 7, Reg8: 1, UInt8: 2>
     // USED → r7 = r1[2];
