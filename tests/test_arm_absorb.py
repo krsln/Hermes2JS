@@ -172,8 +172,8 @@ def test_async_environment_prologue_precedes_the_code_that_reads_it():
     # below the post-await body that reads `r1[0][0]`.
     out = _render_98(13742, "simpleAsyncTest")
 
-    assert out.index("r1 = getParentEnvironment(0)") < out.index("await") < out.index("r1[0][0] = param2")
-    assert out.index("r1[0][0] = param2") < out.index("return r5")
+    assert out.index("r1 = getParentEnvironment(0)") < out.index("r0 = await") < out.index("r1[0][0] = r0")
+    assert out.index("r1[0][0] = r0") < out.index("return r5")
 
 
 def test_flat_array_destructuring_is_one_statement():
@@ -428,7 +428,7 @@ def test_destructuring_into_environment_slots_is_one_statement():
     # through two environment temporaries; the pattern is one statement.
     out = _render_98(13745, "_anon_0_parallelAwaitTest")
 
-    assert "[r1[2][0], r1[2][1]] = r5;" in out
+    assert "r0 = await Promise.all(r7);\n    [r1[2][0], r1[2][1]] = r0;" in out
     assert "GetIterator" not in out and ".next()" not in out and ".return()" not in out
     assert "r1[1] = " not in out
 

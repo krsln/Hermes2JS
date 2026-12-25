@@ -770,3 +770,43 @@ def test_catch_reentry_with_loop_headed_exit_renders():
     assert code.startswith(("async function", "function*"))
     assert "goto" not in code
     assert "Promise.race(" in code
+
+
+# ----------------------------------------------------------------------------------------------------
+# resumed_value_is_bound
+#
+# What an `await`/`yield` resumes with was printed as `param2`, a name nothing declares (F-423): the prologue loads the
+# sent value once (`r0 = LoadParam 2`), ahead of the dispatch, and every continuation reads that register. The suspend
+# now binds it (`r0 = await r8.text(); r1[1][0] = r0;`, 98/12925). The second function is compiled by hermesc 99 from
+# `const r = await f(); if (r.ok) { const b = await r.json(); ... }`: there one of the reads is a second `Identifier`
+# object, which a match by identity missed.
+# ----------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "creator, body, expected",
+    [
+        (
+            ("resumed_value_98_12925_creator", 10515),
+            ("resumed_value_98_12925", 12925),
+            ["r0 = yield r8.text();\n    r1[1][0] = r0;"],
+        ),
+        (
+            ("resumed_value_chain_99_9_creator", 9),
+            ("resumed_value_chain_99_11", 11),
+            ["r0 = yield r1[0].call(undefined);\n    r1[1][0] = r0;", "r0 = yield r8.json();\n        r1[1][1] = r0;"],
+        ),
+    ],
+)
+def test_the_value_a_suspend_resumes_with_is_bound_to_it(creator, body, expected):
+    sections = [(index, (_DATA / f"{name}.hasm").read_text(encoding="utf-8")) for name, index in (creator, body)]
+    tables = BatchPipeline([
+        CreatorTableStage(), EnvironmentOriginTableStage(), PrivateNameTableStage(), ClassEnvironmentTableStage(),
+    ]).run(BatchContext(sections=sections)).to_batch_tables()
+    context = Decompiler.build_context(sections[1][1], body[1], batch_tables=tables)
+    out = Decompiler.render(context, verbose=False, raw=False)
+
+    assert "param2" not in out
+
+    for line in expected:
+        assert line in out

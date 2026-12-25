@@ -35,7 +35,7 @@ from hermes_decompiler.ir.expressions import (
 )
 from ._purity import TRIVIAL_NODE_TYPES, has_side_effects
 
-__all__ = ["repoint_node", "repoint_references", "sibling_arm_instructions", "reclaim_definition",
+__all__ = ["repoint_node", "repoint_terminator", "repoint_references", "sibling_arm_instructions", "reclaim_definition",
            "reclaim_unfolded_definition"]
 
 # A merged expression is copied into terminators / region conditions only up
@@ -258,7 +258,7 @@ def _node_count(node, limit: int) -> int:
     return count
 
 
-def _repoint_terminator(terminator, old_expr, new_expr, structural=True) -> Any:
+def repoint_terminator(terminator, old_expr, new_expr, structural=True) -> Any:
     """Terminators are frozen dataclasses but not `Node`s; only their
     expression fields (condition / value / selector) can hold `old_expr`."""
     updates = {}
@@ -344,14 +344,14 @@ def repoint_references(
 
         key = id(terminator)
 
-        if key not in replaced_terminators and _repoint_terminator(terminator, old_expr, _PROBE, structural) is terminator:
+        if key not in replaced_terminators and repoint_terminator(terminator, old_expr, _PROBE, structural) is terminator:
             replaced_terminators[key] = terminator
 
         if key not in replaced_terminators:
             replacement = condition_value(reader)
             readers.append((terminator, reader))
             replaced_terminators[key] = (
-                terminator if replacement is None else _repoint_terminator(terminator, old_expr, replacement,
+                terminator if replacement is None else repoint_terminator(terminator, old_expr, replacement,
                                                                            structural)
             )
 
@@ -414,10 +414,10 @@ def _mentions(block, old_expr, structural: bool) -> bool:
             if tree is not None and repoint_node(tree, old_expr, _PROBE, structural=structural)[1]:
                 return True
 
-        if instr.terminator is not None and _repoint_terminator(instr.terminator, old_expr, _PROBE, structural) is not instr.terminator:
+        if instr.terminator is not None and repoint_terminator(instr.terminator, old_expr, _PROBE, structural) is not instr.terminator:
             return True
 
-    return block.terminator is not None and _repoint_terminator(block.terminator, old_expr, _PROBE, structural) is not block.terminator
+    return block.terminator is not None and repoint_terminator(block.terminator, old_expr, _PROBE, structural) is not block.terminator
 
 
 def _reachable_from(start) -> set:
