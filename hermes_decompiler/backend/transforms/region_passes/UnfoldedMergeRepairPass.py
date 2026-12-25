@@ -309,6 +309,7 @@ class UnfoldedMergeRepairPass(RegionPass):
             min_block_id=min(b.id for b in arm_blocks),
             exclude=arm_set,
             reader_value=reader_value if other_arm or reaches is not None or stale_copies else None,
+            register=write.dest_reg,
         )
 
         # A feeder that kept a computed value (not a bare register now) would print it a second time.
@@ -473,7 +474,7 @@ class UnfoldedMergeRepairPass(RegionPass):
             self.cfg, self.graph.root, write.value, register,
             min_block_id=min(b.id for b in arm_blocks),
             exclude={i for blk in region_blocks for i in blk.instructions},
-            structural=False, reader_value=reader_value,
+            structural=False, reader_value=reader_value, register=write.dest_reg,
         )
 
         self._drop_indexes()

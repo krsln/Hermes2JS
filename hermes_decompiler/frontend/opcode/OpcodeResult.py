@@ -31,6 +31,7 @@ class OpcodeResult:
         "definition_used",
         "definition_pinned",
         "env_source",
+        "reread_copies",
     )
 
     def __init__(
@@ -94,6 +95,10 @@ class OpcodeResult:
         # be printed. Once set, `RegisterState.mark_used()` no longer
         # suppresses the statement, whatever order the reads arrive in.
         self.definition_pinned = False
+
+        # Copies of `value` handed to reads after the join of an arm: they stand for this write, so a fold that
+        # merges it repoints them too (see `repoint_references`).
+        self.reread_copies: tuple[Expression, ...] = ()
 
     # ------------------------------------------------------------------
     # Derived from `entry` - no longer separately stored/duplicated.
@@ -180,4 +185,5 @@ class OpcodeResult:
         )
         clone.definition_used = self.definition_used
         clone.definition_pinned = self.definition_pinned
+        clone.reread_copies = self.reread_copies
         return clone

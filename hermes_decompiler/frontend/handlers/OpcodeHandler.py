@@ -530,7 +530,19 @@ class OpcodeHandler(ABC):
                 state.materialize()
                 return Identifier(name=f"r{reg}")
 
-            return dataclasses.replace(value)
+            duplicate = dataclasses.replace(value)
+
+            # A read after the join of an arm (`r = a; if (!r) r = 7; [r, b, r]`): the fold that turns the arm
+            # into `a || 7` finds its readers by identity, the only key a literal or a name has, so the arm's
+            # write records this copy of it (F-412). Not for a `Mov`: its value travels on to reads of another
+            # register, which a later merge of that register may not share.
+            if (
+                    isinstance(value, (Literal, Identifier, UndefinedLiteral)) and analysis.is_join_value(state)
+                    and analysis.current_entry is not None and not analysis.current_entry.opcode.startswith("Mov")
+            ):
+                state.definition.reread_copies += (duplicate,)
+
+            return duplicate
 
         state.mark_read()
         state.mark_used()

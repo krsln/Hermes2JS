@@ -211,6 +211,7 @@ class BooleanChainRegionPass(RegionPass, RegionVisitor):
             # (96/2065: the second copy of a chain read `A && (A && B)`).
             reader_value=reader_value,
             reached_from=then_block,
+            register=last.dest_reg,
         )
 
         # A later reader that names the register (`r9 = r4`, kept as a read

@@ -1,0 +1,18 @@
+
+=> [Function #2 "def1" of 33 bytes]: 2 params, frame size=3, strict=0, exc handler=0, debug info=1  @ offset 0x000002dd
+  [Debug offsets: source_locs=0x10f, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 2, UInt8: 1>
+==> 00000003: <LoadConstUndefined>: <Reg8: 0>
+==> 00000005: <JStrictNotEqual>: <Addr8: 7, Reg8: 2, Reg8: 0>  # Address: 0000000c
+==> 00000009: <LoadConstUInt8>: <Reg8: 2, UInt8: 3>
+==> 0000000c: <NewArray>: <Reg8: 0, UInt16: 2>
+==> 00000010: <PutOwnByIndex>: <Reg8: 0, Reg8: 2, UInt8: 0>
+==> 00000014: <LoadConstUInt8>: <Reg8: 1, UInt8: 1>
+==> 00000017: <Add>: <Reg8: 1, Reg8: 2, Reg8: 1>
+==> 0000001b: <PutOwnByIndex>: <Reg8: 0, Reg8: 1, UInt8: 1>
+==> 0000001f: <Ret>: <Reg8: 0>
+
+

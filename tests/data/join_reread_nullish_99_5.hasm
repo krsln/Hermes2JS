@@ -1,0 +1,18 @@
+
+=> [Function #5 "nul" of 33 bytes]: 2 params, frame size=4, strict=0, exc handler=0, debug info=1  @ offset 0x0000033d
+  [Debug offsets: source_locs=0xa1, scope_desc_data=0x1]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 3, UInt8: 1>
+==> 00000003: <LoadConstNull>: <Reg8: 1>
+==> 00000005: <JNotEqual>: <Addr8: 7, Reg8: 3, Reg8: 1>  # Address: 0000000c
+==> 00000009: <LoadConstUInt8>: <Reg8: 3, UInt8: 7>
+==> 0000000c: <NewArray>: <Reg8: 2, UInt16: 2>
+==> 00000010: <DefineOwnInDenseArray>: <Reg8: 2, Reg8: 3, UInt8: 0>
+==> 00000014: <LoadConstUInt8>: <Reg8: 0, UInt8: 1>
+==> 00000017: <Add>: <Reg8: 3, Reg8: 3, Reg8: 0>
+==> 0000001b: <DefineOwnInDenseArray>: <Reg8: 2, Reg8: 3, UInt8: 1>
+==> 0000001f: <Ret>: <Reg8: 2>
+
+

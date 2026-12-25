@@ -754,11 +754,12 @@ def test_nested_ifs_without_an_else_become_one_condition():
 # F-378: an `if` over a literal (`if ("Back") { ... }`, `if ("") { ... }`) is folded: the taken arm stays as plain
 # code, a dead arm goes, provided nothing outside the arm can jump into it.
 def test_an_if_over_a_true_literal_keeps_only_its_body():
-    hasm = (_DATA / "HeaderBackButton_98_6275.hasm").read_text(encoding="utf-8")
-    out = Decompiler.render(Decompiler.build_context(hasm, 6275, strict=False), verbose=False, raw=False)
+    # function lit(g) { if ("Back") { g(1); } return 2; }  (hermesc 99 -O0, which keeps the test)
+    hasm = (_DATA / "true_literal_test_99_1.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 1, strict=False), verbose=False, raw=False)
 
     assert 'if ("Back")' not in out
-    assert 'r20 = { "style": r35, "numberOfLines": 1, "onLayout": onLayout, "children": "Back" };' in out
+    assert "    r4[0].call(undefined, 1);\n    return 2;" in out
 
 
 def test_an_if_over_a_false_literal_loses_its_dead_body():

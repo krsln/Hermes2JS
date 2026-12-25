@@ -1,0 +1,21 @@
+
+=> [Function #1 "lit" of 45 bytes]: 2 params, frame size=14, strict=0, exc handler=0, debug info=1  @ offset 0x00000109
+  [Debug offsets: source_locs=0x11, scope_desc_data=0x136]
+
+Bytecode listing:
+
+==> 00000000: <GetParentEnvironment>: <Reg8: 1, UInt8: 0>
+==> 00000003: <CreateEnvironment>: <Reg8: 4, Reg8: 1, UInt32: 1>
+==> 0000000a: <LoadParam>: <Reg8: 1, UInt8: 1>
+==> 0000000d: <StoreToEnvironment>: <Reg8: 4, UInt8: 0, Reg8: 1>
+==> 00000011: <LoadConstString>: <Reg8: 1, string_id: 0>  # String: 'Back' (String)
+==> 00000015: <JmpTrue>: <Addr8: 5, Reg8: 1>  # Address: 0000001a
+==> 00000018: <Jmp>: <Addr8: 16>  # Address: 00000028
+==> 0000001a: <LoadFromEnvironment>: <Reg8: 1, Reg8: 4, UInt8: 0>
+==> 0000001e: <LoadConstUndefined>: <Reg8: 2>
+==> 00000020: <LoadConstUInt8>: <Reg8: 3, UInt8: 1>
+==> 00000023: <Call2>: <Reg8: 0, Reg8: 1, Reg8: 2, Reg8: 3>
+==> 00000028: <LoadConstUInt8>: <Reg8: 1, UInt8: 2>
+==> 0000002b: <Ret>: <Reg8: 1>
+
+

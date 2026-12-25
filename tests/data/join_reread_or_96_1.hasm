@@ -1,0 +1,17 @@
+
+=> [Function #1 "or1" of 30 bytes]: 3 params, frame size=3, strict=0, exc handler=0, debug info=1  @ offset 0x000002bf
+  [Debug offsets: source_locs=0xf0, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 1, UInt8: 1>
+==> 00000003: <JmpTrue>: <Addr8: 6, Reg8: 1>  # Address: 00000009
+==> 00000006: <LoadConstUInt8>: <Reg8: 1, UInt8: 7>
+==> 00000009: <NewArray>: <Reg8: 0, UInt16: 3>
+==> 0000000d: <PutOwnByIndex>: <Reg8: 0, Reg8: 1, UInt8: 0>
+==> 00000011: <LoadParam>: <Reg8: 2, UInt8: 2>
+==> 00000014: <PutOwnByIndex>: <Reg8: 0, Reg8: 2, UInt8: 1>
+==> 00000018: <PutOwnByIndex>: <Reg8: 0, Reg8: 1, UInt8: 2>
+==> 0000001c: <Ret>: <Reg8: 0>
+
+
