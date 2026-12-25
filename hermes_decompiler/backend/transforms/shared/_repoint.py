@@ -35,7 +35,7 @@ from hermes_decompiler.ir.expressions import (
 )
 from ._purity import TRIVIAL_NODE_TYPES, has_side_effects
 
-__all__ = ["repoint_node", "repoint_terminator", "repoint_references", "sibling_arm_instructions", "reclaim_definition",
+__all__ = ["repoint_node", "repoint_terminator", "repoint_references", "apply_reread_repoints", "sibling_arm_instructions", "reclaim_definition",
            "reclaim_unfolded_definition"]
 
 # A merged expression is copied into terminators / region conditions only up
@@ -292,7 +292,7 @@ class _RegionCollector(RegionVisitor):
 
 def repoint_references(
         cfg, root, old_expr, new_expr, *, min_block_id: int, exclude: set, structural: bool = True,
-        reader_value=None, reached_from=None,
+        reader_value=None, reached_from=None, register: int | None = None,
 ) -> None:
     """Make every consumer of `old_expr` read `new_expr` instead.
 
@@ -308,6 +308,9 @@ def repoint_references(
     blocks laid out AFTER `reached_from` are skipped: a block above it that no edge reaches still reads the merge
     (96/13245 `BottomTabBar`).
 
+    `register` is the register whose merged value `new_expr` is. The reads of it after a join that hold a copy
+    of a literal or a name (`OpcodeResult.reread_copies`) are noted for `apply_reread_repoints`.
+
     `min_block_id` skips blocks that precede the fold (they cannot read a
     definition made after them); `exclude` are the instructions the fold
     itself owns (their `value` is deliberately left alone).
@@ -320,6 +323,9 @@ def repoint_references(
     condition that is left alone keeps reading the arm's own value, exactly
     as before this pass looked at conditions at all.
     """
+    if register is not None:
+        _note_reread_copies(cfg, old_expr, new_expr, register, exclude, reader_value)
+
     for_conditions = new_expr if _node_count(new_expr,
                                              MAX_INLINED_CONDITION_NODES + 1) <= MAX_INLINED_CONDITION_NODES else None
 
@@ -405,6 +411,53 @@ def repoint_references(
             block.terminator = swap(block.terminator, block.instructions[-1] if block.instructions else None)
 
     _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_conditions, condition_value, readers)
+
+
+def _note_reread_copies(cfg, old_expr, new_expr, register: int, exclude: set, reader_value) -> None:
+    """Records what each later copy of `old_expr` will read. A copy stands for a read of the register its write
+    names; a `Mov` shares the value object but is a write of another register (`r7 = "default"; r20 = r7`), so
+    only the writes of `register` count. Its reader is judged here, like any other reader of the fold."""
+    copies = [
+        duplicate
+        for block in cfg.blocks for instr in block.instructions
+        if instr.dest_reg == register and instr.value is old_expr
+        for duplicate in instr.reread_copies
+    ]
+
+    for duplicate in copies:
+        holders = [
+            instr for block in cfg.blocks for instr in block.instructions
+            if instr not in exclude and _holds(instr, duplicate, structural=False)
+        ]
+
+        # The last holder is where the value is finally read (the earlier ones are steps of a literal). No holder:
+        # the copy is a test a structurer already moved into its region.
+        replacement = new_expr if reader_value is None or not holders else reader_value(holders[-1])
+        cfg.reread_repoints.append((duplicate, replacement))
+
+
+def apply_reread_repoints(cfg, root) -> None:
+    """Puts the merged values into the copies, once every merge fold has run.
+
+    Until then a copy stays the literal or name it was: a merged expression put there earlier would be matched
+    by structure as the arm's value of the NEXT fold (`t = a || 7; y = g ? t : null; [t, y]` turned the first
+    element into `g ? a || 7 : null`). Last noted first: a replacement may itself hold an earlier copy."""
+    for duplicate, replacement in reversed(cfg.reread_repoints):
+        repoint_references(cfg, root, duplicate, replacement, min_block_id=0, exclude=set(), structural=False)
+
+    cfg.reread_repoints.clear()
+
+
+def _holds(instr, old_expr, structural: bool) -> bool:
+    """True when the value, statement or terminator of `instr` contains `old_expr` (the probe changes nothing)."""
+    for tree in (instr.value, instr.statement):
+        if tree is not None and repoint_node(tree, old_expr, _PROBE, structural=structural)[1]:
+            return True
+
+    return (
+        instr.terminator is not None
+        and repoint_terminator(instr.terminator, old_expr, _PROBE, structural) is not instr.terminator
+    )
 
 
 def _mentions(block, old_expr, structural: bool) -> bool:

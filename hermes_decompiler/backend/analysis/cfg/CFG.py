@@ -33,6 +33,9 @@ class CFG:
 
         self.exception_handlers: list[dict] = []
 
+        # (copy, replacement) pairs the merge folds recorded; applied by `apply_reread_repoints`.
+        self.reread_repoints: list[tuple] = []
+
         # dest_reg -> [(address, BasicBlock, OpcodeResult), ...]
         # Entries are stored in program order. Unlike
         # HermesAnalysis.registers, this preserves every register

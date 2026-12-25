@@ -5,6 +5,7 @@ from typing import Any
 from hermes_decompiler.backend.analysis.flow_audit import count_lost_edges
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionGraph
+from hermes_decompiler.backend.transforms.shared import apply_reread_repoints
 from hermes_decompiler.backend.transforms.cfg_passes import (
     RedundantRestoreCfgPass,
     ShortCircuitConditionCfgPass,
@@ -292,6 +293,9 @@ class StructuralAnalyzer:
 
         # After EVERY fold pass: it repairs only the merges they left as an `if`.
         UnfoldedMergeRepairPass(graph, self.cfg, flow).run()
+
+        # The later reads of a merged literal or name (F-412), now that no fold can mistake them.
+        apply_reread_repoints(self.cfg, graph.root)
 
         # A register a loop overwrites and the code after it reads by name.
         LoopCarriedDefinitionPass(graph, self.cfg).run()
