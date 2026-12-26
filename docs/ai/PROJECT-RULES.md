@@ -10,8 +10,21 @@ Read and follow both files before making any changes.
 - Primary language: Python.
 - Minimum Python version: 3.10.
 - Development environment: Python virtual environment.
-- Main packages: `hermes_decompiler` and `hermes_disassembler`.
-- Test and reference projects are maintained under `projects/`.
+- Decompiler: `hermes_decompiler/`
+- Disassembler: `hermes_disassembler/`
+
+## Core Project Paths
+
+| Purpose | Path |
+|---|---|
+| Decompiler | `hermes_decompiler/` |
+| Disassembler | `hermes_disassembler/` |
+| Original JavaScript code | `apps/code/testy/` |
+| Hermes 96 fixture files | `apps/demo/fixtures/96/sections/` |
+| Hermes 96 results | `apps/demo/fixtures/96/results/` |
+| Hermes 98 fixture files | `apps/demo/fixtures/98/sections/` |
+| Hermes 98 results | `apps/demo/fixtures/98/results/` |
+| Findings | `docs/FINDINGS.md` |
 
 ## Architecture
 
@@ -28,7 +41,7 @@ Read and follow both files before making any changes.
 - Bytecode version compatibility is a core project requirement.
 - Preserve compatibility across supported Hermes bytecode versions.
 - Do not assume that different bytecode versions share identical instruction formats, operands, or semantics.
-- Verify opcode definitions, instruction formats, operand decoding, and version-specific behavior against the appropriate Hermes references.
+- Verify opcode definitions, instruction formats, operand decoding, and version-specific behavior against appropriate Hermes references.
 - Do not apply version-specific fixes globally unless the behavior is genuinely shared.
 - Keep version-dependent logic explicit and maintainable.
 - Do not silently change existing compatibility mappings.
@@ -54,6 +67,18 @@ Treat this table as the current project reference, not as an exhaustive compatib
 - Handle unsupported or unknown instructions explicitly rather than silently generating incorrect output.
 - Avoid speculative opcode interpretations.
 - Keep warnings and diagnostic messages meaningful and consistent.
+
+## Fixture and Result Rules
+
+- Treat `apps/code/testy/` as the original JavaScript source reference.
+- Treat `sections/` directories as input fixtures.
+- Treat `results/` directories according to their existing role in the test and decompilation workflow.
+- Never assume that fixture files and result files are interchangeable.
+- Preserve the separation between HBC 96 and HBC 98.
+- When investigating a decompilation issue, identify the corresponding original source, fixture, and result files whenever available.
+- Do not overwrite original source files or reference fixtures to make a decompiler test pass.
+- Do not modify expected results merely to hide a regression.
+- Verify the existing test workflow before regenerating result files.
 
 ## Testing and Verification
 
@@ -83,14 +108,6 @@ Treat this table as the current project reference, not as an exhaustive compatib
 - Preserve existing project-specific configurations.
 - Avoid including generated files, caches, virtual environments, and dependency directories in source changes.
 
-## Documentation and Findings
-
-- Preserve the existing documentation structure.
-- `docs/FINDINGS.md` has its own maintenance rules.
-- If a change fixes, invalidates, or introduces a finding, mention this briefly and ask for approval before modifying `docs/FINDINGS.md`.
-- Do not independently update findings, architecture documents, or other project documentation.
-- Keep technical documentation consistent with the actual implementation when documentation changes are explicitly requested.
-
 ## Dependencies and Environment
 
 - Respect the Python version and dependency constraints declared in `pyproject.toml`.
@@ -105,3 +122,14 @@ Treat this table as the current project reference, not as an exhaustive compatib
 - Preserve existing tracked files and user changes.
 - Before running commands that may modify generated or tracked files, inspect their effects.
 - Never delete or overwrite reference data without explicit approval.
+
+## Findings Maintenance
+
+- Findings are maintained in `docs/FINDINGS.md`.
+- Keep track of findings affected by implementation changes.
+- Whenever a change fixes, invalidates, or introduces a finding, identify the relevant finding.
+- Keep `docs/FINDINGS.md` synchronized with the actual implementation and verified findings.
+- Before creating, modifying, or removing any entry, explain the intended documentation change and ask for my approval.
+- Never update `docs/FINDINGS.md` without my explicit approval.
+- Do not create duplicate findings.
+- Preserve the existing findings structure, terminology, and formatting.
