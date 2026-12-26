@@ -1,0 +1,22 @@
+
+=> [Function #1 "a" of 47 bytes]: 4 params, frame size=12, strict=0, exc handler=0, debug info=1  @ offset 0x000001dc
+  [Debug offsets: source_locs=0x27, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 1, UInt8: 1>
+==> 00000003: <LoadConstInt>: <Reg8: 0, Imm32: -1>
+==> 00000009: <JStrictEqual>: <Addr8: 34, Reg8: 1, Reg8: 0>  # Address: 0000002b
+==> 0000000d: <LoadParam>: <Reg8: 3, UInt8: 2>
+==> 00000010: <LoadConstString>: <Reg8: 2, string_id: 1>  # String: 'next' (String)
+==> 00000014: <JStrictNotEqual>: <Addr8: 7, Reg8: 3, Reg8: 2>  # Address: 0000001b
+==> 00000018: <LoadConstUInt8>: <Reg8: 0, UInt8: 1>
+==> 0000001b: <Add>: <Reg8: 2, Reg8: 1, Reg8: 0>
+==> 0000001f: <LoadParam>: <Reg8: 1, UInt8: 3>
+==> 00000022: <LoadConstUndefined>: <Reg8: 0>
+==> 00000024: <Call2>: <Reg8: 0, Reg8: 1, Reg8: 0, Reg8: 2>
+==> 00000029: <Ret>: <Reg8: 0>
+==> 0000002b: <LoadConstZero>: <Reg8: 0>
+==> 0000002d: <Ret>: <Reg8: 0>
+
+

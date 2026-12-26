@@ -1,0 +1,39 @@
+
+=> [Function #6342 "useDeprecated" of 120 bytes]: 2 params, frame size=17, strict=1, exc handler=0, debug info=0  @ offset 0x001e1035
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 5, UInt8: 2>
+==> 00000003: <LoadConstUndefined>: <Reg8: 0>
+==> 00000005: <JStrictNotEqual>: <Addr8: 6, Reg8: 5, Reg8: 0>  # Address: 0000000b
+==> 00000009: <LoadConstTrue>: <Reg8: 5>
+==> 0000000b: <LoadParam>: <Reg8: 6, UInt8: 1>
+==> 0000000e: <LoadParam>: <Reg8: 3, UInt8: 3>
+==> 00000011: <JStrictNotEqual>: <Addr8: 7, Reg8: 3, Reg8: 0>  # Address: 00000018
+==> 00000015: <Mov>: <Reg8: 3, Reg8: 6>
+==> 00000018: <GetGlobalObject>: <Reg8: 2>
+==> 0000001a: <TryGetById>: <Reg8: 2, Reg8: 2, UInt8: 0, string_id: 17>  # String: 'HermesInternal' (Identifier)
+==> 00000020: <GetByIdShort>: <Reg8: 4, Reg8: 2, UInt8: 1, string_id: 107>  # String: 'concat' (Identifier)
+==> 00000025: <LoadConstString>: <Reg8: 2, string_id: 1179>  # String: 'Expo Router: ' (String)
+==> 00000029: <Call2>: <Reg8: 4, Reg8: 4, Reg8: 2, Reg8: 6>
+==> 0000002e: <CreateFunctionEnvironment>: <Reg8: 2, UInt8: 3>
+==> 00000031: <StoreNPToEnvironment>: <Reg8: 2, UInt8: 1, Reg8: 0>
+==> 00000035: <StoreNPToEnvironment>: <Reg8: 2, UInt8: 2, Reg8: 0>
+==> 00000039: <StoreToEnvironment>: <Reg8: 2, UInt8: 0, Reg8: 3>
+==> 0000003d: <JStrictNotEqual>: <Addr8: 6, Reg8: 5, Reg8: 0>  # Address: 00000043
+==> 00000041: <LoadConstTrue>: <Reg8: 5>
+==> 00000043: <StoreToEnvironment>: <Reg8: 2, UInt8: 1, Reg8: 5>
+==> 00000047: <JStrictNotEqual>: <Addr8: 7, Reg8: 4, Reg8: 0>  # Address: 0000004e
+==> 0000004b: <Mov>: <Reg8: 4, Reg8: 3>
+==> 0000004e: <GetParentEnvironment>: <Reg8: 3, UInt8: 0>
+==> 00000051: <StoreToEnvironment>: <Reg8: 2, UInt8: 2, Reg8: 4>
+==> 00000055: <LoadFromEnvironment>: <Reg8: 3, Reg8: 3, UInt8: 2>
+==> 00000059: <Call1>: <Reg8: 3, Reg8: 3, Reg8: 0>
+==> 0000005d: <GetById>: <Reg8: 4, Reg8: 3, UInt8: 2, string_id: 14915>  # String: 'useLayoutEffect' (Identifier)
+==> 00000063: <NewArray>: <Reg8: 3, UInt16: 1>
+==> 00000067: <DefineOwnInDenseArray>: <Reg8: 3, Reg8: 5, UInt8: 0>
+==> 0000006b: <CreateClosure>: <Reg8: 2, Reg8: 2, function_id: 11971>  # Function: [#11971  of 77 bytes]: 1 params @ offset 0x0024f7f8
+==> 00000070: <Call3>: <Reg8: 2, Reg8: 4, Reg8: 0, Reg8: 2, Reg8: 3>
+==> 00000076: <Ret>: <Reg8: 0>
+
+
