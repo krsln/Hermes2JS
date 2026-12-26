@@ -6,7 +6,7 @@ from ._purity import is_pure, is_unfolded_literal_definition, prints_non_constan
 from ._reaching_definition import resolve_identifier, is_bare_register
 from ._repoint import (
     apply_reread_repoints,
-    reclaim_definition,
+    reclaim_definition, is_held,
     reclaim_unfolded_definition,
     repoint_node,
     repoint_references,
@@ -24,7 +24,7 @@ __all__ = [
     "is_loop_guard_shaped", "has_bottom_tested_guard",
     "is_pure", "is_unfolded_literal_definition", "prints_non_constant_statement", "prints_definition",
     "has_side_effects", "IMPURE_EXPRESSION_TYPES", "PURE_CALLEES", "TRIVIAL_NODE_TYPES",
-    "repoint_node", "repoint_references", "sibling_arm_instructions", "reclaim_definition", "reclaim_unfolded_definition",
+    "repoint_node", "repoint_references", "sibling_arm_instructions", "reclaim_definition", "reclaim_unfolded_definition", "is_held",
     "apply_reread_repoints",
     "structural_key", "may_alias", "read_members", "stored_member",
     "resolve_identifier", "is_bare_register",
