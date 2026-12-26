@@ -886,6 +886,24 @@ class UnfoldedMergeRepairPass(RegionPass):
 
         return any(block not in region_blocks for block in holders)
 
+    def _fold_holder(self, definitions) -> Any:
+        """The latest of `definitions`, unless a fold took its block out of the tree and put its value into an
+        earlier one that still prints: `r5 = p2 !== undefined ? p2 : true` lives on the parameter load, the folded
+        arm's `r5 = true` behind it (99/6342 `useDeprecated`). Any other earlier definition is stale, and stays
+        unprinted."""
+        latest = max(definitions, key=lambda i: i.address)
+        live = {i for blk in _blocks_of(self.graph.root) for i in blk.instructions}
+
+        if latest in live:
+            return latest
+
+        holders = [
+            i for i in definitions
+            if i in live and isinstance(i.value, Node) and any(node is latest.value for node in i.value.walk())
+        ]
+
+        return max(holders, key=lambda i: i.address) if holders else latest
+
     def _reprint_default(self, if_region, write) -> None:
         """Print the definition that was current before the `if` (the other
         path of the phi), unless something else still consumes it inline."""
@@ -898,7 +916,7 @@ class UnfoldedMergeRepairPass(RegionPass):
         if not head:
             return
 
-        default = max(head, key=lambda i: i.address)
+        default = self._fold_holder(head)
 
         if isinstance(default.value, ThisPlaceholder):
             return
@@ -919,11 +937,22 @@ class UnfoldedMergeRepairPass(RegionPass):
 
             return
 
+        region_blocks = set(_blocks_of(if_region.then_body)) | set(_blocks_of(if_region.else_body))
+
         if reclaim_definition(
                 self.cfg, self.graph.root, default, default.value, write,
-                ignore_blocks=set(_blocks_of(if_region.then_body)) | set(_blocks_of(if_region.else_body)),
+                ignore_blocks=region_blocks,
                 ignore_regions={if_region},
         ):
+            return
+
+        # A literal or a plain name a test consumed (`r5 = -1; if (i === r5) ...; if (next) { r5 = 1 }; i + r5`):
+        # the test keeps its copy, and the path that skips the arm needs the register assigned (F-429).
+        if isinstance(default.value, TRIVIAL_NODE_TYPES):
+            if self._named_after_the_if(write, region_blocks):
+                self._reprint_unprinted_default(if_region, write)
+                self._drop_indexes()
+
             return
 
         # Still held by something else - the `if`'s own condition, as a rule
@@ -970,7 +999,7 @@ class UnfoldedMergeRepairPass(RegionPass):
         if not earlier:
             return
 
-        default = max(earlier, key=lambda i: i.address)
+        default = self._fold_holder(earlier)
 
         if not default.definition_used or isinstance(default.value, ThisPlaceholder):
             return
