@@ -8,8 +8,8 @@ Next free id: **F-438**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 35 | `FINDINGS.md` |
-| Resolved | 163 | `FINDINGS-archive.md` |
+| Open | 34 | `FINDINGS.md` |
+| Resolved | 164 | `FINDINGS-archive.md` |
 | Non-reproducible | 13 | `FINDINGS-archive.md` |
 
 ## Open
@@ -47,7 +47,6 @@ Next free id: **F-438**.
 | F-431 | wrong or misleading output | The first read after a join prints the arm's value inside a binary operand |
 | F-432 | wrong or misleading output | A read after two defaults in a row prints the literal |
 | F-433 | wrong or misleading output | A default loaded in a `switch` case test is not printed |
-| F-434 | wrong or misleading output | A run of plain `if`s loses the value the register had before the first one |
 | F-435 | wrong or misleading output | A `case` that falls through is collapsed into an `if` and the other arms are lost |
 | F-436 | wrong or misleading output | A `switch` on a loop counter reads a register nothing assigns |
 | F-437 | wrong or misleading output | A value read after a `switch` prints a literal when a `case` label is the same number |
@@ -219,6 +218,7 @@ Next free id: **F-438**.
 | F-423 |  | The value an `await` resumes with was printed as `param2` (fixed 2026-12-25) |
 | F-429 |  | A default that only a test consumed was not printed, and a later read of the register found nothing (fixed... |
 | F-430 |  | A chain of tests turned into a `switch` dropped the write of one test's arm (fixed 2026-12-26) |
+| F-434 |  | A run of plain `if`s lost the value the register had before the first one (fixed 2026-12-26) |
 
 ## Non-reproducible
 

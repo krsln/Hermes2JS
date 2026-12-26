@@ -1071,6 +1071,86 @@ class UnfoldedMergeRepairPass(RegionPass):
 
         return any(node is value for test in tests if isinstance(test, Node) for node in test.walk())
 
+    def _reprint_reaching_literals(self, write, region_blocks) -> None:
+        """Print the literal definitions of `write`'s register that only a test consumed and that are still live
+        where the arms of its region join. In a run of `if`s the latest definition sits in the previous arm and
+        prints, while the value from before the first `if`, inlined into that `if`'s own test
+        (`d = 1; if (x === 1) d = 2;`), is what is left when no arm runs.
+
+        The walk starts behind the arms and every write ends its path: a definition each arm overwrites does not
+        get there (`case 1:` of `d = 2; switch (x) { case 1: d = 3; ...` must not bring back an older `d`)."""
+        if self._snapshot is None:
+            return
+
+        successors = {
+            block_id: succ + self._snapshot.handlers.get(block_id, []) for block_id, succ, _ in self._snapshot.blocks
+        }
+        predecessors: dict[int, list[int]] = {}
+
+        for block_id, succ in successors.items():
+            for successor in succ:
+                predecessors.setdefault(successor, []).append(block_id)
+
+        instructions_of = {block_id: instructions for block_id, _, instructions in self._snapshot.blocks}
+        inside = {i for blk in region_blocks for i in blk.instructions}
+        arms = {block_id for block_id, instructions in instructions_of.items() if inside.intersection(instructions)}
+        joins = {successor for block_id in arms for successor in successors[block_id] if successor not in arms}
+        todo = [block_id for join in joins for block_id in predecessors[join]]
+        seen: set[int] = set()
+
+        while todo:
+            block_id = todo.pop()
+
+            if block_id in seen:
+                continue
+
+            seen.add(block_id)
+            definition = next(
+                (i for i in reversed(instructions_of[block_id]) if i.dest_reg == write.dest_reg), None,
+            )
+
+            if definition is None:
+                todo.extend(predecessors.get(block_id, ()))
+            elif (
+                    definition not in inside
+                    and definition.definition_used
+                    and isinstance(definition.value, TRIVIAL_NODE_TYPES)
+                    and not isinstance(definition.value, (Identifier, ThisPlaceholder))
+                    and self._only_a_test_consumed(definition)
+            ):
+                definition.definition_used = False
+                self._drop_indexes()
+
+    def _only_a_test_consumed(self, definition) -> bool:
+        """Is the value `definition` loaded held by an `if` or `switch` test and by no expression? One that an
+        expression inlined must stay where it was inlined: `r4 = a.routes; r4 = 1; r3 = r4.length - 1` overwrites what the
+        `length` reads (96/7493)."""
+        value = definition.value
+
+        def holds(node) -> bool:
+            return isinstance(node, Node) and any(found is value for found in node.walk())
+
+        branches = _BranchCollector()
+        branches.visit(self.graph.root)
+
+        def in_a_test(node) -> bool:
+            return any(self._condition_holds(region, node) for region in branches.branches)
+
+        for block in self.cfg.blocks:
+            for instruction in block.instructions:
+                # Constant loads of one value share the node: another load of it is not a reader.
+                if instruction.value is value and instruction.entry.opcode.startswith("LoadConst"):
+                    continue
+
+                # The comparison a jump tests (`r1 = param1 > r0`, `if (r1)`) is the test itself.
+                if instruction.definition_used and in_a_test(instruction.value):
+                    continue
+
+                if holds(instruction.value) or holds(instruction.statement):
+                    return False
+
+        return in_a_test(value)
+
     def _reprint_unprinted_default(self, if_region, write) -> None:
         """The definition that was current before the `if` - for an arm write
         that already prints - when nothing prints it.
@@ -1087,6 +1167,7 @@ class UnfoldedMergeRepairPass(RegionPass):
             return
 
         region_blocks = {blk for body in _arms(if_region) for blk in _blocks_of(body)}
+        self._reprint_reaching_literals(write, region_blocks)
 
         earlier = [
             i for blk in self.cfg.blocks if blk not in region_blocks for i in blk.instructions
