@@ -126,10 +126,13 @@ Treat this table as the current project reference, not as an exhaustive compatib
 ## Findings Maintenance
 
 - Findings are maintained in `docs/FINDINGS.md`.
-- Keep track of findings affected by implementation changes.
-- Whenever a change fixes, invalidates, or introduces a finding, identify the relevant finding.
-- Keep `docs/FINDINGS.md` synchronized with the actual implementation and verified findings.
-- Before creating, modifying, or removing any entry, explain the intended documentation change and ask for my approval.
-- Never update `docs/FINDINGS.md` without my explicit approval.
-- Do not create duplicate findings.
-- Preserve the existing findings structure, terminology, and formatting.
+- Keep `docs/FINDINGS.md` continuously synchronized with the current implementation.
+- After every code change, review the relevant findings and determine whether they need to be added, updated, or removed.
+- Automatically update `docs/FINDINGS.md` whenever an implementation change fixes, invalidates, introduces, or changes an existing finding.
+- Do not wait for user approval to update findings.
+- Only document verified findings. Do not record assumptions or unconfirmed observations as facts.
+- Avoid duplicate findings.
+- Preserve the existing document structure, terminology, and formatting.
+- Do not rewrite unrelated findings.
+- If no finding is affected, leave `docs/FINDINGS.md` unchanged.
+- Include `docs/FINDINGS.md` among the modified files delivered according to `GLOBAL-RULES.md`.
