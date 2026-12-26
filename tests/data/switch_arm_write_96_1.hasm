@@ -1,0 +1,18 @@
+
+=> [Function #1 "neg" of 33 bytes]: 3 params, frame size=3, strict=0, exc handler=0, debug info=1  @ offset 0x00000104
+  [Debug offsets: source_locs=0xe, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 1, UInt8: 1>
+==> 00000003: <LoadConstInt>: <Reg8: 0, Imm32: -1>
+==> 00000009: <JStrictEqual>: <Addr8: 20, Reg8: 1, Reg8: 0>  # Address: 0000001d
+==> 0000000d: <LoadConstUInt8>: <Reg8: 2, UInt8: 5>
+==> 00000010: <JStrictNotEqual>: <Addr8: 7, Reg8: 1, Reg8: 2>  # Address: 00000017
+==> 00000014: <LoadConstUInt8>: <Reg8: 0, UInt8: 1>
+==> 00000017: <Add>: <Reg8: 0, Reg8: 1, Reg8: 0>
+==> 0000001b: <Ret>: <Reg8: 0>
+==> 0000001d: <LoadConstZero>: <Reg8: 0>
+==> 0000001f: <Ret>: <Reg8: 0>
+
+

@@ -503,12 +503,12 @@ def _repoint_regions(root, old_expr, min_block_id, exclude, structural, for_cond
         if covered and all(b.id < min_block_id for b in covered):
             continue
 
-        # An `if`'s test runs BEFORE its arms: when the instructions the fold
+        # An `if`'s (or `switch`'s) test runs BEFORE its arms: when the instructions the fold
         # owns sit inside the `if`, its condition cannot read what they write
         # (`if (c && arguments[1] !== undefined) { r5 = arguments[1] }` must not
         # become `r5 !== undefined`).
         if (
-                region.__class__.__name__ == "IfRegion"
+                region.__class__.__name__ in ("IfRegion", "SwitchRegion")
                 and exclude
                 and any(i in exclude for b in region.covered_blocks for i in b.instructions)
         ):
@@ -664,6 +664,27 @@ def _is_referenced(cfg, root, target, *, ignore_blocks, ignore_instructions, ign
                 return True
 
     return False
+
+
+def is_held(cfg, root, node) -> bool:
+    """Does anything read `node` (this very object): an instruction, a terminator, a region test, a pending
+    reread repoint?"""
+    held = [new for _, new in cfg.reread_repoints]
+
+    for block in cfg.blocks:
+        held.append(block.terminator)
+
+        for instruction in block.instructions:
+            held.extend((instruction.value, instruction.statement, instruction.terminator))
+
+    collector = _RegionCollector()
+    collector.visit(root)
+
+    for region in collector.regions:
+        held.extend(getattr(region, attribute, None) for attribute in _REGION_EXPRESSION_ATTRIBUTES)
+        held.extend(test for case in getattr(region, "cases", ()) for test in getattr(case, "tests", None) or ())
+
+    return any(found is node for value in held if isinstance(value, Node) for found in value.walk())
 
 
 def reclaim_definition(cfg, root, last, old_value, arm_result, *, ignore_blocks, ignore_regions) -> bool:

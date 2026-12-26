@@ -4,9 +4,9 @@ import re
 from typing import Any
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
-from hermes_decompiler.backend.regions import RegionVisitor, IfRegion
+from hermes_decompiler.backend.regions import RegionVisitor, IfRegion, LoopRegion, SwitchRegion
 from hermes_decompiler.backend.transforms.shared import (
-    has_side_effects, repoint_references, reclaim_definition, TRIVIAL_NODE_TYPES, prints_definition,
+    has_side_effects, repoint_references, reclaim_definition, TRIVIAL_NODE_TYPES, prints_definition, is_held,
     substitute_register,
 )
 from hermes_decompiler.backend.transforms.shared._repoint import RegisterReadIndex, sibling_arm_instructions
@@ -35,13 +35,84 @@ class _BlockCollector(RegionVisitor):
         super().generic_visit(node)
 
 
-class _IfCollector(RegionVisitor):
+class _BranchCollector(RegionVisitor):
+    """Every region that runs one of several arms (`if`, `switch`), outer ones first."""
+
     def __init__(self) -> None:
-        self.ifs: list[IfRegion] = []
+        self.branches: list[IfRegion | SwitchRegion] = []
 
     def visit_IfRegion(self, node: IfRegion) -> None:
-        self.ifs.append(node)
+        self.branches.append(node)
         super().visit_IfRegion(node)
+
+    def visit_SwitchRegion(self, node: SwitchRegion) -> None:
+        self.branches.append(node)
+        super().visit_SwitchRegion(node)
+
+
+def _arms(region) -> list:
+    """The bodies of an `if` or a `switch` (a chain of tests the `SwitchStructurer` rewrote, F-430)."""
+    if isinstance(region, SwitchRegion):
+        bodies = [case.body for case in region.cases] + [region.default_body]
+    else:
+        bodies = [region.then_body, region.else_body]
+
+    return [body for body in bodies if body is not None]
+
+
+def _every_path(region, predicate) -> bool:
+    """Is `predicate` true of every way through? Not when one way runs no arm (no `else` / `default`)."""
+    exhaustive = region.default_body if isinstance(region, SwitchRegion) else region.else_body
+
+    return exhaustive is not None and all(predicate(body) for body in _arms(region))
+
+
+def _never_completes(body) -> bool:
+    """Does every path through `body` return or throw? Its writes never reach the code after the region."""
+    if isinstance(body, BasicBlock):
+        return isinstance(body.terminator, (TerminatorReturn, TerminatorThrow))
+
+    if isinstance(body, IfRegion):
+        return (
+                body.else_body is not None
+                and _never_completes(body.then_body) and _never_completes(body.else_body)
+        )
+
+    if isinstance(body, SwitchRegion):
+        # A `break` is a Jump, so a case that leaves the switch that way reads as completing.
+        return body.default_body is not None and all(_never_completes(arm) for arm in _arms(body))
+
+    children = getattr(body, "children", None)
+
+    return _never_completes(children[-1]) if children else False
+
+
+def _other_switch_arm_instructions(root, instruction) -> set:
+    """`sibling_arm_instructions` for `switch`: the cases of one (outside any loop) that cannot run after the arm
+    holding `instruction`. A case that falls through runs on into the next, so such a `switch` has none."""
+    collector = _BranchCollector()
+    collector.visit(root)
+    found: set = set()
+
+    for region in collector.branches:
+        if not isinstance(region, SwitchRegion) or any(case.falls_through for case in region.cases):
+            continue
+
+        parent = region.parent
+
+        while parent is not None and not isinstance(parent, LoopRegion):
+            parent = parent.parent
+
+        if parent is not None:
+            continue
+
+        arms = [{i for b in body.covered_blocks for i in b.instructions} for body in _arms(region)]
+
+        for arm in arms:
+            if instruction in arm:
+                found |= set().union(*(other for other in arms if other is not arm))
+
+    return found
 
 
 def _always_writes(body, register: int, value) -> bool:
@@ -133,7 +204,8 @@ def _blocks_of(body) -> list[BasicBlock]:
 
 class UnfoldedMergeRepairPass(RegionPass):
     """A value written in only ONE arm of an `if` is not a value the code
-    after the `if` may inline.
+    after the `if` may inline. A `switch` is the same: its `case` and `default`
+    bodies are the arms (`if_region` below may be either).
 
     The frontend analysis is linear: it never sees a control-flow merge. For
     `if (r3 == null) { r3 = r2[3] }` followed by a read of `r3`, the reader
@@ -161,7 +233,9 @@ class UnfoldedMergeRepairPass(RegionPass):
         self._read_index: RegisterReadIndex | None = None
         self._tail_copies: tuple | None = None
         self._after_the_if_cache: tuple | None = None
-        self._sibling_body: Any = None
+        self._sibling_bodies: list = []
+        # Blocks of the `switch` being repaired that leave the function: they never reach the code after it.
+        self._leaving: set = set()
         self._pinned_feeders: list[tuple] = []
 
     def _drop_indexes(self) -> None:
@@ -173,31 +247,46 @@ class UnfoldedMergeRepairPass(RegionPass):
         self._drop_indexes()
         self._tail_copies = None
         self._after_the_if_cache = None
-        self._sibling_body = None
+        self._sibling_bodies = []
         self._made: set[int] = set()  # ids of the replacement identifiers this pass created
 
-        collector = _IfCollector()
+        collector = _BranchCollector()
         collector.visit(self.graph.root)
 
-        # Inner `if`s first: their repair changes what an outer arm holds.
-        for if_region in reversed(collector.ifs):
+        # Inner regions first: their repair changes what an outer arm holds.
+        for if_region in reversed(collector.branches):
             self._repair(if_region)
 
-    def _repair(self, if_region: IfRegion) -> None:
-        for body in (if_region.then_body, if_region.else_body):
+    def _repair(self, if_region: IfRegion | SwitchRegion) -> None:
+        bodies = _arms(if_region)
+        other_blocks = {blk for body in bodies for blk in _blocks_of(body)}
+        self._leaving = {
+            blk for blk in other_blocks if isinstance(blk.terminator, (TerminatorReturn, TerminatorThrow))
+        } if isinstance(if_region, SwitchRegion) else set()
+
+        # A `case` that returns or throws merges with nothing: `default: r2 = Error; throw ...` left `r2` to the
+        # other cases, and repairing it printed a stray `Error;` (96/2163).
+        if isinstance(if_region, SwitchRegion):
+            bodies = [body for body in bodies if not _never_completes(body)]
+
+        for body in bodies:
             arm_blocks = _blocks_of(body)
 
             if not arm_blocks:
                 continue
 
-            self._sibling_body = if_region.else_body if body is if_region.then_body else if_region.then_body
+            self._sibling_bodies = [other for other in bodies if other is not body]
             arm_instructions = [i for blk in arm_blocks for i in blk.instructions]
-            other_blocks = set(_blocks_of(if_region.then_body)) | set(_blocks_of(if_region.else_body))
             arm_set = set(arm_instructions)
+            # ...nor does a write in a block of a `switch` arm that itself returns or throws.
+            left_behind = {i for blk in arm_blocks if blk in self._leaving for i in blk.instructions}
 
             reaching: set[int] = set()
 
             for write in reversed(arm_instructions):
+                if write in left_behind:
+                    continue
+
                 # The first write met walking backwards is the arm's LAST write
                 # of that register: the one that reaches the code after the `if`.
                 is_last = write.dest_reg is not None and write.dest_reg not in reaching
@@ -256,11 +345,7 @@ class UnfoldedMergeRepairPass(RegionPass):
             return
 
         # Every path writes the same thing: no phi, the inlined copy is right.
-        if (
-                if_region.else_body is not None
-                and _always_writes(if_region.then_body, write.dest_reg, write.value)
-                and _always_writes(if_region.else_body, write.dest_reg, write.value)
-        ):
+        if _every_path(if_region, lambda body: _always_writes(body, write.dest_reg, write.value)):
             return
 
         # A write run twice (printed and inlined) would repeat its effect. The
@@ -282,7 +367,8 @@ class UnfoldedMergeRepairPass(RegionPass):
         # finds an identical value there (96/2065 `updateClassComponent`: the mount path's `A && B`
         # is the inner part of the update path's chain, which then read the mount path's `r19`).
         # Two arms cannot run one after the other (outside a loop).
-        other_arm = sibling_arm_instructions(self.graph.root, write)
+        other_arm = sibling_arm_instructions(self.graph.root, write) | _other_switch_arm_instructions(
+            self.graph.root, write)
         # Nor one the write can never reach: the register is unset on that path (96/43 `formatValue`:
         # the same `": " + name` laid out on a second path read `r15`, which only the first path sets).
         # (`false`/`null`/numbers/names are left alone: unrelated flags and registers share them, and the
@@ -312,12 +398,21 @@ class UnfoldedMergeRepairPass(RegionPass):
             register=write.dest_reg,
         )
 
+        # A `switch` arm copying a register (`Mov r13, r8`) shares its node with the definition before the
+        # `switch`, which looks like a reader and is not one: with nothing renamed, unfolding the write only
+        # printed stray `r12.flags;` statements (98/2632).
+        unread = isinstance(if_region, SwitchRegion) and not is_held(self.cfg, self.graph.root, replacement)
+
         # A feeder that kept a computed value (not a bare register now) would print it a second time.
         for feeder, pinned, used in self._pinned_feeders:
-            if not isinstance(feeder.value, Identifier):
+            if unread or not isinstance(feeder.value, Identifier):
                 feeder.definition_pinned, feeder.definition_used = pinned, used
 
         self._drop_indexes()
+
+        if unread:
+            return
+
         write.definition_used = False
         logger.debug("unfolded merge: r%s written in one arm is read after the if", write.dest_reg)
 
@@ -353,10 +448,9 @@ class UnfoldedMergeRepairPass(RegionPass):
                 self._mov_source_register(i) == write.dest_reg for i in feeders
             )
 
-            round_trip = round_trip and if_region.else_body is not None and all(
-                any(i.dest_reg == write.dest_reg for b in self._blocks_of(arm) for i in b.instructions)
-                for arm in (if_region.then_body, if_region.else_body)
-            )
+            round_trip = round_trip and _every_path(if_region, lambda arm: any(
+                i.dest_reg == write.dest_reg for b in _blocks_of(arm) for i in b.instructions
+            ))
 
             if len(holders) - len(readers) - len(feeders) - len(chained) > 1 or not (readers or round_trip):
                 return True
@@ -420,20 +514,21 @@ class UnfoldedMergeRepairPass(RegionPass):
         if earlier and prints_definition(max(earlier, key=lambda i: i.address)):
             return True
 
-        # The other arm of the same `if` is the default when it always writes the register and that write prints
-        # (`if (a && b) { r3 = x } else { r3 = new Set() }`: the `&&` used to be an outer `if`, whose else arm
-        # was the earlier write, 96/7898).
-        sibling = self._sibling_body
+        # The other arms of the same `if` / `switch` are the default when each always writes the register and that
+        # write prints (`if (a && b) { r3 = x } else { r3 = new Set() }`: the `&&` used to be an outer `if`, whose
+        # else arm was the earlier write, 96/7898).
+        def prints_in(sibling) -> bool:
+            if not _always_assigns(sibling, write.dest_reg):
+                return False
 
-        if sibling is None or not _always_assigns(sibling, write.dest_reg):
-            return False
+            last = [
+                i for blk in _blocks_of(sibling) for i in blk.instructions
+                if i.dest_reg == write.dest_reg and i.value is not None
+            ]
 
-        last = [
-            i for blk in _blocks_of(sibling) for i in blk.instructions
-            if i.dest_reg == write.dest_reg and i.value is not None
-        ]
+            return bool(last) and prints_definition(max(last, key=lambda i: i.address))
 
-        return bool(last) and prints_definition(max(last, key=lambda i: i.address))
+        return bool(self._sibling_bodies) and all(prints_in(body) for body in self._sibling_bodies)
 
     def _repoint_copies_of_printed_write(self, write, arm_set, region_blocks, arm_blocks, is_last) -> None:
         """Readers outside the `if` that hold the printed arm write's value
@@ -801,8 +896,12 @@ class UnfoldedMergeRepairPass(RegionPass):
             handlers.add(blk)
             stack.extend(nxt for nxt in blk.successors if nxt in region_blocks)
 
+        # Nor is a `case` that returns: its block is often laid out behind the code after the `switch` (F-430).
         end = max(
-            (i.address for blk in region_blocks if blk not in handlers for i in blk.instructions),
+            (
+                i.address for blk in region_blocks if blk not in handlers and blk not in self._leaving
+                for i in blk.instructions
+            ),
             default=None,
         )
 
@@ -927,17 +1026,13 @@ class UnfoldedMergeRepairPass(RegionPass):
         # skipping path then reads an `r1` nothing assigned. Print it - unless
         # every path overwrites the register anyway.
         if default.entry.opcode.startswith("LoadParam"):
-            if not (
-                    if_region.else_body is not None
-                    and _always_assigns(if_region.then_body, write.dest_reg)
-                    and _always_assigns(if_region.else_body, write.dest_reg)
-            ):
+            if not _every_path(if_region, lambda body: _always_assigns(body, write.dest_reg)):
                 default.definition_used = False
                 self._drop_indexes()
 
             return
 
-        region_blocks = set(_blocks_of(if_region.then_body)) | set(_blocks_of(if_region.else_body))
+        region_blocks = {blk for body in _arms(if_region) for blk in _blocks_of(body)}
 
         if reclaim_definition(
                 self.cfg, self.graph.root, default, default.value, write,
@@ -968,10 +1063,13 @@ class UnfoldedMergeRepairPass(RegionPass):
 
     @staticmethod
     def _condition_holds(if_region, value) -> bool:
-        """Is `value` (this very node) part of the `if`'s own condition?"""
-        condition = if_region.condition
+        """Is `value` (this very node) part of the `if`'s own condition, or of a `switch`'s tests?"""
+        if isinstance(if_region, SwitchRegion):
+            tests = [if_region.discriminant, *(test for case in if_region.cases for test in case.tests)]
+        else:
+            tests = [if_region.condition]
 
-        return isinstance(condition, Node) and any(node is value for node in condition.walk())
+        return any(node is value for test in tests if isinstance(test, Node) for node in test.walk())
 
     def _reprint_unprinted_default(self, if_region, write) -> None:
         """The definition that was current before the `if` - for an arm write
@@ -985,11 +1083,10 @@ class UnfoldedMergeRepairPass(RegionPass):
         skips the arm needs the register assigned."""
         # Every path through the `if` writes the register: no path keeps the
         # default, so it is dead.
-        if _always_assigns(if_region.then_body, write.dest_reg) and _always_assigns(if_region.else_body,
-                                                                                    write.dest_reg):
+        if _every_path(if_region, lambda body: _always_assigns(body, write.dest_reg)):
             return
 
-        region_blocks = set(_blocks_of(if_region.then_body)) | set(_blocks_of(if_region.else_body))
+        region_blocks = {blk for body in _arms(if_region) for blk in _blocks_of(body)}
 
         earlier = [
             i for blk in self.cfg.blocks if blk not in region_blocks for i in blk.instructions
