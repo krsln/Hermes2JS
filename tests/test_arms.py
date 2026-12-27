@@ -763,8 +763,19 @@ def test_an_if_over_a_true_literal_keeps_only_its_body():
 
 
 def test_an_if_over_a_false_literal_loses_its_dead_body():
+    # function lit(g) { if ("") { g(1); } return 2; }  (hermesc 99 -O0, which keeps the test)
+    hasm = (_DATA / "false_literal_test_99_1.hasm").read_text(encoding="utf-8")
+    out = Decompiler.render(Decompiler.build_context(hasm, 1, strict=False), verbose=False, raw=False)
+
+    assert 'if ("")' not in out
+    assert ".call(" not in out
+    assert "return 2;" in out
+
+
+def test_a_test_of_a_value_that_two_paths_give_keeps_its_body():
+    # expo-linking `createURL`: `let hostUri = host || ""; if (custom && hosted) hostUri = "";`, later
+    # `if (hosted && hostUri) path = "/--/" + ...`. That body is live; it was dropped as `if ("")` (F-431).
     hasm = (_DATA / "createURL_96_12449.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 12449, strict=False), verbose=False, raw=False)
 
-    assert 'if ("")' not in out
-    assert 'HermesInternal.concat.call("/--/"' not in out
+    assert 'HermesInternal.concat.call("/--/"' in out

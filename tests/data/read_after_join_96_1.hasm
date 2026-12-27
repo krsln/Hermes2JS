@@ -1,0 +1,22 @@
+
+=> [Function #1 "add" of 42 bytes]: 3 params, frame size=12, strict=0, exc handler=0, debug info=1  @ offset 0x00000140
+  [Debug offsets: source_locs=0x13, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 0, UInt8: 1>
+==> 00000003: <LoadParam>: <Reg8: 3, UInt8: 2>
+==> 00000006: <LoadConstUInt8>: <Reg8: 2, UInt8: 5>
+==> 00000009: <JGreater>: <Addr8: 29, Reg8: 0, Reg8: 2>  # Address: 00000026
+==> 0000000d: <JmpFalse>: <Addr8: 6, Reg8: 0>  # Address: 00000013
+==> 00000010: <Mov>: <Reg8: 2, Reg8: 0>
+==> 00000013: <Mov>: <Reg8: 0, Reg8: 2>
+==> 00000016: <JmpFalse>: <Addr8: 14, Reg8: 3>  # Address: 00000024
+==> 00000019: <LoadConstUndefined>: <Reg8: 1>
+==> 0000001b: <Call2>: <Reg8: 1, Reg8: 3, Reg8: 1, Reg8: 2>
+==> 00000020: <Add>: <Reg8: 0, Reg8: 1, Reg8: 2>
+==> 00000024: <Ret>: <Reg8: 0>
+==> 00000026: <LoadConstZero>: <Reg8: 0>
+==> 00000028: <Ret>: <Reg8: 0>
+
+

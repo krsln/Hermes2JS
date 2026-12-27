@@ -13,7 +13,7 @@ from hermes_decompiler.backend.transforms.shared._repoint import RegisterReadInd
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.ir import Node
 from hermes_decompiler.ir.expressions import (
-    ConditionalExpression, Identifier, NullLiteral, StringLiteral, ThisPlaceholder,
+    ConditionalExpression, Identifier, Literal, NullLiteral, StringLiteral, ThisPlaceholder,
 )
 from hermes_decompiler.ir.terminators import TerminatorReturn, TerminatorThrow
 from ._base import RegionPass
@@ -48,6 +48,11 @@ class _BranchCollector(RegionVisitor):
     def visit_SwitchRegion(self, node: SwitchRegion) -> None:
         self.branches.append(node)
         super().visit_SwitchRegion(node)
+
+
+def _mentions_node(tree, node) -> bool:
+    """Is `node` itself (not a look-alike) part of `tree`?"""
+    return any(part is node for part in tree.walk())
 
 
 def _arms(region) -> list:
@@ -312,6 +317,7 @@ class UnfoldedMergeRepairPass(RegionPass):
             # have consumed inline.
             self._reprint_default_for_printed_write(if_region, write, region_blocks)
             self._repoint_copies_of_printed_write(write, arm_set, region_blocks, arm_blocks, is_last)
+            self._name_rereads_of_printed_write(if_region, write, region_blocks, is_last)
             return
 
         # `this` placeholders have no surface syntax; nothing to name.
@@ -547,7 +553,10 @@ class UnfoldedMergeRepairPass(RegionPass):
 
         # A `null` load makes its own node (`python_literal`), so a reader holding THAT node is a reader of this
         # write (98/3490 `r6 = null` in an arm, `null === null` after it) and takes the register like any value.
-        if isinstance(write.value, TRIVIAL_NODE_TYPES) and not isinstance(write.value, NullLiteral):
+        if (
+                isinstance(write.value, TRIVIAL_NODE_TYPES) and not isinstance(write.value, NullLiteral)
+                and not self._is_own_literal(write)
+        ):
             self._repoint_movs_of_printed_write(write, arm_blocks, region_blocks)
             self._repoint_alias_readers_of_printed_write(write, arm_blocks, region_blocks)
             return
@@ -574,6 +583,41 @@ class UnfoldedMergeRepairPass(RegionPass):
 
         self._drop_indexes()
         logger.debug("unfolded merge: copies of printed r%s after the if read the register", write.dest_reg)
+
+    def _is_own_literal(self, write) -> bool:
+        """A constant load that made its own node: whoever holds that node read this write (`[r4]` printed
+        `[true]`, F-432). A `Mov` of the register carries the node on and does not count."""
+        if not isinstance(write.value, Literal) or not write.entry.opcode.startswith("LoadConst"):
+            return False
+
+        return all(
+            i is write or i.entry.opcode in ("Mov", "MovLong")
+            for blk in self.cfg.blocks for i in blk.instructions if i.value is write.value
+        )
+
+    def _name_rereads_of_printed_write(self, if_region, write, region_blocks, is_last) -> None:
+        """A second read after the join got its own copy of the arm's literal or name
+        (`OpcodeResult.reread_copies`). No fold took this arm, so the register holds the arm's value or the
+        earlier one and the copy reads it (`if (p) d = p; g(d) + d` printed the second `d` as `p`, F-431)."""
+        if not write.reread_copies or not is_last or not self._default_prints(write, region_blocks):
+            return
+
+        if _every_path(if_region, lambda body: _always_writes(body, write.dest_reg, write.value)):
+            return
+
+        name = Identifier(name=f"r{write.dest_reg}")
+        reaches = self._reader_reachability(write)
+        inside = {i for blk in region_blocks for i in blk.instructions}
+
+        for duplicate in write.reread_copies:
+            holders = [
+                i for blk in self.cfg.blocks for i in blk.instructions
+                if (i.value is not None and _mentions_node(i.value, duplicate))
+                or (i.statement is not None and _mentions_node(i.statement, duplicate))
+            ]
+
+            if all(i not in inside and (reaches is None or reaches(i)) for i in holders):
+                self.cfg.reread_repoints.append((duplicate, name))
 
     def _reader_reachability(self, write, strict: bool = False) -> Any:
         """A predicate: can `write` run before this instruction? None when the flow is unknown."""

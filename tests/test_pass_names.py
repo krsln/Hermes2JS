@@ -33,7 +33,7 @@ CASES = [
     ("EnvArrayDestructuringCfgPass", "env_array_destructuring_98_13745.hasm", 13745),
     ("TestConstantSinkCfgPass", "test_constant_sink_98_2304.hasm", 2304),
     ("ConstantConditionRegionPass", "true_literal_test_99_1.hasm", 1),
-    ("ConstantConditionRegionPass", "createURL_96_12449.hasm", 12449),
+    ("ConstantConditionRegionPass", "false_literal_test_99_1.hasm", 1),
     ("FreshValueCopyFoldPass", "HeaderBackButton_98_6275.hasm", 6275),
     ("NestedIfMergeRegionPass", "anonymous_96_5101.hasm", 5101),
     ("NestedIfMergeRegionPass", "jump_onto_an_arm_of_a_later_if_96_2141.hasm", 2141),
