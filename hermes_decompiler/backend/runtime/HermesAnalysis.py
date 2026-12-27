@@ -88,6 +88,9 @@ class HermesAnalysis(AnalysisState, RetryLadder):
     @staticmethod
     def _run_layout_passes(cfg: CFG, rung: _Rung) -> None:
         """The CFG passes of one retry rung: the copies of shared returns/tails, then the layout fix-ups."""
+        if rung.fallen_into_tails:
+            cfg.fallen_into_copies = SharedTailDuplicationCfgPass(cfg).copy_fallen_into_tails()
+
         if rung.copies:
             SharedReturnDuplicationCfgPass(
                 cfg, widen=rung.widen, statements=rung.statements, own_values=rung.own_values
@@ -177,12 +180,16 @@ class HermesAnalysis(AnalysisState, RetryLadder):
         cfg.compute_loops()
 
         self._lost_edges = 0
+        self._skipped_joins = 0
+        self._fallen_into_copies = 0
 
         if raw:
             root = SequenceStructurer(cfg).run()
         else:
             root = StructuralAnalyzer(cfg).build()
             self._lost_edges = getattr(cfg, "lost_edges", 0)
+            self._skipped_joins = cfg.skipped_joins
+            self._fallen_into_copies = cfg.fallen_into_copies
 
         lines = JSEmitter(verbose).emit(root, labeled_exits=labeled_exits)
 

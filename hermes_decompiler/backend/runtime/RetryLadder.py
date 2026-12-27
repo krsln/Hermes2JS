@@ -43,12 +43,15 @@ class _Rung:
     edge_threading: bool = False  # ConstantEdgeThreadingCfgPass
     tail_copy: bool = False  # TerminalTailRegionCopyCfgPass
     loop_stubs: bool = False  # FallThroughLayoutCfgPass.relocate_terminal_tails(loop_stubs=True)
+    fallen_into_tails: bool = False  # SharedTailDuplicationCfgPass.copy_fallen_into_tails
 
 
 class RetryLadder:
     """`generate_js` and the rungs it climbs; the host class does the work of one attempt."""
 
     _lost_edges: int = 0
+    _skipped_joins: int = 0
+    _fallen_into_copies: int = 0
 
     def _generate_js(self, verbose, raw, creator_facts, duplicate_returns, labeled_exits=False) -> tuple[list[str], Any]:
         raise NotImplementedError
@@ -73,14 +76,20 @@ class RetryLadder:
     # (98/8045: the shared tail the tests fall through to sits between the arm and its stubs).
     _LOOP_STUBS_RUNG = 14
 
+    # Not part of the climb: rung 1's layout plus a copy of a block that one way falls into and a test jumps to,
+    # while the test's other way goes round it (a `case` that falls through into the next one, F-435). Tried only
+    # when the chosen tree runs such a block on the way that goes round it (`skipped_joins`).
+    _FALL_THROUGH_CASE_RUNG = 15
+
     @classmethod
     def _rung(cls, level) -> "_Rung":
-        """What retry `level` (False for the first attempt, then 1..14) switches on; see `_Rung`."""
+        """What retry `level` (False for the first attempt, then 1..15) switches on; see `_Rung`."""
         if not level:
             return _Rung()
 
         # The threading and tail-copy rungs rebuild a layout of their own on top of rung 1 or 10.
-        base = 1 if level in (cls._TAIL_COPY_PLAIN_RUNG, cls._LOOP_STUBS_RUNG) else min(level, 10)
+        plain = (cls._TAIL_COPY_PLAIN_RUNG, cls._LOOP_STUBS_RUNG, cls._FALL_THROUGH_CASE_RUNG)
+        base = 1 if level in plain else min(level, 10)
 
         return _Rung(
             copies=True, widen=base >= 2, regions=base >= 3, statements=base >= 4, own_values=base >= 5,
@@ -89,6 +98,7 @@ class RetryLadder:
             edge_threading=level == cls._THREADING_RUNG,
             tail_copy=level in (cls._TAIL_COPY_RUNG, cls._TAIL_COPY_PLAIN_RUNG),
             loop_stubs=level == cls._LOOP_STUBS_RUNG,
+            fallen_into_tails=level == cls._FALL_THROUGH_CASE_RUNG,
         )
 
     def generate_js(
@@ -101,6 +111,8 @@ class RetryLadder:
         first_lost = self._lost_edges
         chosen = first
         levels: dict[int, Any] = {id(first): False}
+        skipped: dict[int, int] = {id(first): self._skipped_joins}
+        lost: dict[int, int] = {id(first): first_lost}
 
         if not raw and (self._has_goto(first[0]) or first_lost):
             # A `return` block shared between early exits in different `if`
@@ -129,6 +141,7 @@ class RetryLadder:
                 if not retry[3]:
                     continue
                 levels[id(retry)] = level
+                skipped[id(retry)], lost[id(retry)] = self._skipped_joins, self._lost_edges
                 if self._has_goto(retry[0]):
                     if not self._lost_edges:
                         whole.append(retry)
@@ -153,6 +166,16 @@ class RetryLadder:
 
                 if gotos(best) < gotos(first):
                     chosen = best
+
+        if not raw and skipped[id(chosen)]:
+            # The tree has every path, and one of them runs a block it goes round: no scan sees that, and no rung
+            # of the climb is tried for it. The copy must leave nothing of the kind, no `goto` and no lost path.
+            retry = self._attempt(verbose, raw, creator_facts, duplicate_returns=self._FALL_THROUGH_CASE_RUNG)
+
+            if (retry[3] and self._fallen_into_copies and not self._skipped_joins and not self._has_goto(retry[0])
+                    and self._lost_edges <= lost[id(chosen)]):
+                chosen = retry
+                levels[id(chosen)] = self._FALL_THROUGH_CASE_RUNG
 
         if not raw and self._has_goto(chosen[0]):
             # What no rung structures prints as a labeled block with `break label_N;` (`_labeled_exits`): the same

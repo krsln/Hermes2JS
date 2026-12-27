@@ -303,9 +303,35 @@ class _DominanceIfBuilder(RegionStructurer):
             if has_else:
                 self._strip_trailing_jump_to(else_items, merge_block)
 
+        if self._an_arm_jumps_over_what_follows(region, boundary, then_items + else_items):
+            # The tree runs what follows on every path: count it, so the retries with private copies get a try.
+            self.cfg.skipped_joins += 1
+
         self._replace_branch_with_if(region, block, branch, then_start, boundary, then_items, else_items, has_else)
 
         return True
+
+    @staticmethod
+    def _an_arm_jumps_over_what_follows(region, boundary: int, arms: list) -> bool:
+        """Does a block of the arms jump past the statements the tree runs right behind them?
+
+        A `case` that falls into the next one (F-435): the block they share follows the `if`, while the way of an
+        unmatched value jumps round it. A jump the tree keeps as a `return` or a `break` reads the same here, so
+        this only says that the copy of `copy_fallen_into_tails` is worth a try."""
+        if boundary >= len(region.children):
+            return False
+
+        follower = representative_block(region.children[boundary])
+
+        if follower is None or follower.address < 0 or all(i.value is None for i in follower.instructions):
+            return False
+
+        return any(
+            successor.address > follower.address
+            for item in arms
+            for block in ([item] if isinstance(item, BasicBlock) else item.covered_blocks)
+            for successor in block.successors
+        )
 
     def _find_merge_block(
             self, region, block: BasicBlock, branch, then_start, then_root, then_entry,

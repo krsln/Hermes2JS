@@ -33,6 +33,10 @@ class CFG:
 
         self.exception_handlers: list[dict] = []
 
+        # `if`s whose arm jumps over what the tree runs behind them, and the blocks copied for them (F-435).
+        self.skipped_joins: int = 0
+        self.fallen_into_copies: int = 0
+
         # (copy, replacement) pairs the merge folds recorded; applied by `apply_reread_repoints`.
         self.reread_repoints: list[tuple] = []
 
