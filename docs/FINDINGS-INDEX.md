@@ -8,8 +8,8 @@ Next free id: **F-441**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 33 | `FINDINGS.md` |
-| Resolved | 168 | `FINDINGS-archive.md` |
+| Open | 32 | `FINDINGS.md` |
+| Resolved | 169 | `FINDINGS-archive.md` |
 | Non-reproducible | 13 | `FINDINGS-archive.md` |
 
 ## Open
@@ -48,7 +48,6 @@ Next free id: **F-441**.
 | F-437 | wrong or misleading output | A value read after a `switch` prints a literal when a `case` label is the same number |
 | F-438 | wrong or misleading output | A `case` that falls through inside a loop still loses the other arms |
 | F-439 | wrong or misleading output | A loop after a guarded `for` reads the counter the guard may have skipped (98 and 99) |
-| F-440 | wrong or misleading output | An array element still reads the arm's value after a join (96) |
 
 ## Resolved
 
@@ -222,6 +221,7 @@ Next free id: **F-441**.
 | F-432 |  | A read after two defaults in a row printed the literal (fixed 2026-12-27) |
 | F-434 |  | A run of plain `if`s lost the value the register had before the first one (fixed 2026-12-26) |
 | F-435 |  | A `case` that falls through was collapsed into an `if` and the other arms were lost (fixed 2026-12-27) |
+| F-440 |  | The first read of a `Mov`ed parameter after a join printed the parameter (fixed 2026-12-27) |
 
 ## Non-reproducible
 

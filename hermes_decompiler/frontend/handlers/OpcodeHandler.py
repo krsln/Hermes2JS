@@ -16,6 +16,8 @@ from .OpcodeTypes import OpcodeContext, ArgsPattern, OperandMode
 
 logger = get_logger(__name__)
 
+_PARAMETER_NAME = re.compile(r"param\d+")
+
 
 class OpcodeHandler(ABC):
     """
@@ -543,6 +545,18 @@ class OpcodeHandler(ABC):
                 state.definition.reread_copies += (duplicate,)
 
             return duplicate
+
+        # `var n = "d"; if (a) n = o; var u = n + "?"; push(n)` with `Mov rN, rO` for `n = o`: the second read
+        # prints the arm's write (the scratch pass saw that), so this first one reads `rN` too (F-440).
+        if (
+                isinstance(value, Identifier) and _PARAMETER_NAME.fullmatch(value.name)
+                and state.handler in ("Mov", "MovLong") and state.version > 0 and analysis.is_join_value(state)
+                and analysis.current_entry is not None and not analysis.current_entry.opcode.startswith(("Mov", "Jmp"))
+                and (state.definition.name, state.definition.address) in analysis.printed_definitions
+        ):
+            state.mark_read()
+            state.materialize()
+            return Identifier(name=f"r{reg}")
 
         state.mark_read()
         state.mark_used()
