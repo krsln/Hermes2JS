@@ -1,0 +1,32 @@
+
+=> [Function #3 "c" of 100 bytes]: 3 params, frame size=13, strict=0, exc handler=0, debug info=1  @ offset 0x00000202
+  [Debug offsets: source_locs=0x3c, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 2, UInt8: 1>
+==> 00000003: <LoadParam>: <Reg8: 1, UInt8: 2>
+==> 00000006: <NewArray>: <Reg8: 0, UInt16: 0>
+==> 0000000a: <JLess>: <Addr8: 20, Reg8: 2, Reg8: 1>  # Address: 0000001e
+==> 0000000e: <GetByIdShort>: <Reg8: 4, Reg8: 0, UInt8: 1, string_id: 12>  # String: 'push' (Identifier)
+==> 00000013: <LoadConstString>: <Reg8: 3, string_id: 2>  # String: 'ge' (String)
+==> 00000017: <Call2>: <Reg8: 3, Reg8: 4, Reg8: 0, Reg8: 3>
+==> 0000001c: <Jmp>: <Addr8: 16>  # Address: 0000002c
+==> 0000001e: <GetByIdShort>: <Reg8: 4, Reg8: 0, UInt8: 1, string_id: 12>  # String: 'push' (Identifier)
+==> 00000023: <LoadConstString>: <Reg8: 3, string_id: 4>  # String: 'lt' (String)
+==> 00000027: <Call2>: <Reg8: 3, Reg8: 4, Reg8: 0, Reg8: 3>
+==> 0000002c: <JNotLessEqual>: <Addr8: 18, Reg8: 2, Reg8: 1>  # Address: 0000003e
+==> 00000030: <GetByIdShort>: <Reg8: 4, Reg8: 0, UInt8: 1, string_id: 12>  # String: 'push' (Identifier)
+==> 00000035: <LoadConstString>: <Reg8: 3, string_id: 6>  # String: 'le' (String)
+==> 00000039: <Call2>: <Reg8: 3, Reg8: 4, Reg8: 0, Reg8: 3>
+==> 0000003e: <JGreaterEqual>: <Addr8: 18, Reg8: 2, Reg8: 1>  # Address: 00000050
+==> 00000042: <GetByIdShort>: <Reg8: 4, Reg8: 0, UInt8: 1, string_id: 12>  # String: 'push' (Identifier)
+==> 00000047: <LoadConstString>: <Reg8: 3, string_id: 1>  # String: 'nge' (String)
+==> 0000004b: <Call2>: <Reg8: 3, Reg8: 4, Reg8: 0, Reg8: 3>
+==> 00000050: <JLessEqual>: <Addr8: 18, Reg8: 2, Reg8: 1>  # Address: 00000062
+==> 00000054: <GetByIdShort>: <Reg8: 2, Reg8: 0, UInt8: 1, string_id: 12>  # String: 'push' (Identifier)
+==> 00000059: <LoadConstString>: <Reg8: 1, string_id: 5>  # String: 'nle' (String)
+==> 0000005d: <Call2>: <Reg8: 1, Reg8: 2, Reg8: 0, Reg8: 1>
+==> 00000062: <Ret>: <Reg8: 0>
+
+

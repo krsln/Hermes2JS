@@ -850,8 +850,8 @@ def test_default_consumed_by_the_condition_is_still_assigned_on_the_skipping_pat
     code = _code_6(_CLAMP_HASM, 15070)
 
     assert "r3 = 100;" in code
-    assert code.index("r3 = 100;") < code.index("if (param1 <= 100) {")
-    assert code.index("if (param1 <= 100) {") < code.index("console.log(r3);")
+    assert code.index("r3 = 100;") < code.index("if (!(param1 > 100)) {")
+    assert code.index("if (!(param1 > 100)) {") < code.index("console.log(r3);")
 
 
 def test_default_that_already_prints_is_not_printed_twice():

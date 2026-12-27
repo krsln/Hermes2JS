@@ -16,13 +16,13 @@ function ternaryTest(param1) {
     // USED → r3 = param1 > 0;
     // CODE → addr: 31 | <LoadConstString>: <Reg8: 5, string_id: 866>  # String: 'positive' (String)
     r5 = "positive";
-    if (param1 <= 0) {
+    if (!(param1 > 0)) {
         // ──────────────── Block 1 ──────────────── 
         // CODE → addr: 38 | <Less>: <Reg8: 4, Reg8: 2, Reg8: 1>
         // USED → r4 = param1 < 0;
         // ──────────────── Block 3 ──────────────── 
         // CODE → addr: 53 | <Mov>: <Reg8: 5, Reg8: 3>
-        r5 = param1 >= 0 ? "zero" : "negative";
+        r5 = param1 < 0 ? "negative" : "zero";
     }
     // ──────────────── Block 4 ──────────────── 
     // CODE → addr: 56 | <TryGetById>: <Reg8: 4, Reg8: 0, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
@@ -35,7 +35,7 @@ function ternaryTest(param1) {
     r3 = 100;
     // CODE → addr: 75 | <Greater>: <Reg8: 4, Reg8: 2, Reg8: 3>
     // USED → r4 = param1 > 100;
-    if (param1 <= 100) {
+    if (!(param1 > 100)) {
         // ──────────────── Block 5 ──────────────── 
         // CODE → addr: 82 | <Less>: <Reg8: 4, Reg8: 2, Reg8: 1>
         // USED → r4 = param1 < 0;

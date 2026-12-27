@@ -24,7 +24,7 @@ from hermes_decompiler.ir.expressions import (
     YieldExpression,
 )
 from .ExpressionPrinter import ExpressionPrinter
-from hermes_decompiler.backend.transforms.shared._negation import negate_condition
+from hermes_decompiler.backend.transforms.shared._negation import negate_condition, negated_ordering
 from ._labeled_exits import LabeledExitPlan
 from .StatementPrinter import StatementPrinter
 from ._PrinterContext import PrinterContext
@@ -243,7 +243,15 @@ class RegionPrinter:
             self._emit_crossed_if(region, lines)
             return
 
-        condition = self.expressions.print(region.condition)
+        test, then_body, else_body = region.condition, region.then_body, region.else_body
+        positive = negated_ordering(test)
+
+        # `!(a < b)` with an `else` reads better as `a < b` with the arms swapped. An `else if`
+        # chain stays as it is: swapped, it would nest inside the first arm.
+        if positive is not None and else_body is not None and self._extract_single_if(else_body) is None:
+            test, then_body, else_body = positive, else_body, then_body
+
+        condition = self.expressions.print(test)
 
         if _chain:
             self.ctx.write(lines, f"}} else if ({condition}) {{")
@@ -251,9 +259,8 @@ class RegionPrinter:
             self.ctx.write(lines, f"if ({condition}) {{")
 
         with self.ctx.indented():
-            self._emit_region(region.then_body, lines)
+            self._emit_region(then_body, lines)
 
-        else_body = region.else_body
         if else_body is None:
             self.ctx.write(lines, "}")
             return

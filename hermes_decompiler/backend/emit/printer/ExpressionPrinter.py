@@ -40,6 +40,7 @@ from hermes_decompiler.ir.expressions import (
 )
 from hermes_decompiler.ir.Operators import LogicalOperator, UnaryOperator
 from hermes_decompiler.backend.transforms.shared import negate_for_display
+from hermes_decompiler.backend.transforms.shared._negation import negated_ordering
 from ._PrinterVisitor import PrinterVisitor
 
 _IDENTIFIER = re.compile(r"#?(?:[^\W\d]|\$)[\w$]*")
@@ -189,11 +190,17 @@ class ExpressionPrinter(PrinterVisitor):
         return f"{left} {node.operator} {right}"
 
     def visit_ConditionalExpression(self, node: ConditionalExpression) -> str:
-        test = self._visit_test(node.test)
-        consequent = self.visit(node.consequent)
-        alternate = self.visit(node.alternate)
+        test, first, second = node.test, node.consequent, node.alternate
+        positive = negated_ordering(test)
 
-        return f"{test} ? {consequent} : {alternate}"
+        if positive is not None:
+            test, first, second = positive, second, first
+
+        condition = self._visit_test(test)
+        consequent = self.visit(first)
+        alternate = self.visit(second)
+
+        return f"{condition} ? {consequent} : {alternate}"
 
     def visit_SequenceExpression(self, node: SequenceExpression) -> str:
         return ", ".join(

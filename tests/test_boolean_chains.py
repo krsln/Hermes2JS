@@ -567,7 +567,7 @@ def test_98_8193_has_no_goto_and_keeps_every_path():
 
     assert "goto label" not in out
     # r10 true: r11 false -> -1, r11 true -> the comparison; r10 false: r11 true -> 1
-    assert "r1 = !r11 ? -1 : r8 >= r9 ? 1 : -1;" in out
+    assert "r1 = !r11 ? -1 : r8 < r9 ? -1 : 1;" in out
     assert "                } else {\n                    r3 = 1;\n                }\n                r1 = r3;" in out
 
 

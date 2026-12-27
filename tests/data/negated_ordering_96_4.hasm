@@ -1,0 +1,19 @@
+
+=> [Function #4 "d" of 34 bytes]: 3 params, frame size=3, strict=0, exc handler=0, debug info=1  @ offset 0x00000266
+  [Debug offsets: source_locs=0xbe, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 1, UInt8: 1>
+==> 00000003: <LoadConstZero>: <Reg8: 0>
+==> 00000005: <Greater>: <Reg8: 1, Reg8: 1, Reg8: 0>
+==> 00000009: <LoadConstString>: <Reg8: 2, string_id: 7>  # String: 'p' (String)
+==> 0000000d: <Mov>: <Reg8: 0, Reg8: 2>
+==> 00000010: <JmpTrue>: <Addr8: 16, Reg8: 1>  # Address: 00000020
+==> 00000013: <LoadParam>: <Reg8: 1, UInt8: 2>
+==> 00000016: <Mov>: <Reg8: 0, Reg8: 2>
+==> 00000019: <JmpFalse>: <Addr8: 7, Reg8: 1>  # Address: 00000020
+==> 0000001c: <LoadConstString>: <Reg8: 0, string_id: 0>  # String: 'n' (String)
+==> 00000020: <Ret>: <Reg8: 0>
+
+
