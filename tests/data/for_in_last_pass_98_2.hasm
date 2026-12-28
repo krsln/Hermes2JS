@@ -1,0 +1,26 @@
+
+=> [Function #2 "b" of 59 bytes]: 2 params, frame size=12, strict=0, exc handler=0, debug info=1  @ offset 0x000001c6
+  [Debug offsets: source_locs=0x3a, scope_desc_data=0x201]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 9, UInt8: 1>
+==> 00000003: <Mov>: <Reg8: 7, Reg8: 9>
+==> 00000006: <LoadConstZero>: <Reg8: 4>
+==> 00000008: <LoadConstString>: <Reg8: 5, string_id: 2>  # String: 'y' (String)
+==> 0000000c: <LoadConstZero>: <Reg8: 3>
+==> 0000000e: <GetPNameList>: <Reg8: 8, Reg8: 7, Reg8: 0, Reg8: 1>
+==> 00000013: <JmpUndefined>: <Addr8: 38, Reg8: 8>  # Address: 00000039
+==> 00000016: <Mov>: <Reg8: 11, Reg8: 4>
+==> 00000019: <Mov>: <Reg8: 3, Reg8: 11>
+==> 0000001c: <GetNextPName>: <Reg8: 6, Reg8: 8, Reg8: 7, Reg8: 0, Reg8: 1>
+==> 00000022: <JmpUndefined>: <Addr8: 23, Reg8: 6>  # Address: 00000039
+==> 00000025: <Mov>: <Reg8: 10, Reg8: 6>
+==> 00000028: <Mov>: <Reg8: 3, Reg8: 11>
+==> 0000002b: <JStrictEqual>: <Addr8: 14, Reg8: 10, Reg8: 5>  # Address: 00000039
+==> 0000002f: <GetByVal>: <Reg8: 10, Reg8: 9, Reg8: 10>
+==> 00000033: <Add>: <Reg8: 4, Reg8: 11, Reg8: 10>
+==> 00000037: <Jmp>: <Addr8: -33>  # Address: 00000016
+==> 00000039: <Ret>: <Reg8: 3>
+
+

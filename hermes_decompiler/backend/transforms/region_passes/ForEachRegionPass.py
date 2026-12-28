@@ -5,6 +5,7 @@ from typing import Any
 import re
 from types import SimpleNamespace
 
+from hermes_decompiler.backend.analysis.RegionLiveness import RegionLiveness, registers_in
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import (
     IfRegion,
@@ -12,8 +13,10 @@ from hermes_decompiler.backend.regions import (
     LoopKind,
     LoopRegion,
     SequenceRegion,
+    SwitchRegion,
     TryRegion,
 )
+from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
 from hermes_decompiler.backend.transforms.shared._repoint import _reads_register_by_name
 from hermes_decompiler.backend.transforms.shared import structural_key
 from hermes_decompiler.backend.transforms.shared import resolve_identifier as _shared_resolve_identifier
@@ -112,6 +115,8 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
     def run(self) -> None:
         self._for_in_loops: list[LoopRegion] = []
         self._loops: list[LoopRegion] = []
+        # the copies in front of each `for-in`'s `GetNextPName`, see `_run_header_copies_on_exhaustion`
+        self._header_copies: list[tuple[LoopRegion, list]] = []
         self.visit(self.graph.root)
 
         # Last: a loop a `try` claims (close scaffold) must keep that route.
@@ -121,6 +126,9 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         # After the walk: unwrapping replaces a region in its parent's child list.
         for loop in self._for_in_loops:
             self._unwrap_property_list_guard(loop)
+
+        # After the unwrapping: the copies go behind the loop where it ends up.
+        self._run_header_copies_on_exhaustion()
 
     # -----------------------------------------------------------------
     # Tree walk - only TryRegion and LoopRegion need pass-specific
@@ -562,11 +570,165 @@ class ForEachRegionPass(RegionPass, RegionVisitor):
         # More than the one priming copy: the others are the loop-carried variables of the body, and what code after
         # the loop reads from them cannot be told apart from scaffolding here, so none of them goes.
         carried = header_block.instructions.index(next_instr) > 1
+        in_front = header_block.instructions[:header_block.instructions.index(next_instr)]
 
         self._strip_next_call_scaffold(
             header_block, next_instr, keep_read_copy=lambda copy: carried or self._copy_is_read(copy, loop))
+        self._header_copies.append((loop, [i for i in in_front if any(i is kept for kept in header_block.instructions)]))
         self._for_in_loops.append(loop)
         self._drop_exit_test(loop, strict=True)
+
+    def _run_header_copies_on_exhaustion(self) -> None:
+        """`r9 = r1; r0 = r9;` in front of `GetNextPName` also run on the pass that finds no more names.
+
+        As the first statements of a `for-in` body they miss that pass, and `return r0` behind the loop gave the
+        value from before the last iteration (F-446). What the code behind the loop reads of them is printed once
+        more on every way back to the header: at the end of the body and in front of each `continue`. A `break`
+        jumps past the header and gets nothing."""
+        candidates = [(loop, copies) for loop, copies in self._header_copies if copies]
+
+        if not candidates:
+            return
+
+        liveness = RegionLiveness(self.graph.root, printed=True)
+        # collected first: an inserted copy is a new read, which the liveness of the next loop must not see half done
+        found = [
+            (loop, self._exhaustion_copies(copies, liveness.live_after_loop(loop), self._written_in(loop, copies)))
+            for loop, copies in candidates
+        ]
+
+        for loop, repeated in found:
+            if not repeated or not isinstance(loop.body, SequenceRegion):
+                continue
+
+            for block, jump in list(self._continues_of(loop.body, loop.label)):
+                index = next(i for i, instr in enumerate(block.instructions) if instr is jump)
+                block.instructions[index:index] = self._cloned(repeated)
+
+            if self._falls_through(loop.body):
+                block = BasicBlock(self.cfg.allocate_block_id(), address=-1)
+                block.instructions = self._cloned(repeated)
+                self.graph.insert_at(loop.body, len(loop.body.children), block)
+
+    @staticmethod
+    def _cloned(instructions) -> list:
+        return [clone_instruction(instr, terminator=None, statement=False) for instr in instructions]
+
+    def _written_in(self, loop, copies) -> set:
+        """The registers a pass through the loop can change, apart from through the header `copies` themselves."""
+        nodes: list = [loop]
+        written: set = set()
+
+        while nodes:
+            node = nodes.pop()
+
+            if isinstance(node, BasicBlock):
+                written.update(i.dest_reg for i in node.instructions if not any(i is copy for copy in copies))
+            elif isinstance(node, LoopRegion):
+                written.add(getattr(node, "loop_binding", None))
+                nodes.append(node.body)
+            else:
+                nodes.extend(child for child in self._children_of(node) if child is not None)
+
+        return written
+
+    @staticmethod
+    def _children_of(node) -> list:
+        if isinstance(node, SequenceRegion):
+            return list(node.children)
+
+        if isinstance(node, IfRegion):
+            return [node.then_body, node.else_body]
+
+        if isinstance(node, SwitchRegion):
+            return [case.body for case in node.cases] + [node.default_body]
+
+        if isinstance(node, TryRegion):
+            return [node.try_body] + [part.body for part in (node.catch, node.finally_) if part is not None]
+
+        return []
+
+    @staticmethod
+    def _exhaustion_copies(copies, live, changed: set) -> list:
+        """The header copies that code behind the loop depends on, or none when running them twice is not the same
+        as running them once (one writes what an earlier one reads): the header runs them again after ours.
+
+        A copy whose register and sources no pass changes (`r7 = true;`) would only repeat what is already there."""
+        if live is None:
+            return []
+
+        changed = set(changed)
+
+        for instr in copies:
+            if registers_in(instr.value) & changed:
+                changed.add(instr.dest_reg)
+
+        needed = set(live) & changed
+        repeated = []
+
+        for instr in reversed(copies):
+            if instr.dest_reg in needed and instr.statement is None and not instr.definition_used and (
+                    isinstance(instr.value, Identifier) or _is_carried_constant(instr)
+            ):
+                repeated.append(instr)
+                needed.discard(instr.dest_reg)
+                needed |= registers_in(instr.value)
+
+        repeated.reverse()
+        written = {instr.dest_reg for instr in repeated}
+        read: set = set()
+
+        for instr in copies:
+            read |= registers_in(instr.value)
+
+            if instr.dest_reg in written and instr.dest_reg in read:
+                return []
+
+        return repeated
+
+    @classmethod
+    def _continues_of(cls, node, label, nested: bool = False):
+        """(block, instruction) of each `continue` under `node` that goes on with the loop with this label
+        (`nested`: inside a loop of its own, where only the label names the outer one)."""
+        if isinstance(node, BasicBlock):
+            for instr in node.instructions:
+                statement = instr.statement
+
+                if not isinstance(statement, ContinueStatement):
+                    continue
+
+                if statement.label is None:
+                    if not nested:
+                        yield node, instr
+                elif label is not None and statement.label.name == getattr(label, "name", label):
+                    yield node, instr
+
+            return
+
+        if isinstance(node, LoopRegion):
+            children, nested = [node.body], True
+        else:
+            children = cls._children_of(node)
+
+        for child in children:
+            if child is not None:
+                yield from cls._continues_of(child, label, nested)
+
+    @classmethod
+    def _falls_through(cls, node) -> bool:
+        """Can control reach the end of `node`? `True` when unsure: an unreachable copy does no harm."""
+        if isinstance(node, BasicBlock):
+            return not isinstance(node.terminator, (TerminatorReturn, TerminatorThrow)) and not any(
+                isinstance(instr.statement, (BreakStatement, ContinueStatement)) for instr in node.instructions
+            )
+
+        if isinstance(node, SequenceRegion):
+            return all(cls._falls_through(child) for child in node.children)
+
+        if isinstance(node, IfRegion):
+            return node.else_body is None or cls._falls_through(node.then_body) or cls._falls_through(node.else_body)
+
+        return True
 
     def _copy_is_read(self, copy, loop) -> bool:
         """A `Mov` in front of `GetNextPName` is not an iterator priming copy: the completion-value copy

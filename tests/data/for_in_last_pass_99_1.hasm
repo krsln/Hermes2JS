@@ -1,0 +1,23 @@
+
+=> [Function #1 "a" of 48 bytes]: 2 params, frame size=11, strict=0, exc handler=0, debug info=1  @ offset 0x000001c2
+  [Debug offsets: source_locs=0x2f, scope_desc_data=0x1f2]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 8, UInt8: 1>
+==> 00000003: <Mov>: <Reg8: 6, Reg8: 8>
+==> 00000006: <LoadConstZero>: <Reg8: 4>
+==> 00000008: <LoadConstZero>: <Reg8: 3>
+==> 0000000a: <GetPNameList>: <Reg8: 7, Reg8: 6, Reg8: 0, Reg8: 1>
+==> 0000000f: <JmpUndefined>: <Addr8: 31, Reg8: 7>  # Address: 0000002e
+==> 00000012: <Mov>: <Reg8: 10, Reg8: 4>
+==> 00000015: <Mov>: <Reg8: 3, Reg8: 10>
+==> 00000018: <GetNextPName>: <Reg8: 5, Reg8: 7, Reg8: 6, Reg8: 0, Reg8: 1>
+==> 0000001e: <JmpUndefined>: <Addr8: 16, Reg8: 5>  # Address: 0000002e
+==> 00000021: <Mov>: <Reg8: 9, Reg8: 5>
+==> 00000024: <GetByVal>: <Reg8: 9, Reg8: 8, Reg8: 9>
+==> 00000028: <Add>: <Reg8: 4, Reg8: 10, Reg8: 9>
+==> 0000002c: <Jmp>: <Addr8: -26>  # Address: 00000012
+==> 0000002e: <Ret>: <Reg8: 3>
+
+
