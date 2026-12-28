@@ -16,6 +16,20 @@ from ._base import RegionPass
 logger = get_logger(__name__)
 
 
+class _InnerLoopCounters(RegionVisitor):
+    """The registers the loops under a region set in their `for` headers: those writes left their blocks."""
+
+    def __init__(self) -> None:
+        self.names: set[str] = set()
+
+    def visit_LoopRegion(self, node: LoopRegion) -> None:
+        for assignment in (node.initializer, node.update):
+            if assignment is not None and isinstance(assignment.left, Identifier):
+                self.names.add(assignment.left.name)
+
+        super().visit_LoopRegion(node)
+
+
 class LoopInductionAliasPass(RegionPass, RegionVisitor):
     """Eliminates the per-iteration let-scoping alias for a for loop's induction variable.
 
@@ -215,7 +229,10 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
             if instr is alias_instr
         )
 
-        if not self._body_reg_only_defined_here(
+        inner = _InnerLoopCounters()
+        inner.visit(loop.body)
+
+        if f"r{body_reg}" in inner.names or not self._body_reg_only_defined_here(
                 covered, header, alias_index, alias_instr, body_reg
         ):
             self._repoint_update_only(loop, header, covered, alias_instr, alias_index, induction_reg, body_reg)
@@ -588,6 +605,9 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
 
         if isinstance(region, SwitchRegion):
 
+            if region.discriminant is not None:
+                region.discriminant, _ = self._repoint_node(region.discriminant, old_ref, new_ref)
+
             for case in getattr(region, "cases", ()):
 
                 tests = getattr(case, "tests", None)
@@ -617,15 +637,14 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
 
             return
 
+        if isinstance(region, LoopRegion):
+            # An inner loop reads the outer counter in its own header (`for (j = 0; j < i; j++)`), and the alias
+            # Mov it was read through is gone (F-445).
+            self._repoint_loop_reads(region, old_ref, new_ref)
+
         # SequenceRegion / LoopRegion (nested) / TryRegion / BasicBlock:
-        # no condition-bearing attribute of their own to repoint here -
-        # just recurse into whatever sub-regions they hold. A nested
-        # LoopRegion's own `.condition` / `.update` / `.initializer`
-        # are deliberately NOT touched: this pass never expects the
-        # OUTER loop's alias register to leak into an inner loop's own
-        # already-independently-computed loop metadata, and touching
-        # it on a guess is exactly the kind of over-reach the rest of
-        # this pass avoids.
+        # nothing else of their own to repoint here - just recurse into
+        # whatever sub-regions they hold.
         for attr in ("children", "body", "try_body"):
             child = getattr(region, attr, None)
 
@@ -647,6 +666,25 @@ class LoopInductionAliasPass(RegionPass, RegionVisitor):
         finally_ = getattr(region, "finally_", None)
         if finally_ is not None:
             self._repoint_region(finally_.body, old_ref, new_ref)
+
+    def _repoint_loop_reads(self, loop: LoopRegion, old_ref: Identifier, new_ref: Identifier) -> None:
+        """What the header of a nested loop reads: its test, the value it starts from and steps by, what it walks."""
+        if loop.condition is not None:
+            loop.condition, _ = self._repoint_node(loop.condition, old_ref, new_ref)
+
+        if loop.iterable is not None:
+            loop.iterable, _ = self._repoint_node(loop.iterable, old_ref, new_ref)
+
+        for attr in ("initializer", "update"):
+            assignment = getattr(loop, attr)
+
+            if assignment is None:
+                continue
+
+            right, changed = self._repoint_node(assignment.right, old_ref, new_ref)
+
+            if changed:
+                setattr(loop, attr, dataclasses.replace(assignment, right=right))
 
     # ------------------------------------------------------------------
     # Generic identity-based deep replace
