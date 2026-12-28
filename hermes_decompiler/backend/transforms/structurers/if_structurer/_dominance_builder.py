@@ -571,11 +571,33 @@ class _DominanceIfBuilder(RegionStructurer):
                 self._arm_joins_by_its_own_exit(region, then_start, then_root, then_entry, goto_block, merge_block, block, branch)
                 or self._arm_joins_a_returning_target(region, then_start, then_root, then_entry, goto_block, merge_block, block, branch)
                 or self._arm_joins_after_private_returns(region, then_start, then_root, then_entry, goto_block, merge_block, block, branch)
+                or self._arm_joins_the_latch(region, goto_block, merge_block)
         )
                 and any(
             pred is not block and self.cfg.dominator_tree.dominates(then_entry, pred)
             for pred in goto_block.predecessors
         )
+        )
+
+    def _arm_joins_the_latch(self, region, goto_block, merge_block) -> bool:
+        """`for (...) { if (a) continue; if (b) return x; rest }`: the branch skips to the latch of the loop, and the
+        `return` leaves no post-dominator to name it. As an `else` arm the latch would run on the branch's own path
+        only, and the rest of the body would lose it (F-441). A latch that is a bare jump back has nothing to lose."""
+        if merge_block is not None or len(goto_block.instructions) < 2:
+            return False
+
+        loop = region.parent
+
+        while loop is not None and not isinstance(loop, LoopRegion):
+            loop = loop.parent
+
+        return (
+            loop is not None
+            and goto_block in loop.latches
+            and (
+                any(child is goto_block for child in region.children)
+                or self._finishing_the_arm_reaches(region, goto_block)
+            )
         )
 
     def _arm_joins_by_its_own_exit(self, region, then_start, then_root, then_entry, goto_block, merge_block, block, branch) -> bool:
