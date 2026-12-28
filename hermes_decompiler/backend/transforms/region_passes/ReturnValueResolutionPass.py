@@ -7,14 +7,32 @@ import re
 from collections import deque
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
-from hermes_decompiler.backend.regions import CatchRegion
-from hermes_decompiler.backend.transforms.shared import may_alias, read_members, stored_member, structural_key
+from hermes_decompiler.backend.regions import CatchRegion, LoopRegion, RegionVisitor
+from hermes_decompiler.backend.transforms.shared import (
+    is_bare_register, may_alias, read_members, stored_member, structural_key,
+)
 from hermes_decompiler.ir.expressions import (
-    ArrayExpression, AwaitExpression, CallExpression, Expression, Identifier, Literal, ObjectExpression,
-    YieldExpression,
+    ArrayExpression, AssignmentExpression, AwaitExpression, CallExpression, Expression, Identifier, Literal,
+    ObjectExpression, YieldExpression,
 )
 from hermes_decompiler.ir.statements import ReturnStatement, ThrowStatement
 from ._base import RegionPass
+
+
+class _LoopHeaderWrites(RegionVisitor):
+    """(register, block) pairs for what a `for` header writes: its `update` runs at the end of the update block, its
+    initializer on the way into the header block. Those instructions left their blocks, so a walk over the blocks
+    passes them by and folds an older value (`return r6` printed as `return 0`, F-439)."""
+
+    def __init__(self) -> None:
+        self.found: set[tuple[int, int]] = set()
+
+    def visit_LoopRegion(self, node: LoopRegion) -> None:
+        for part, block in ((node.update, node.update_block), (node.initializer, node.header_block)):
+            if isinstance(part, AssignmentExpression) and is_bare_register(part.left) and block is not None:
+                self.found.add((int(part.left.name[1:]), block.id))
+
+        super().visit_LoopRegion(node)
 
 
 class ReturnValueResolutionPass(RegionPass):
@@ -56,6 +74,10 @@ class ReturnValueResolutionPass(RegionPass):
         self.flow = flow
 
     def run(self) -> None:
+        headers = _LoopHeaderWrites()
+        headers.visit(self.graph.root)
+        self._header_writes = headers.found
+
         for block in list(self.graph.blocks()):
             for instr in list(block.instructions):
                 statement = instr.statement
@@ -199,6 +221,7 @@ class ReturnValueResolutionPass(RegionPass):
             queue = deque(before_block.predecessors)
             found_values = []
             detached_path = False
+            header_write = False
 
             while queue:
                 block = queue.popleft()
@@ -206,6 +229,10 @@ class ReturnValueResolutionPass(RegionPass):
                 if block in visited:
                     continue
                 visited.add(block)
+
+                if (reg, block.id) in self._header_writes:
+                    header_write = True
+                    continue
 
                 value, value_instr = self._find_definition_in_instructions(block.instructions, reg)
 
@@ -224,6 +251,16 @@ class ReturnValueResolutionPass(RegionPass):
                 # found on the other paths are then not ALL of them.
                 if not block.predecessors and block is not self.cfg.entry:
                     detached_path = True
+
+            if header_write:
+                # The bare `rN` stays: a constant that was folded away on the way here has to print again. Anything
+                # else is left as it is, printing a call a second time would run it twice.
+                for instr in definition_instrs:
+                    if isinstance(instr.value, Literal):
+                        instr.definition_pinned = True
+                        instr.definition_used = False
+
+                return None, None
 
             if found_values and detached_path and not all(isinstance(v, Literal) for v, _ in found_values):
                 # Inside the handler of a `catch (e)` that bound this register

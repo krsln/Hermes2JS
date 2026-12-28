@@ -9,7 +9,7 @@ from hermes_decompiler.backend.regions import (
     TryRegion,
 )
 from hermes_decompiler.backend.regions.LoopKind import LoopKind
-from hermes_decompiler.ir.expressions import Identifier
+from hermes_decompiler.ir.expressions import AssignmentExpression, Identifier
 from hermes_decompiler.ir.statements.Jumps import BreakStatement, ContinueStatement
 
 # Every register: what a jump the analysis cannot place (a `goto`, an unknown label) keeps alive.
@@ -49,12 +49,18 @@ class RegionLiveness:
     `switch` they name; anything the analysis cannot place (a label that no region carries) keeps every register
     alive, so an error only ever makes it keep a copy.
 
+    `printed=True` answers what the printed function reads, without the pins of inlined instructions: a `for`
+    header's initializer then ends the life of its register going into the loop, and `live_after_loop(loop)` is
+    what is read once the loop is left.
+
     `live_after(block, index)` is the set of registers read at or after the instruction following
     `block.instructions[index]` along some path; an instruction of a block the tree does not print is not covered
     (`covers(block)` is False) and the caller must stay conservative about it.
     """
 
-    def __init__(self, root) -> None:
+    def __init__(self, root, printed: bool = False) -> None:
+        self._printed = printed
+        self._after_loop: dict[int, frozenset[int]] = {}
         self._after: dict[tuple[int, int], frozenset[int]] = {}
         self._after_instr: dict[int, frozenset[int]] = {}
         self._at_end: dict[int, frozenset[int]] = {}
@@ -69,7 +75,8 @@ class RegionLiveness:
         # a reader of another part of the function (96/1595: the reads of `r5` further down).
         self._pins: dict[int, int] = {}
         self._pin_regs: dict[int, frozenset[int]] = {}
-        _collect_pins(root, self._pins, self._pin_regs)
+        if not printed:
+            _collect_pins(root, self._pins, self._pin_regs)
         # What a `try` handler reads: live at every point of the body.
         self._extra: frozenset[int] = frozenset()
         self._record = True
@@ -91,6 +98,10 @@ class RegionLiveness:
                 pinned |= self._pin_regs.get(reg, frozenset())
 
         return live | pinned if pinned else live
+
+    def live_after_loop(self, loop: LoopRegion) -> frozenset[int] | None:
+        """The registers read once `loop` is left; None when the walk never reached it."""
+        return self._after_loop.get(id(loop))
 
     def covers(self, block: BasicBlock) -> bool:
         return id(block) in self._seen
@@ -199,6 +210,17 @@ class RegionLiveness:
         binding = registers_in(loop.loop_binding)
         iterable = registers_in(loop.iterable)
         initializer = registers_in(loop.initializer)
+        assigned: frozenset[int] = frozenset()
+
+        if self._printed:
+            if self._record:
+                self._after_loop[id(loop)] = self._expand(out | self._extra)
+
+            header = loop.initializer
+
+            if isinstance(header, AssignmentExpression):
+                initializer = registers_in(header.right)
+                assigned = registers_in(header.left)
         top_tested = loop.loop_kind is not LoopKind.DO_WHILE
         has_exit_test = loop.condition is not None or loop.loop_kind in (LoopKind.FOR_IN, LoopKind.FOR_OF)
         label = None if loop.label is None else str(loop.label)
@@ -233,7 +255,7 @@ class RegionLiveness:
         self._node(loop.body, after_body)
         self._jumps.pop()
 
-        return head | iterable | initializer
+        return (head - assigned) | iterable | initializer
 
     def _switch(self, switch: SwitchRegion, out: frozenset[int]) -> frozenset[int]:
         self._jumps.append((switch, None, out, _ALL))

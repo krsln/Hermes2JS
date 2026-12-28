@@ -25,7 +25,7 @@ from hermes_decompiler.ir.expressions import (
     NumericLiteral, NullLiteral,
     UndefinedLiteral, StringLiteral, BooleanLiteral,
 )
-from hermes_decompiler.backend.transforms.shared import has_side_effects, substitute_register
+from hermes_decompiler.backend.transforms.shared import has_side_effects, is_dead_around, substitute_register
 from hermes_decompiler.backend.transforms.shared._repoint import _reads_register_by_name
 from hermes_decompiler.ir.statements import BreakStatement
 from hermes_decompiler.ir.terminators import TerminatorConditionalBranch
@@ -111,6 +111,11 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
     `for (init; cond; update)` header instead of leaving those slots
     empty.
     """
+
+    def __init__(self, graph, cfg, flow) -> None:
+        super().__init__(graph, cfg)
+        # the flow before structuring: which registers the way around a loop still reads
+        self.flow = flow
 
     def run(self) -> None:
         self.visit(self.graph.root)
@@ -1221,6 +1226,10 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         The fix: decide at the most recent write - use it if its type
         is safe, otherwise leave loop.initializer as None (empty
         header slot, still correct) - and never look further back.
+
+        The write also stays where it is when the block ends with the
+        loop's entry guard and the path around the loop reads the
+        register: in the header it would not run there (F-439).
         """
         header = loop.header_block
 
@@ -1257,6 +1266,12 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
                     instruction.value is not None
                     and isinstance(instruction.value, _SAFE_INIT_VALUE_TYPES)
             ):
+                if not is_dead_around(self.flow, predecessor.id, header.id, induction_reg):
+                    # It stays in front of the guard, so it has to print even when the guard's test took its value in.
+                    instruction.definition_used = False
+                    instruction.definition_pinned = True
+                    return
+
                 loop.initializer = AssignmentExpression(
                     left=Identifier(name=f"r{induction_reg}"),
                     operator=AssignmentOperator.ASSIGN,

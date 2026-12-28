@@ -260,7 +260,7 @@ class StructuralAnalyzer:
         `_run_cleanup_passes`."""
 
         self._fold_expression_passes(graph, flow)
-        self._run_loop_passes(graph)
+        self._run_loop_passes(graph, flow)
         self._run_value_passes(graph, flow)
         self._run_cleanup_passes(graph)
 
@@ -304,7 +304,7 @@ class StructuralAnalyzer:
         DeadThisPlaceholderPass(graph, self.cfg).run()
 
 
-    def _run_loop_passes(self, graph: RegionGraph) -> None:
+    def _run_loop_passes(self, graph: RegionGraph, flow: FlowSnapshot) -> None:
         """Stage 3b: loop condition, induction, `continue`/`break` and `for-of`/`for-in`."""
 
         # Must run after IfStructurer/SwitchStructurer, not just after
@@ -316,7 +316,7 @@ class StructuralAnalyzer:
         # depends on that same ordering to repoint those conditions,
         # not just this pass's own condition/initializer/update
         # extraction.
-        LoopConditionRegionPass(graph, self.cfg).run()
+        LoopConditionRegionPass(graph, self.cfg, flow).run()
 
         # Must run right after LoopConditionRegionPass (needs
         # loop.update/loop.initializer already populated to know the
