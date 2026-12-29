@@ -20,6 +20,7 @@ from hermes_decompiler.ir.expressions import (
     UnaryExpression,
 )
 from hermes_decompiler.ir.statements import ExpressionStatement
+from hermes_decompiler.ir.terminators import TerminatorConditionalBranch
 from ._base import RegionPass
 
 _ROUNDS = 4
@@ -42,10 +43,15 @@ class DeadPureStorePass(RegionPass):
             dropped = False
 
             for block in _blocks(self.graph.root):
+                # A conditional jump no region took (it prints as a labeled `break` or a `goto`): the liveness does
+                # not follow it, so what its block stores may be read where it lands (99/2859:
+                # `r7 = true; if (r10) break L;`).
+                jumps = isinstance(block.terminator, TerminatorConditionalBranch)
+
                 for instr in list(block.instructions):
                     plain = _is_candidate(instr)
 
-                    if not plain and not _is_a_dead_call_shape(instr):
+                    if plain and jumps or not plain and not _is_a_dead_call_shape(instr):
                         continue
 
                     live = liveness.live_after_instruction(instr)
