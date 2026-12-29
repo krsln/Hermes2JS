@@ -1,0 +1,39 @@
+
+=> [Function #3 "c" of 86 bytes]: 2 params, frame size=11, strict=0, exc handler=1, debug info=1  @ offset 0x00000296
+  [Exception handlers: [start=0x34, end=0x42, target=0x44] [start=0x1d, end=0x4b, target=0x4d] ]
+  [Debug offsets: source_locs=0xdb, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 6, UInt8: 1>
+==> 00000003: <Mov>: <Reg8: 4, Reg8: 6>
+==> 00000006: <LoadConstUndefined>: <Reg8: 3>
+==> 00000008: <LoadConstUndefined>: <Reg8: 5>
+==> 0000000a: <LoadConstZero>: <Reg8: 0>
+==> 0000000c: <Mov>: <Reg8: 1, Reg8: 6>
+==> 0000000f: <IteratorBegin>: <Reg8: 2, Reg8: 1>
+==> 00000012: <IteratorNext>: <Reg8: 6, Reg8: 2, Reg8: 1>
+==> 00000016: <Mov>: <Reg8: 7, Reg8: 2>
+==> 00000019: <JStrictEqual>: <Addr8: 59, Reg8: 7, Reg8: 3>  # Address: 00000054
+==> 0000001d: <Mov>: <Reg8: 5, Reg8: 6>
+==> 00000020: <Mov>: <Reg8: 8, Reg8: 4>
+==> 00000023: <Mov>: <Reg8: 6, Reg8: 8>
+==> 00000026: <IteratorBegin>: <Reg8: 7, Reg8: 6>
+==> 00000029: <IteratorNext>: <Reg8: 10, Reg8: 7, Reg8: 6>
+==> 0000002d: <Mov>: <Reg8: 8, Reg8: 7>
+==> 00000030: <JStrictEqual>: <Addr8: 27, Reg8: 8, Reg8: 3>  # Address: 0000004b
+==> 00000034: <Mov>: <Reg8: 9, Reg8: 0>
+==> 00000037: <Mov>: <Reg8: 8, Reg8: 5>
+==> 0000003a: <Mul>: <Reg8: 8, Reg8: 10, Reg8: 8>
+==> 0000003e: <Add>: <Reg8: 0, Reg8: 9, Reg8: 8>
+==> 00000042: <Jmp>: <Addr8: -25>  # Address: 00000029
+==> 00000044: <Catch>: <Reg8: 6>
+==> 00000046: <IteratorClose>: <Reg8: 7, UInt8: 1>
+==> 00000049: <Throw>: <Reg8: 6>
+==> 0000004b: <Jmp>: <Addr8: -57>  # Address: 00000012
+==> 0000004d: <Catch>: <Reg8: 1>
+==> 0000004f: <IteratorClose>: <Reg8: 2, UInt8: 1>
+==> 00000052: <Throw>: <Reg8: 1>
+==> 00000054: <Ret>: <Reg8: 0>
+
+

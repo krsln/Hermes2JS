@@ -8,8 +8,8 @@ Next free id: **F-453**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 39 | `FINDINGS.md` |
-| Resolved | 174 | `FINDINGS-archive.md` |
+| Open | 38 | `FINDINGS.md` |
+| Resolved | 175 | `FINDINGS-archive.md` |
 | Non-reproducible | 13 | `FINDINGS-archive.md` |
 
 ## Open
@@ -51,7 +51,6 @@ Next free id: **F-453**.
 | F-444 | wrong or misleading output | A `do…while` with a `continue` and a `return` is printed as a `for` that tests before the first pass |
 | F-447 | wrong or misleading output | An exit from an inner loop is printed as `continue` of the outer one (96/2600 `getHostSibling`) |
 | F-448 | wrong or misleading output | A `break` lands on the wrong statement, and the code behind it is unreachable (96/1856 and 96/2336 `findCur... |
-| F-449 | wrong or misleading output | A sum built by a `for-of` inside a `for` is returned as `0` |
 | F-450 | wrong or misleading output | The code of a `break` path behind a `for-in` also runs when the loop runs out |
 | F-451 | wrong or misleading output | `continue outer` from an inner `for-in` loses the code behind it |
 | F-452 | wrong or misleading output | A `for-in` that ends in a conditional `break` is not recognized |
@@ -234,6 +233,7 @@ Next free id: **F-453**.
 | F-441 |  | A `for` with a `continue` and a `return` in its body lost statements (fixed 2026-12-28) |
 | F-445 |  | The bound of an inner loop was never assigned (fixed 2026-12-28) |
 | F-446 |  | A `for-in` returned the value from before its last pass (fixed 2026-12-28) |
+| F-449 |  | A value built by a `for-of` inside a loop was returned as its first value (fixed 2026-12-29) |
 
 ## Non-reproducible
 

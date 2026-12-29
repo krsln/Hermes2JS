@@ -262,6 +262,22 @@ class ReturnValueResolutionPass(RegionPass):
 
                 return None, None
 
+            # A block the structurers cut off (the step block of a loop around a `for-of`) looks like a handler to
+            # this walk. Constants found on the other paths only hold when the original flow says the same, or
+            # `return r0` after the loop printed as `return 0` (F-449).
+            if (
+                    found_values
+                    and detached_path
+                    and self.flow is not None
+                    and all(isinstance(v, Literal) for v, _ in found_values)
+                    and self._resolve_from_flow(reg, before_instr)[0] is None
+            ):
+                for instr in definition_instrs:
+                    instr.definition_pinned = True
+                    instr.definition_used = False
+
+                return None, None
+
             if found_values and detached_path and not all(isinstance(v, Literal) for v, _ in found_values):
                 # Inside the handler of a `catch (e)` that bound this register
                 # the unseen path is the one that delivered the exception: it
