@@ -8,8 +8,8 @@ Next free id: **F-456**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 39 | `FINDINGS.md` |
-| Resolved | 177 | `FINDINGS-archive.md` |
+| Open | 38 | `FINDINGS.md` |
+| Resolved | 178 | `FINDINGS-archive.md` |
 | Non-reproducible | 13 | `FINDINGS-archive.md` |
 
 ## Open
@@ -53,7 +53,6 @@ Next free id: **F-456**.
 | F-450 | wrong or misleading output | The code of a `break` path behind a `for-in` also runs when the loop runs out |
 | F-451 | wrong or misleading output | `continue outer` from an inner `for-in` loses the code behind it |
 | F-452 | wrong or misleading output | A `for-in` that ends in a conditional `break` is not recognized |
-| F-453 | wrong or misleading output | A loop `break` inside an `if` chain printed as a `switch` only leaves the `switch` |
 | F-454 | wrong or misleading output | A `try` takes the `if (...) continue` ahead of it, so the `finally` runs for that path too |
 
 ## Resolved
@@ -236,6 +235,7 @@ Next free id: **F-456**.
 | F-445 |  | The bound of an inner loop was never assigned (fixed 2026-12-28) |
 | F-446 |  | A `for-in` returned the value from before its last pass (fixed 2026-12-28) |
 | F-449 |  | A value built by a `for-of` inside a loop was returned as its first value (fixed 2026-12-29) |
+| F-453 |  | A loop `break` inside an `if` chain printed as a `switch` only left the `switch` (fixed 2026-12-29) |
 | F-455 |  | A value stored right before a labelled `break` was dropped (fixed 2026-12-29) |
 
 ## Non-reproducible

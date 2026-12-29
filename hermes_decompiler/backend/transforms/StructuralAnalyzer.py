@@ -40,6 +40,7 @@ from hermes_decompiler.backend.transforms.region_passes import (
     LoopUpdateFoldPass,
     NullishAssignmentRegionPass,
     RedundantJumpRegionPass,
+    SwitchLoopBreakRegionPass,
     ReturnValueResolutionPass,
     TrailingReturnRegionPass,
 )
@@ -83,6 +84,9 @@ PASS_ORDER: tuple[tuple[str, str, str], ...] = (
     ("SwitchStructurer", "LoopConditionRegionPass", "inner conditions are clean SwitchRegion conditions only after it"),
     ("LoopConditionRegionPass", "LoopGuardInitializerPass", "needs loop.update/initializer populated"),
     ("LoopContinueRegionPass", "LoopUpdateFoldPass", "the fold is only sound for a body without a `continue`"),
+    ("LoopExitBreakRegionPass", "SwitchLoopBreakRegionPass", "names every `break` written before it"),
+    ("ConditionalContinueRegionPass", "SwitchLoopBreakRegionPass", "names every `break` written before it"),
+    ("SwitchLoopBreakRegionPass", "DeadPureStorePass", "the named `break` decides what is read behind it"),
     ("FreshValueCopyFoldPass", "LoopUpdateFoldPass", "a fall-through `continue` is gone and the body's copies are final"),
     ("LoopConditionRegionPass", "LoopInductionAliasPass", "needs loop.update/initializer populated"),
     ("LoopInductionAliasPass", "ForEachRegionPass", "unaliased registers keep its register walk on the right candidate"),
@@ -350,6 +354,9 @@ class StructuralAnalyzer:
         # LoopContinueRegionPass - grouped here only because both
         # clean up leftover TerminatorJump-only blocks.
         RedundantJumpRegionPass(graph, self.cfg).run()
+
+        # A loop `break` inside a `switch` needs the loop's name; after every pass above that writes a `break`.
+        SwitchLoopBreakRegionPass(graph, self.cfg).run()
 
         # Reclassifies a plain `while` LoopRegion as `for-of`/`for-in`
         # by matching a fixed IteratorNext/GetNextPName instruction

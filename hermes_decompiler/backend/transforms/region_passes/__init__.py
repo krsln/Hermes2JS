@@ -23,6 +23,7 @@ from .LoopContinueRegionPass import LoopContinueRegionPass
 from .LoopUpdateFoldPass import LoopUpdateFoldPass
 from .NullishAssignmentRegionPass import NullishAssignmentRegionPass
 from .RedundantJumpRegionPass import RedundantJumpRegionPass
+from .SwitchLoopBreakRegionPass import SwitchLoopBreakRegionPass
 from .ReturnValueResolutionPass import ReturnValueResolutionPass
 from .TrailingReturnRegionPass import TrailingReturnRegionPass
 from .ConditionalContinueRegionPass import ConditionalContinueRegionPass
@@ -55,6 +56,7 @@ __all__ = [
     "NestedIfMergeRegionPass",
     "NullishAssignmentRegionPass",
     "RedundantJumpRegionPass",
+    "SwitchLoopBreakRegionPass",
     "ReturnValueResolutionPass",
     "TrailingReturnRegionPass",
     "ConditionalContinueRegionPass",
