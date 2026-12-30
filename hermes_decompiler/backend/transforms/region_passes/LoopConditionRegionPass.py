@@ -542,7 +542,8 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
 
                 # A definition laid out AFTER the header only reaches it over an outer loop's back edge, never on
                 # the first entry (96/2131: `r15 = r13.return` further down feeds `for (; r15 < r13; )`).
-                if definition is None or definition.address > loop.header_block.address:
+                # Nor does one folded into its readers: it is not printed, the header would read it unset (F-459).
+                if definition is None or definition.definition_used or definition.address > loop.header_block.address:
                     safe = False
 
         if safe:

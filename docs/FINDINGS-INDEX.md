@@ -8,8 +8,8 @@ Next free id: **F-462**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 43 | `FINDINGS.md` |
-| Resolved | 179 | `FINDINGS-archive.md` |
+| Open | 42 | `FINDINGS.md` |
+| Resolved | 180 | `FINDINGS-archive.md` |
 | Non-reproducible | 13 | `FINDINGS-archive.md` |
 
 ## Open
@@ -56,7 +56,6 @@ Next free id: **F-462**.
 | F-456 | wrong or misleading output | The statement behind a nested `if` is still lost on one path in two shapes |
 | F-457 | wrong or misleading output | An `else if (a \|\| (b && !c))` with a `continue` in a loop body runs its code for every other value |
 | F-458 | wrong or misleading output | An inner `while` behind a `return` in a `while` reads an unassigned register |
-| F-459 | wrong or misleading output | A `while (a.length > 0)` whose body reuses the register of the test is printed with that register unset |
 | F-460 | wrong or misleading output | The code of a branch that leaves a loop is printed behind the loop and also runs when the loop runs out (96... |
 | F-461 | wrong or misleading output | `node = node.child; continue;` is lost in a tree walk printed as a `for` (96/1957 `findFirstSuspended`) |
 
@@ -243,6 +242,7 @@ Next free id: **F-462**.
 | F-449 |  | A value built by a `for-of` inside a loop was returned as its first value (fixed 2026-12-29) |
 | F-453 |  | A loop `break` inside an `if` chain printed as a `switch` only left the `switch` (fixed 2026-12-29) |
 | F-455 |  | A value stored right before a labelled `break` was dropped (fixed 2026-12-29) |
+| F-459 |  | A loop's header reads a register that nothing in the output sets (fixed 2026-12-30) |
 
 ## Non-reproducible
 
