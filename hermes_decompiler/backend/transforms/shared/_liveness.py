@@ -71,9 +71,20 @@ def is_dead_around(flow, block: int, into: int, register: int) -> bool:
     """True if no path that leaves the block `block` by an edge other than the one to `into` reads `rN` before writing
     it. It walks the flow as it was before structuring (`FlowSnapshot`): the structurers take conditional jumps out of
     the blocks, and with them what those jumps read."""
+    successors: list[int] = next((found for bid, found, _ in flow.blocks if bid == block), [])
+
+    return _unread_along(flow, [bid for bid in successors if bid != into], register)
+
+
+def is_dead_from(flow, block: int, register: int) -> bool:
+    """True if no path from the start of the block `block` reads `rN` before writing it, in the flow as it was before
+    structuring."""
+    return _unread_along(flow, [block], register)
+
+
+def _unread_along(flow, stack: list[int], register: int) -> bool:
     blocks = {bid: (successors, instructions) for bid, successors, instructions in flow.blocks}
     name = f"r{register}"
-    stack = [bid for bid in blocks.get(block, ([], []))[0] if bid != into]
     visited: set[int] = set()
 
     while stack:

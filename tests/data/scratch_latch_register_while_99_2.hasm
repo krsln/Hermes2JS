@@ -1,0 +1,53 @@
+
+=> [Function #2 "f2" of 159 bytes]: 3 params, frame size=26, strict=0, exc handler=0, debug info=1  @ offset 0x00000257
+  [Debug offsets: source_locs=0x3d, scope_desc_data=0x2f6]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 12, UInt8: 1>
+==> 00000003: <LoadParam>: <Reg8: 9, UInt8: 2>
+==> 00000006: <GetByIdShort>: <Reg8: 11, Reg8: 12, UInt8: 0, string_id: 19>  # String: 'split' (Identifier)
+==> 0000000b: <LoadConstString>: <Reg8: 10, string_id: 0>  # String: ',' (String)
+==> 0000000f: <Call2>: <Reg8: 14, Reg8: 11, Reg8: 12, Reg8: 10>
+==> 00000014: <GetByIdShort>: <Reg8: 10, Reg8: 14, UInt8: 1, string_id: 13>  # String: 'length' (Identifier)
+==> 00000019: <LoadConstZero>: <Reg8: 6>
+==> 0000001b: <Greater>: <Reg8: 7, Reg8: 10, Reg8: 6>
+==> 0000001f: <LoadConstUInt8>: <Reg8: 4, UInt8: 1>
+==> 00000022: <LoadConstUInt8>: <Reg8: 5, UInt8: 100>
+==> 00000025: <LoadConstString>: <Reg8: 13, string_id: 4>  # String: 'ellipse' (String)
+==> 00000029: <LoadConstString>: <Reg8: 12, string_id: 6>  # String: 'circle' (String)
+==> 0000002d: <LoadConstNull>: <Reg8: 8>
+==> 0000002f: <LoadConstZero>: <Reg8: 1>
+==> 00000031: <Mov>: <Reg8: 11, Reg8: 9>
+==> 00000034: <LoadConstZero>: <Reg8: 3>
+==> 00000036: <Mov>: <Reg8: 10, Reg8: 11>
+==> 00000039: <JmpFalse>: <Addr8: 88, Reg8: 7>  # Address: 00000091
+==> 0000003c: <GetByIdShort>: <Reg8: 9, Reg8: 14, UInt8: 2, string_id: 17>  # String: 'shift' (Identifier)
+==> 00000041: <Call1>: <Reg8: 16, Reg8: 9, Reg8: 14>
+==> 00000045: <Mov>: <Reg8: 2, Reg8: 1>
+==> 00000048: <Mov>: <Reg8: 15, Reg8: 11>
+==> 0000004b: <Mov>: <Reg8: 3, Reg8: 2>
+==> 0000004e: <Mov>: <Reg8: 10, Reg8: 15>
+==> 00000051: <JEqual>: <Addr8: 64, Reg8: 16, Reg8: 8>  # Address: 00000091
+==> 00000055: <GetByIdShort>: <Reg8: 9, Reg8: 16, UInt8: 3, string_id: 12>  # String: 'toLowerCase' (Identifier)
+==> 0000005a: <Call1>: <Reg8: 16, Reg8: 9, Reg8: 16>
+==> 0000005e: <GetByIdShort>: <Reg8: 9, Reg8: 16, UInt8: 4, string_id: 14>  # String: 'trim' (Identifier)
+==> 00000063: <Call1>: <Reg8: 9, Reg8: 9, Reg8: 16>
+==> 00000067: <JStrictEqual>: <Addr8: 14, Reg8: 9, Reg8: 12>  # Address: 00000075
+==> 0000006b: <JStrictEqual>: <Addr8: 10, Reg8: 9, Reg8: 13>  # Address: 00000075
+==> 0000006f: <AddN>: <Reg8: 0, Reg8: 2, Reg8: 5>
+==> 00000073: <Jmp>: <Addr8: 9>  # Address: 0000007c
+==> 00000075: <AddN>: <Reg8: 0, Reg8: 2, Reg8: 4>
+==> 00000079: <Mov>: <Reg8: 15, Reg8: 9>
+==> 0000007c: <GetByIdShort>: <Reg8: 9, Reg8: 14, UInt8: 1, string_id: 13>  # String: 'length' (Identifier)
+==> 00000081: <Mov>: <Reg8: 1, Reg8: 0>
+==> 00000084: <Mov>: <Reg8: 11, Reg8: 15>
+==> 00000087: <Mov>: <Reg8: 3, Reg8: 1>
+==> 0000008a: <Mov>: <Reg8: 10, Reg8: 11>
+==> 0000008d: <JGreater>: <Addr8: -81, Reg8: 9, Reg8: 6>  # Address: 0000003c
+==> 00000091: <NewArray>: <Reg8: 9, UInt16: 2>
+==> 00000095: <DefineOwnInDenseArray>: <Reg8: 9, Reg8: 10, UInt8: 0>
+==> 00000099: <DefineOwnInDenseArray>: <Reg8: 9, Reg8: 3, UInt8: 1>
+==> 0000009d: <Ret>: <Reg8: 9>
+
+
