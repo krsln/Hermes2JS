@@ -572,6 +572,7 @@ class _DominanceIfBuilder(RegionStructurer):
                 or self._arm_joins_a_returning_target(region, then_start, then_root, then_entry, goto_block, merge_block, block, branch)
                 or self._arm_joins_after_private_returns(region, then_start, then_root, then_entry, goto_block, merge_block, block, branch)
                 or self._arm_joins_the_latch(region, goto_block, merge_block)
+                or self._arm_joins_the_rest_of_the_body(region, then_entry, goto_block, merge_block, block, branch)
         )
                 and any(
             pred is not block and self.cfg.dominator_tree.dominates(then_entry, pred)
@@ -598,6 +599,41 @@ class _DominanceIfBuilder(RegionStructurer):
                 any(child is goto_block for child in region.children)
                 or self._finishing_the_arm_reaches(region, goto_block)
             )
+        )
+
+    def _arm_joins_the_rest_of_the_body(self, region, then_entry, goto_block, merge_block, block, branch) -> bool:
+        """`for (...) { if (a) { if (b) continue; if (c) return x; } rest }`: the arm falls into `rest`, and its
+        other exits leave no post-dominator to name it. As an `else` arm `rest` would run on the branch's own path
+        only (F-443)."""
+        if merge_block is not None or not goto_block.successors or is_constant_comparison(branch.condition):
+            return False
+
+        loop = region.parent
+
+        while loop is not None and not isinstance(loop, LoopRegion):
+            loop = loop.parent
+
+        if (
+                loop is None
+                or goto_block is loop.header_block
+                or goto_block in loop.latches
+                or not any(child is goto_block for child in region.children)
+                or not self._arm_falls_into(then_entry, goto_block, block)
+        ):
+            return False
+
+        dominators = self.cfg.dominator_tree
+        arm = [b for b in self.cfg.blocks if dominators.dominates(then_entry, b)]
+
+        # The arm is all in front of `rest` (an exit may lie behind it) and leaves only for `rest`, for a latch or
+        # for an exit: a jump anywhere else would be dropped as if it meant "go on behind the `if`" (96/7583).
+        return all(
+            (b.address < goto_block.address or not b.successors)
+            and all(
+                successor in arm or successor is goto_block or successor in loop.latches or not successor.successors
+                for successor in b.successors
+            )
+            for b in arm
         )
 
     def _arm_joins_by_its_own_exit(self, region, then_start, then_root, then_entry, goto_block, merge_block, block, branch) -> bool:

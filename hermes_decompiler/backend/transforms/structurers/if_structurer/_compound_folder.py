@@ -445,10 +445,46 @@ class _CompoundConditionFolder:
         ):
             return True
 
+        if self._goes_round_the_rest_of_the_body(region, target_block):
+            return True
+
         # An arm built just now: dropping its jump means "continue after the arm", which is only the
         # jump's target when that is the code behind the enclosing `if`s (98/2202: `if (isNaN(x)) goto
         # RETURN_UNDEFINED` inside an arm that goes on into a `switch`).
         return self._in_built_arm and not self._target_follows_the_region(region, target_block)
+
+    def _goes_round_the_rest_of_the_body(self, region, target_block) -> bool:
+        """Is `target_block` the latch of a loop, with statements of the body between it and the end of this arm
+        (F-443)? Without the jump the arm would run them."""
+        node = region
+
+        while node is not None and not isinstance(node, LoopRegion):
+            node = node.parent
+
+        if node is None or target_block not in node.latches:
+            return False
+
+        node = region
+
+        while getattr(node, "parent", None) is not None:
+            parent = node.parent
+
+            if isinstance(parent, SequenceRegion):
+                index = parent.children.index(node)
+
+                if index + 1 < len(parent.children):
+                    follower = parent.children[index + 1]
+                    blocks = {follower} if isinstance(follower, BasicBlock) else follower.covered_blocks
+                    return target_block not in blocks and any(
+                        0 <= b.address < target_block.address and any(i.value is not None for i in b.instructions)
+                        for b in blocks
+                    )
+            elif not isinstance(parent, IfRegion):
+                return False
+
+            node = parent
+
+        return False
 
     @staticmethod
     def _arm_end(region, index: int, target_block) -> int | None:

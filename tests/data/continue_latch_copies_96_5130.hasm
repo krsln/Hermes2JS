@@ -1,0 +1,72 @@
+
+=> [Function #5130 "createCompositeKeyForObject" of 233 bytes]: 3 params, frame size=32, strict=1, exc handler=0, debug info=0  @ offset 0x0017e02e
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 12, UInt8: 1>
+==> 00000003: <LoadParam>: <Reg8: 11, UInt8: 2>
+==> 00000006: <GetGlobalObject>: <Reg8: 10>
+==> 00000008: <TryGetById>: <Reg8: 1, Reg8: 10, UInt8: 1, string_id: 24>  # String: 'Object' (Identifier)
+==> 0000000e: <GetByIdShort>: <Reg8: 0, Reg8: 1, UInt8: 2, string_id: 118>  # String: 'keys' (Identifier)
+==> 00000013: <Call2>: <Reg8: 9, Reg8: 0, Reg8: 1, Reg8: 12>
+==> 00000018: <GetByIdShort>: <Reg8: 8, Reg8: 9, UInt8: 3, string_id: 169>  # String: 'length' (Identifier)
+==> 0000001d: <LoadConstZero>: <Reg8: 7>
+==> 0000001f: <Less>: <Reg8: 13, Reg8: 7, Reg8: 8>
+==> 00000023: <LoadConstNull>: <Reg8: 6>
+==> 00000025: <LoadConstUndefined>: <Reg8: 5>
+==> 00000027: <GetEnvironment>: <Reg8: 4, UInt8: 0>
+==> 0000002a: <LoadConstNull>: <Reg8: 3>
+==> 0000002c: <LoadConstUndefined>: <Reg8: 2>
+==> 0000002e: <LoadConstUndefined>: <Reg8: 1>
+==> 00000030: <LoadConstNull>: <Reg8: 0>
+==> 00000032: <JmpFalseLong>: <Addr32: 181, Reg8: 13>  # Address: 000000e7
+==> 00000038: <GetByVal>: <Reg8: 20, Reg8: 9, Reg8: 7>
+==> 0000003c: <Mov>: <Reg8: 21, Reg8: 3>
+==> 0000003f: <Mov>: <Reg8: 13, Reg8: 7>
+==> 00000042: <Mov>: <Reg8: 16, Reg8: 2>
+==> 00000045: <Mov>: <Reg8: 15, Reg8: 1>
+==> 00000048: <JEqual>: <Addr8: 20, Reg8: 11, Reg8: 6>  # Address: 0000005c
+==> 0000004c: <LoadFromEnvironment>: <Reg8: 14, Reg8: 4, UInt8: 7>
+==> 00000050: <Call3>: <Reg8: 17, Reg8: 14, Reg8: 5, Reg8: 11, Reg8: 20>
+==> 00000056: <Mov>: <Reg8: 14, Reg8: 21>
+==> 00000059: <JmpFalse>: <Addr8: 120, Reg8: 17>  # Address: 000000d1
+==> 0000005c: <GetByVal>: <Reg8: 18, Reg8: 12, Reg8: 20>
+==> 00000060: <LoadFromEnvironment>: <Reg8: 17, Reg8: 4, UInt8: 1>
+==> 00000064: <GetByIdShort>: <Reg8: 17, Reg8: 17, UInt8: 4, string_id: 107>  # String: 'default' (Identifier)
+==> 00000069: <InstanceOf>: <Reg8: 19, Reg8: 18, Reg8: 17>
+==> 0000006d: <Mov>: <Reg8: 17, Reg8: 18>
+==> 00000070: <JmpTrue>: <Addr8: 62, Reg8: 19>  # Address: 000000ae
+==> 00000073: <TryGetById>: <Reg8: 22, Reg8: 10, UInt8: 5, string_id: 6>  # String: 'Array' (Identifier)
+==> 00000079: <GetByIdShort>: <Reg8: 19, Reg8: 22, UInt8: 6, string_id: 5>  # String: 'isArray' (Identifier)
+==> 0000007e: <Call2>: <Reg8: 19, Reg8: 19, Reg8: 22, Reg8: 18>
+==> 00000083: <JmpTrue>: <Addr8: 34, Reg8: 19>  # Address: 000000a5
+==> 00000086: <LoadFromEnvironment>: <Reg8: 19, Reg8: 4, UInt8: 2>
+==> 0000008a: <GetById>: <Reg8: 19, Reg8: 19, UInt8: 7, string_id: 18014>  # String: 'isPlainObject' (Identifier)
+==> 00000090: <Call2>: <Reg8: 19, Reg8: 19, Reg8: 5, Reg8: 18>
+==> 00000095: <LoadConstUndefined>: <Reg8: 17>
+==> 00000097: <JmpFalse>: <Addr8: 23, Reg8: 19>  # Address: 000000ae
+==> 0000009a: <LoadFromEnvironment>: <Reg8: 19, Reg8: 4, UInt8: 10>
+==> 0000009e: <Call2>: <Reg8: 17, Reg8: 19, Reg8: 5, Reg8: 18>
+==> 000000a3: <Jmp>: <Addr8: 11>  # Address: 000000ae
+==> 000000a5: <LoadFromEnvironment>: <Reg8: 19, Reg8: 4, UInt8: 9>
+==> 000000a9: <Call2>: <Reg8: 17, Reg8: 19, Reg8: 5, Reg8: 18>
+==> 000000ae: <Mov>: <Reg8: 14, Reg8: 21>
+==> 000000b1: <Mov>: <Reg8: 16, Reg8: 18>
+==> 000000b4: <Mov>: <Reg8: 15, Reg8: 17>
+==> 000000b7: <JEqual>: <Addr8: 26, Reg8: 17, Reg8: 6>  # Address: 000000d1
+==> 000000bb: <Mov>: <Reg8: 19, Reg8: 21>
+==> 000000be: <JNotEqual>: <Addr8: 6, Reg8: 21, Reg8: 6>  # Address: 000000c4
+==> 000000c2: <NewObject>: <Reg8: 19>
+==> 000000c4: <PutByVal>: <Reg8: 19, Reg8: 20, Reg8: 17>
+==> 000000c8: <Mov>: <Reg8: 14, Reg8: 19>
+==> 000000cb: <Mov>: <Reg8: 16, Reg8: 18>
+==> 000000ce: <Mov>: <Reg8: 15, Reg8: 17>
+==> 000000d1: <Inc>: <Reg8: 7, Reg8: 13>
+==> 000000d4: <Mov>: <Reg8: 3, Reg8: 14>
+==> 000000d7: <Mov>: <Reg8: 2, Reg8: 16>
+==> 000000da: <Mov>: <Reg8: 1, Reg8: 15>
+==> 000000dd: <Mov>: <Reg8: 0, Reg8: 3>
+==> 000000e0: <JLessLong>: <Addr32: -168, Reg8: 7, Reg8: 8>  # Address: 00000038
+==> 000000e7: <Ret>: <Reg8: 0>
+
+

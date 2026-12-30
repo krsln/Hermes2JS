@@ -7,6 +7,7 @@ from hermes_decompiler.ir.statements import BreakStatement, ContinueStatement
 from hermes_decompiler.ir.terminators import TerminatorConditionalBranch, TerminatorJump
 from hermes_decompiler.backend.transforms.shared._negation import negate_condition
 from ._base import RegionPass
+from .LoopContinueRegionPass import body_statements, repeated_copies
 
 logger = get_logger(__name__)
 
@@ -74,6 +75,13 @@ class ConditionalContinueRegionPass(RegionPass, RegionVisitor):
             self._convert(block, branch, loop)
 
     @staticmethod
+    def _statements_of_latch(loop: LoopRegion) -> list:
+        target = loop.continue_target
+        children: list = getattr(loop.body, "children", None) or []
+
+        return body_statements(target) if children and children[-1] is target else []
+
+    @staticmethod
     def _is_a_bare_back_edge(block: BasicBlock) -> bool:
         if not block.instructions:
             return block.terminator is None
@@ -103,12 +111,19 @@ class ConditionalContinueRegionPass(RegionPass, RegionVisitor):
 
         owner = self.graph.owner(block)
 
+        # A latch that prints statements in the body runs them on this way too (F-443).
+        copies = repeated_copies(self._statements_of_latch(loop))
+
+        if copies is None:
+            return
+
         block.instructions.pop()
         block.terminator = None
 
         new_id = self.cfg.allocate_block_id()
         marker = BasicBlock(new_id, address=-1)
         entry = OpcodeEntry(bytecode="<synthetic>: ContinueStatement", hex_address="")
+        marker.instructions.extend(copies)
         marker.instructions.append(OpcodeResult(entry, statement=ContinueStatement(label=None)))
         self.cfg.blocks.append(marker)
 
