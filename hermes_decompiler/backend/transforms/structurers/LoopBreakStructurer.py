@@ -471,7 +471,7 @@ class LoopBreakStructurer(RegionStructurer):
             if current in seen:
                 continue
 
-            if current in covered or self.graph.owner(current) is not owner or len(seen) >= 60:
+            if current in covered or self.graph.owner(current) is not owner:
                 return None
 
             seen.add(current)
