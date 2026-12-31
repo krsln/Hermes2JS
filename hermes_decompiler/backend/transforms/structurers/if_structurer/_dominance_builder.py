@@ -583,8 +583,10 @@ class _DominanceIfBuilder(RegionStructurer):
     def _arm_joins_the_latch(self, region, goto_block, merge_block) -> bool:
         """`for (...) { if (a) continue; if (b) return x; rest }`: the branch skips to the latch of the loop, and the
         `return` leaves no post-dominator to name it. As an `else` arm the latch would run on the branch's own path
-        only, and the rest of the body would lose it (F-441). A latch that is a bare jump back has nothing to lose."""
-        if merge_block is not None or len(goto_block.instructions) < 2:
+        only, and the rest of the body would lose it (F-441). A latch that is a bare jump back has nothing to lose.
+        With a `break` in place of the `return` the post-dominator lies behind the loop, which names it no better
+        (F-464)."""
+        if len(goto_block.instructions) < 2:
             return False
 
         loop = region.parent
@@ -595,10 +597,22 @@ class _DominanceIfBuilder(RegionStructurer):
         return (
             loop is not None
             and goto_block in loop.latches
+            and (merge_block is None or (merge_block not in loop.covered_blocks and not self._is_left_two_ways(loop, merge_block)))
             and (
                 any(child is goto_block for child in region.children)
                 or self._finishing_the_arm_reaches(region, goto_block)
             )
+        )
+
+    @staticmethod
+    def _is_left_two_ways(loop, merge_block) -> bool:
+        """Does the loop reach `merge_block` both by a plain test and through an exit block of its own (99/2859: the
+        flag of a `return true`)? With the latch inside an arm one of the two ways is dropped."""
+        return any(e is not merge_block and e.successors == [merge_block] for e in loop.exits) and any(
+            isinstance(block.terminator, TerminatorConditionalBranch)
+            and block not in loop.latches
+            and merge_block in block.successors
+            for block in loop.covered_blocks
         )
 
     def _arm_joins_the_rest_of_the_body(self, region, then_entry, goto_block, merge_block, block, branch) -> bool:
