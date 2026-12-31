@@ -515,6 +515,8 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             self._break_at_end_of_body(loop)
             return False
 
+        self._note_code_behind_the_latch(loop, latch)
+
         if update_block is not None and self._consume_guard(
                 latch, loop, LoopKind.FOR, update_block=update_block):
             if not self._settle_as_for(loop, update_block):
@@ -527,6 +529,15 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             return True
 
         return False
+
+    def _note_code_behind_the_latch(self, loop: LoopRegion, latch: BasicBlock) -> None:
+        """Code follows the latch in the body (`goto` targets laid out behind it): a test moved to the end of the
+        loop is run by the paths through that code too, which left the loop before. Recorded, so that the
+        sibling-exit retry does not choose such a tree (F-465, 98/3523 `parseURL`)."""
+        children = loop.body.children
+
+        if latch in children and children[-1] is not latch:
+            self.cfg.test_moved_past_code = True
 
     def _settle_as_for(self, loop: LoopRegion, update_block: BasicBlock) -> bool:
         """`_consume_guard` took the latch as a `for` guard: True when the loop stays a `for` (header
@@ -749,6 +760,11 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         iteration wrote, so folding it into the condition would drop the
         update (F-410)."""
         if _reads_register_by_name(self.cfg, reg, definition.address):
+            return True
+
+        # A test behind the loop an `if` already took into its region (`if (r2 !== r10)`) is in no instruction any
+        # more (99/3616 `parseUrlencoded`): ask the flow as it was before structuring.
+        if any(not is_dead_around(self.flow, latch.id, loop.header_block.id, reg) for latch in loop.latches):
             return True
 
         loop_instructions = sorted(

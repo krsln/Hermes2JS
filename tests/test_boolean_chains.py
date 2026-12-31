@@ -722,7 +722,7 @@ def test_the_first_test_of_the_loop_guards_the_whole_body():
     out = _render_6()
 
     assert not re.search(r"if \(1 <= r8\) \{\s*r8 = r12;\s*\}", out)
-    assert re.search(r"if \(1 <= r8\) \{\s*r8 = r12;\s*if \(!\(0 <= r8\)\) \{\s*break;", out)
+    assert re.search(r"if \(!\(1 <= r8\)\) \{\s*break;\s*\}\s*r8 = r12;\s*if \(!\(0 <= r8\)\) \{\s*break;", out)
 
 
 # ----------------------------------------------------------------------------------------------------

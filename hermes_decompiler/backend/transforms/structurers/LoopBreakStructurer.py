@@ -584,6 +584,13 @@ class LoopBreakStructurer(RegionStructurer):
             for predecessor in exit_block.predecessors
         )
 
+    @staticmethod
+    def _steps_an_iterator(block: BasicBlock) -> bool:
+        return any(
+            getattr(getattr(i, "entry", None), "opcode", None) in ("GetNextPName", "IteratorNext")
+            for i in block.instructions
+        )
+
     def _is_loops_own_merge_block(self, loop: LoopRegion, block: BasicBlock, exit_block: BasicBlock) -> bool:
         """True when every predecessor of `exit_block` OTHER than
         `block` itself is either one of `loop.latches` DIRECTLY, or a
@@ -666,6 +673,7 @@ class LoopBreakStructurer(RegionStructurer):
             return True
 
         dominator_tree = self.cfg.dominator_tree
+        refused_sibling = False
 
         for predecessor in others:
             if predecessor in latches:
@@ -674,16 +682,23 @@ class LoopBreakStructurer(RegionStructurer):
             # Another way out of the loop onto the same block (98/2609 `updateSimpleMemoComponent`: the
             # `Object.is`/`hasOwnProperty` tests of an inlined `shallowEqual` both leave the loop for the code after
             # it). It is a `break` as well, and nothing is moved, so it does not make the block someone else's.
-            # Last retry rung only (`cfg.sibling_loop_exits`): 98/10170 `useAnimatedPropsMemo` structured worse with it
-            # than without. Only with the loop's own completion landing there too (a latch is among the predecessors), and only
-            # for exits of this loop's own body: one inside a nested loop is a labeled exit that stays as it is. Not for a closing `return`: the exits are
+            # Without it two `break`s refuse each other and both are lost (F-465). Only with the loop's own
+            # completion landing there too (a latch is among the predecessors), and only for exits of this loop's own
+            # body: one inside a nested loop is a labeled exit that stays as it is. Not for the step of a
+            # `for-in`/`for-of`, whose exit is the loop running out, and not for a closing `return`: the exits are
             # copies of it (`return false;`, 96/11046), which reads better than `r0 = false; break;`.
-            if (
-                    getattr(self.cfg, "sibling_loop_exits", False)
-                    and latches & others
+            sibling = (
+                    bool(latches & others)
                     and predecessor in loop.body.children
                     and not isinstance(exit_block.terminator, TerminatorReturn)
-            ):
+                    and not self._steps_an_iterator(block)
+                    and not self._steps_an_iterator(predecessor)
+            )
+
+            # Allowed on the last retry rungs and on the retry made for it (`cfg.sibling_loop_exits`); elsewhere the
+            # refusal is recorded so that retry is made (98/10170 `useAnimatedPropsMemo`, 99/3646 `parsePath`
+            # structure worse with it on every rung).
+            if sibling and getattr(self.cfg, "sibling_loop_exits", False):
                 continue
 
             if (
@@ -692,6 +707,13 @@ class LoopBreakStructurer(RegionStructurer):
             ):
                 continue
 
+            if not sibling:
+                return False
+
+            refused_sibling = True
+
+        if refused_sibling:
+            self.cfg.refused_sibling_exits = True
             return False
 
         return True

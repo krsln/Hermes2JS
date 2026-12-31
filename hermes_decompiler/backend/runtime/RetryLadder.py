@@ -52,6 +52,9 @@ class RetryLadder:
     _lost_edges: int = 0
     _skipped_joins: int = 0
     _fallen_into_copies: int = 0
+    _refused_sibling_exits: bool = False
+    _test_moved_past_code: bool = False
+    _force_sibling_exits: bool = False
 
     def _generate_js(self, verbose, raw, creator_facts, duplicate_returns, labeled_exits=False) -> tuple[list[str], Any]:
         raise NotImplementedError
@@ -112,6 +115,9 @@ class RetryLadder:
         chosen = first
         levels: dict[int, Any] = {id(first): False}
         skipped: dict[int, int] = {id(first): self._skipped_joins}
+        refused: dict[int, bool] = {id(first): self._refused_sibling_exits}
+        moved: dict[int, bool] = {id(first): self._test_moved_past_code}
+        labeled_form = False
         lost: dict[int, int] = {id(first): first_lost}
 
         if not raw and (self._has_goto(first[0]) or first_lost):
@@ -142,6 +148,7 @@ class RetryLadder:
                     continue
                 levels[id(retry)] = level
                 skipped[id(retry)], lost[id(retry)] = self._skipped_joins, self._lost_edges
+                refused[id(retry)], moved[id(retry)] = self._refused_sibling_exits, self._test_moved_past_code
                 if self._has_goto(retry[0]):
                     if not self._lost_edges:
                         whole.append(retry)
@@ -176,6 +183,8 @@ class RetryLadder:
                     and self._lost_edges <= lost[id(chosen)]):
                 chosen = retry
                 levels[id(chosen)] = self._FALL_THROUGH_CASE_RUNG
+                lost[id(chosen)], refused[id(chosen)] = self._lost_edges, self._refused_sibling_exits
+                moved[id(chosen)] = self._test_moved_past_code
 
         if not raw and self._has_goto(chosen[0]):
             # What no rung structures prints as a labeled block with `break label_N;` (`_labeled_exits`): the same
@@ -184,7 +193,15 @@ class RetryLadder:
                                     labeled_exits=True)
 
             if labeled[3] and not self._has_goto(labeled[0]):
-                chosen = labeled
+                levels[id(labeled)] = levels[id(chosen)]
+                lost[id(labeled)], refused[id(labeled)] = self._lost_edges, self._refused_sibling_exits
+                moved[id(labeled)] = self._test_moved_past_code
+                chosen, labeled_form = labeled, True
+
+        if not raw and refused[id(chosen)]:
+            chosen = self._with_sibling_exits(
+                chosen, lost[id(chosen)], moved[id(chosen)], verbose, raw, creator_facts, levels[id(chosen)],
+                labeled_form)
 
         lines, reason, _, _, records = chosen  # (lines, reason, failed, ok, records)
         # Only the attempt that is used speaks: the other one's warnings
@@ -196,6 +213,24 @@ class RetryLadder:
             return lines
 
         return self._warn_if_invalid_js(lines, reason)
+
+    def _with_sibling_exits(self, chosen, lost, moved, verbose, raw, creator_facts, level, labeled_exits) -> Any:
+        """The chosen rung once more with the loop exits let through that were refused only because another exit
+        leaves for the same block: without them the `break`s are not printed (F-465). It is kept unless it has more
+        `goto`s, loses more paths than `chosen`, or moves a loop's test past code `chosen` kept behind it. No rung of the climb is tried for it: nothing else in the output
+        shows that a `break` is missing."""
+        self._force_sibling_exits = True
+        try:
+            retry = self._attempt(verbose, raw, creator_facts, duplicate_returns=level, labeled_exits=labeled_exits)
+        finally:
+            self._force_sibling_exits = False
+
+        def gotos(result) -> int:
+            return sum("goto label_" in line for line in result[0])
+
+        worse = self._lost_edges > lost or (self._test_moved_past_code and not moved)
+
+        return retry if retry[3] and gotos(retry) <= gotos(chosen) and not worse else chosen
 
     def _attempt(self, verbose, raw, creator_facts, duplicate_returns, labeled_exits=False) -> Any:
         """One `_generate_js` run with its log records held back.

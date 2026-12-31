@@ -951,8 +951,9 @@ def test_the_code_after_the_loop_is_reached_by_the_break_only():
 # "some other way onto the block" and none was converted: one stayed a raw `goto`, the other became an
 # `if (c) { rest of the body }` whose else path fell into the loop test (the loop ran on after a failed test).
 #
-# Only on the last retry rung (`cfg.sibling_loop_exits`): the same rule on the first attempt structured
-# 98/10170 worse.
+# The rule runs on the last retry rungs, not on the first attempt: there it structured 98/10170 worse. A tree in which
+# it would have let an exit through is rebuilt with it on the same rung (F-465): two `break`s of a `for` refused each
+# other and both were lost without a `goto` to start a retry.
 # ----------------------------------------------------------------------------------------------------
 
 def test_both_exits_are_breaks_and_nothing_else_is_left():
@@ -993,16 +994,18 @@ def test_update_reads_the_induction_register():
 # `for (; 1 <= s && 0 <= c && l[s] !== a[c]; c--) {}` is lowered as a guard plus a loop whose latch test is only
 # reached when both bound checks passed; the paths that skip it leave the loop. Printing the latch's test as the
 # `while (...)` of the loop evaluated it, with stale registers, on those paths too
-# (98/2474 `describeNativeComponentFrame`: `} while (r9 !== r14[r8]);`).
+# (98/2474 `describeNativeComponentFrame`: `} while (r9 !== r14[r8]);`). With each of those paths printed as a
+# `break` (F-465) the latch test is reached only when the bytecode reaches it, and `do { } while` is right.
 # ----------------------------------------------------------------------------------------------------
 
 def test_the_latch_test_in_an_if_stays_a_branch_and_the_exit_is_a_break():
     hasm = (_DATA / "loop_latch_inside_if_98_2474.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 2474, strict=False), verbose=False, raw=False)
 
-    assert "} while (r9 !== r14[r8]);" not in out
     assert "} while (r9 !== r11[r12]);" not in out
-    assert "if (r9 !== r8) {\n" in out and "continue;" in out
+    assert re.search(
+        r"if \(!\(0 <= r8\)\) \{\s*break;\s*\}\s*r9 = r7;[^{}]*\} while \(r9 !== r14\[r8\]\);", out
+    ), out
 
 
 # ----------------------------------------------------------------------------------------------------
