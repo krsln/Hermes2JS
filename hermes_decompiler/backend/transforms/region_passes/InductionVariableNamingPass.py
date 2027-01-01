@@ -153,8 +153,10 @@ class InductionVariableNamingPass(RegionPass, RegionVisitor):
                 if getattr(instruction, "name", None) != name or instruction.value is None:
                     continue
 
-                # the loop's own update / initializer instruction stays in its block
-                if any(instruction.value is expr or instruction.value.structurally_equal(expr) for expr in own):
+                # The update or initializer left in its block and not printed. A printed write with the same
+                # text is another one (`c = s[e]` read on top of the next element's `c = s[e]`, F-467).
+                if getattr(instruction, "definition_used", False) and any(
+                        instruction.value is expr or instruction.value.structurally_equal(expr) for expr in own):
                     # the update gives the counter its next value again
                     overwritten = False
                     continue

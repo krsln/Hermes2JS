@@ -8,8 +8,8 @@ Next free id: **F-471**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 45 | `FINDINGS.md` |
-| Resolved | 186 | `FINDINGS-archive.md` |
+| Open | 44 | `FINDINGS.md` |
+| Resolved | 187 | `FINDINGS-archive.md` |
 | Non-reproducible | 13 | `FINDINGS-archive.md` |
 
 ## Open
@@ -58,7 +58,6 @@ Next free id: **F-471**.
 | F-461 | wrong or misleading output | `node = node.child; continue;` is lost in a tree walk printed as a `for` (96/1957 `findFirstSuspended`) |
 | F-463 | wrong or misleading output | The returned `shape` is printed as the literal `"circle"` on every path (96/1305, 98/2181 and 99/2243 `pars... |
 | F-466 | wrong or misleading output | A direct match in an inlined ancestor search is reported as no match (96/2200 and 96/2700 `extractEvents`) |
-| F-467 | wrong or misleading output | A `while` that reads the next element tests the previous one (96, 98 and 99) |
 | F-469 | wrong or misleading output | An exit that goes past the code behind the loop is not printed |
 | F-470 | wrong or misleading output | An inlined walk reads a register that the skipped loop never set |
 
@@ -251,6 +250,7 @@ Next free id: **F-471**.
 | F-462 |  | A loop was printed as a `for` whose first test read an unrelated value, so it never ran (fixed 2026-12-30) |
 | F-464 |  | A statement behind an `if` that `continue`s and an `if` that `break`s is lost (fixed 2026-12-30) |
 | F-465 |  | The `break`s of a loop were not printed, so it went on (fixed 2026-12-31) |
+| F-467 |  | A `while` that reads the next element tested the previous one (fixed 2027-01-01) |
 | F-468 |  | The step of a loop was lost, so the loop never ended (fixed 2027-01-01) |
 
 ## Non-reproducible
