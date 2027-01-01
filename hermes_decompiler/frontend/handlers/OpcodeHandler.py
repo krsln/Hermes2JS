@@ -332,6 +332,9 @@ class OpcodeHandler(ABC):
 
         analysis.note_carried_read(reg, state)
 
+        if analysis.current_address is not None and analysis.is_join_value(state):
+            state.definition.join_read_address = max(state.definition.join_read_address, analysis.current_address)
+
         value = state.value
         if value is None:
             logger.error("Register r%d has no value (handler=%s)", reg, state.handler)

@@ -1,0 +1,21 @@
+
+=> [Function #13 "h2" of 42 bytes]: 4 params, frame size=5, strict=0, exc handler=0, debug info=1  @ offset 0x00000398
+  [Debug offsets: source_locs=0x200, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 4, UInt8: 2>
+==> 00000003: <LoadParam>: <Reg8: 0, UInt8: 3>
+==> 00000006: <LoadParam>: <Reg8: 3, UInt8: 1>
+==> 00000009: <Mov>: <Reg8: 2, Reg8: 0>
+==> 0000000c: <Mov>: <Reg8: 1, Reg8: 4>
+==> 0000000f: <JmpTrue>: <Addr8: 13, Reg8: 3>  # Address: 0000001c
+==> 00000012: <LoadConstUInt8>: <Reg8: 3, UInt8: 10>
+==> 00000015: <Add>: <Reg8: 2, Reg8: 4, Reg8: 3>
+==> 00000019: <Mov>: <Reg8: 1, Reg8: 0>
+==> 0000001c: <NewArray>: <Reg8: 0, UInt16: 2>
+==> 00000020: <PutOwnByIndex>: <Reg8: 0, Reg8: 2, UInt8: 0>
+==> 00000024: <PutOwnByIndex>: <Reg8: 0, Reg8: 1, UInt8: 1>
+==> 00000028: <Ret>: <Reg8: 0>
+
+

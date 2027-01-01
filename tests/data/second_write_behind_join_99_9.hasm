@@ -1,0 +1,21 @@
+
+=> [Function #9 "g1" of 42 bytes]: 4 params, frame size=5, strict=0, exc handler=0, debug info=1  @ offset 0x000004b9
+  [Debug offsets: source_locs=0xb1, scope_desc_data=0x4e3]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 4, UInt8: 3>
+==> 00000003: <LoadConstUInt8>: <Reg8: 2, UInt8: 3>
+==> 00000006: <LoadParam>: <Reg8: 1, UInt8: 1>
+==> 00000009: <Mov>: <Reg8: 3, Reg8: 4>
+==> 0000000c: <JmpTrue>: <Addr8: 16, Reg8: 1>  # Address: 0000001c
+==> 0000000f: <LoadParam>: <Reg8: 1, UInt8: 2>
+==> 00000012: <LoadConstUInt8>: <Reg8: 0, UInt8: 10>
+==> 00000015: <Add>: <Reg8: 3, Reg8: 1, Reg8: 0>
+==> 00000019: <Mov>: <Reg8: 2, Reg8: 4>
+==> 0000001c: <NewArray>: <Reg8: 1, UInt16: 2>
+==> 00000020: <DefineOwnInDenseArray>: <Reg8: 1, Reg8: 3, UInt8: 0>
+==> 00000024: <DefineOwnInDenseArray>: <Reg8: 1, Reg8: 2, UInt8: 1>
+==> 00000028: <Ret>: <Reg8: 1>
+
+

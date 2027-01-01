@@ -480,6 +480,11 @@ class ConditionalExpressionRegionPass(RegionPass, RegionVisitor):
             for instr in blk.instructions:
                 if instr is result:
                     continue
+                # Another write of the arm that a reader behind the `if` already holds (`t = x + 10; u = y` with
+                # both read after): the ternary stands for one register only, so deleting the arm would leave
+                # that reader with the arm's value on every path (F-471).
+                if instr.join_read_address > result.address and instr.definition_used and instr.dest_reg != result.dest_reg:
+                    return None
                 if instr.statement is not None:
                     return None
                 if has_side_effects(instr.value):

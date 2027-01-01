@@ -32,6 +32,7 @@ class OpcodeResult:
         "definition_pinned",
         "env_source",
         "reread_copies",
+        "join_read_address",
     )
 
     def __init__(
@@ -99,6 +100,10 @@ class OpcodeResult:
         # Copies of `value` handed to reads after the join of an arm: they stand for this write, so a fold that
         # merges it repoints them too (see `repoint_references`).
         self.reread_copies: tuple[Expression, ...] = ()
+
+        # The last address that read this write as a one-path write, behind a join (-1: none did). A fold that
+        # deletes an arm has to account for such a reader, or the write's condition is lost (F-471).
+        self.join_read_address = -1
 
     # ------------------------------------------------------------------
     # Derived from `entry` - no longer separately stored/duplicated.
@@ -186,4 +191,5 @@ class OpcodeResult:
         clone.definition_used = self.definition_used
         clone.definition_pinned = self.definition_pinned
         clone.reread_copies = self.reread_copies
+        clone.join_read_address = self.join_read_address
         return clone

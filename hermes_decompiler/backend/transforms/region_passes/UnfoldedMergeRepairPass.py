@@ -197,6 +197,59 @@ def _always_assigns(body, register: int) -> bool:
     return False
 
 
+def _outer_values_first(arm_instructions, left_behind) -> list:
+    """(write, is it the arm's last write of its register) of `arm_instructions`, walked backwards, except that a
+    write whose value CONTAINS another write's value comes before that one.
+
+    A repair renames the inner value in every reader behind the `if`, which rebuilds an outer value a reader holds
+    (`t = x + 10; u = t * 2`: `[r3, r3 * r0]`): no reader holds `u`'s own value any more and its write never printed
+    (F-471)."""
+    writes: list = []
+    reaching: set[int] = set()
+
+    for write in reversed(arm_instructions):
+        if write in left_behind:
+            continue
+
+        # The first write met walking backwards is the arm's LAST write of that register: the one that reaches
+        # the code after the `if`.
+        is_last = write.dest_reg is not None and write.dest_reg not in reaching
+
+        if write.dest_reg is not None:
+            reaching.add(write.dest_reg)
+
+        writes.append((write, is_last))
+
+    # Only writes a reader behind the join holds can clash, and mostly there is at most one. They swap places among
+    # themselves; every other write keeps its turn.
+    end = max((i.address for i in arm_instructions), default=0)
+    held = [
+        position for position, (w, _) in enumerate(writes)
+        if w.join_read_address > end and w.definition_used and isinstance(w.value, Node)
+        and not isinstance(w.value, TRIVIAL_NODE_TYPES)
+    ]
+
+    if len(held) < 2:
+        return writes
+
+    def holders(position: int) -> int:
+        """How many of the other held values contain this one."""
+        value = writes[position][0].value
+
+        return sum(
+            any(part is not writes[other][0].value and part.structurally_equal(value)
+                for part in writes[other][0].value.walk())
+            for other in held if other != position
+        )
+
+    ordered = [writes[position] for position in sorted(held, key=holders)]
+
+    for position, pair in zip(held, ordered):
+        writes[position] = pair
+
+    return writes
+
+
 def _blocks_of(body) -> list[BasicBlock]:
     if body is None:
         return []
@@ -286,19 +339,7 @@ class UnfoldedMergeRepairPass(RegionPass):
             # ...nor does a write in a block of a `switch` arm that itself returns or throws.
             left_behind = {i for blk in arm_blocks if blk in self._leaving for i in blk.instructions}
 
-            reaching: set[int] = set()
-
-            for write in reversed(arm_instructions):
-                if write in left_behind:
-                    continue
-
-                # The first write met walking backwards is the arm's LAST write
-                # of that register: the one that reaches the code after the `if`.
-                is_last = write.dest_reg is not None and write.dest_reg not in reaching
-
-                if write.dest_reg is not None:
-                    reaching.add(write.dest_reg)
-
+            for write, is_last in _outer_values_first(arm_instructions, left_behind):
                 self._repair_write(if_region, write, arm_set, other_blocks, arm_blocks, is_last)
 
     def _repair_write(self, if_region, write, arm_set, region_blocks, arm_blocks, is_last=False) -> None:

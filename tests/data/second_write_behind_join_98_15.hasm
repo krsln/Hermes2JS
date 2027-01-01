@@ -1,0 +1,26 @@
+
+=> [Function #15 "k1" of 59 bytes]: 4 params, frame size=7, strict=0, exc handler=0, debug info=1  @ offset 0x000005cb
+  [Debug offsets: source_locs=0xef, scope_desc_data=0x606]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 3, UInt8: 2>
+==> 00000003: <LoadParam>: <Reg8: 5, UInt8: 3>
+==> 00000006: <LoadParam>: <Reg8: 6, UInt8: 1>
+==> 00000009: <LoadConstZero>: <Reg8: 1>
+==> 0000000b: <Mov>: <Reg8: 4, Reg8: 3>
+==> 0000000e: <JmpTrue>: <Addr8: 27, Reg8: 6>  # Address: 00000029
+==> 00000011: <LoadConstUInt8>: <Reg8: 0, UInt8: 10>
+==> 00000014: <Add>: <Reg8: 3, Reg8: 3, Reg8: 0>
+==> 00000018: <LoadConstUInt8>: <Reg8: 0, UInt8: 2>
+==> 0000001b: <Mul>: <Reg8: 0, Reg8: 3, Reg8: 0>
+==> 0000001f: <Sub>: <Reg8: 1, Reg8: 0, Reg8: 3>
+==> 00000023: <Mov>: <Reg8: 4, Reg8: 0>
+==> 00000026: <Mov>: <Reg8: 5, Reg8: 3>
+==> 00000029: <NewArray>: <Reg8: 3, UInt16: 3>
+==> 0000002d: <DefineOwnInDenseArray>: <Reg8: 3, Reg8: 5, UInt8: 0>
+==> 00000031: <DefineOwnInDenseArray>: <Reg8: 3, Reg8: 4, UInt8: 1>
+==> 00000035: <DefineOwnInDenseArray>: <Reg8: 3, Reg8: 1, UInt8: 2>
+==> 00000039: <Ret>: <Reg8: 3>
+
+
