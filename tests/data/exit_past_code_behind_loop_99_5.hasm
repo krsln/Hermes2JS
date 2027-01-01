@@ -1,0 +1,35 @@
+
+=> [Function #5 "two" of 108 bytes]: 2 params, frame size=19, strict=0, exc handler=0, debug info=1  @ offset 0x00000386
+  [Debug offsets: source_locs=0xc8, scope_desc_data=0x3f2]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 8, UInt8: 1>
+==> 00000003: <NewArray>: <Reg8: 4, UInt16: 0>
+==> 00000007: <GetByIdShort>: <Reg8: 5, Reg8: 8, UInt8: 0, string_id: 13>  # String: 'length' (Identifier)
+==> 0000000c: <LoadConstZero>: <Reg8: 0>
+==> 0000000e: <Less>: <Reg8: 3, Reg8: 0, Reg8: 5>
+==> 00000012: <LoadConstUInt8>: <Reg8: 2, UInt8: 1>
+==> 00000015: <LoadConstString>: <Reg8: 7, string_id: 6>  # String: 'y' (String)
+==> 00000019: <LoadConstString>: <Reg8: 6, string_id: 7>  # String: 'x' (String)
+==> 0000001d: <JmpFalse>: <Addr8: 49, Reg8: 3>  # Address: 0000004e
+==> 00000020: <GetByVal>: <Reg8: 5, Reg8: 8, Reg8: 0>
+==> 00000024: <Mov>: <Reg8: 1, Reg8: 0>
+==> 00000027: <JStrictEqual>: <Addr8: 53, Reg8: 5, Reg8: 6>  # Address: 0000005c
+==> 0000002b: <GetByVal>: <Reg8: 5, Reg8: 8, Reg8: 1>
+==> 0000002f: <JStrictEqual>: <Addr8: 45, Reg8: 5, Reg8: 7>  # Address: 0000005c
+==> 00000033: <GetByIdShort>: <Reg8: 9, Reg8: 4, UInt8: 1, string_id: 18>  # String: 'push' (Identifier)
+==> 00000038: <GetByVal>: <Reg8: 5, Reg8: 8, Reg8: 1>
+==> 0000003c: <Call2>: <Reg8: 5, Reg8: 9, Reg8: 4, Reg8: 5>
+==> 00000041: <AddN>: <Reg8: 0, Reg8: 1, Reg8: 2>
+==> 00000045: <GetByIdShort>: <Reg8: 5, Reg8: 8, UInt8: 0, string_id: 13>  # String: 'length' (Identifier)
+==> 0000004a: <JLess>: <Addr8: -42, Reg8: 0, Reg8: 5>  # Address: 00000020
+==> 0000004e: <GetByIdShort>: <Reg8: 6, Reg8: 4, UInt8: 1, string_id: 18>  # String: 'push' (Identifier)
+==> 00000053: <LoadConstString>: <Reg8: 5, string_id: 1>  # String: 'done' (String)
+==> 00000057: <Call2>: <Reg8: 5, Reg8: 6, Reg8: 4, Reg8: 5>
+==> 0000005c: <GetByIdShort>: <Reg8: 6, Reg8: 4, UInt8: 1, string_id: 18>  # String: 'push' (Identifier)
+==> 00000061: <LoadConstString>: <Reg8: 5, string_id: 0>  # String: 'end' (String)
+==> 00000065: <Call2>: <Reg8: 5, Reg8: 6, Reg8: 4, Reg8: 5>
+==> 0000006a: <Ret>: <Reg8: 4>
+
+

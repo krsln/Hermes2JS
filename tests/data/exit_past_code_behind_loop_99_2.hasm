@@ -1,0 +1,26 @@
+
+=> [Function #2 "dow" of 70 bytes]: 2 params, frame size=17, strict=0, exc handler=0, debug info=1  @ offset 0x000002ac
+  [Debug offsets: source_locs=0x66, scope_desc_data=0x2f2]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 6, UInt8: 1>
+==> 00000003: <NewArray>: <Reg8: 3, UInt16: 0>
+==> 00000007: <LoadConstUInt8>: <Reg8: 2, UInt8: 1>
+==> 0000000a: <LoadConstString>: <Reg8: 5, string_id: 7>  # String: 'x' (String)
+==> 0000000e: <LoadConstZero>: <Reg8: 0>
+==> 00000010: <GetByVal>: <Reg8: 4, Reg8: 6, Reg8: 0>
+==> 00000014: <Mov>: <Reg8: 1, Reg8: 0>
+==> 00000017: <JStrictEqual>: <Addr8: 45, Reg8: 4, Reg8: 5>  # Address: 00000044
+==> 0000001b: <GetByIdShort>: <Reg8: 7, Reg8: 3, UInt8: 0, string_id: 18>  # String: 'push' (Identifier)
+==> 00000020: <GetByVal>: <Reg8: 4, Reg8: 6, Reg8: 1>
+==> 00000024: <Call2>: <Reg8: 4, Reg8: 7, Reg8: 3, Reg8: 4>
+==> 00000029: <AddN>: <Reg8: 0, Reg8: 1, Reg8: 2>
+==> 0000002d: <GetByIdShort>: <Reg8: 4, Reg8: 6, UInt8: 1, string_id: 13>  # String: 'length' (Identifier)
+==> 00000032: <JLess>: <Addr8: -34, Reg8: 0, Reg8: 4>  # Address: 00000010
+==> 00000036: <GetByIdShort>: <Reg8: 5, Reg8: 3, UInt8: 0, string_id: 18>  # String: 'push' (Identifier)
+==> 0000003b: <LoadConstString>: <Reg8: 4, string_id: 1>  # String: 'done' (String)
+==> 0000003f: <Call2>: <Reg8: 4, Reg8: 5, Reg8: 3, Reg8: 4>
+==> 00000044: <Ret>: <Reg8: 3>
+
+

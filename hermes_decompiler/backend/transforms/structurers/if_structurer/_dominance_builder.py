@@ -169,7 +169,7 @@ class _DominanceIfBuilder(RegionStructurer):
 
         while True:
 
-            block = self._find_candidate(region, exclude | failed)
+            block = self._find_candidate(region, exclude | failed, self.cfg.kept_exits)
 
             if block is None:
                 return
@@ -180,7 +180,7 @@ class _DominanceIfBuilder(RegionStructurer):
     # -------------------------------------------------------------
 
     @staticmethod
-    def _find_candidate(region: SequenceRegion, exclude: frozenset) -> BasicBlock | None:
+    def _find_candidate(region: SequenceRegion, exclude: frozenset, kept: set) -> BasicBlock | None:
         """Return the first convertible conditional block, or None."""
 
         for item in region.children:
@@ -189,6 +189,9 @@ class _DominanceIfBuilder(RegionStructurer):
                 continue
 
             if item in exclude:
+                continue
+
+            if item in kept:
                 continue
 
             if not isinstance(item.terminator, TerminatorConditionalBranch):

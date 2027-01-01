@@ -1,0 +1,43 @@
+
+=> [Function #3 "k3" of 116 bytes]: 2 params, frame size=13, strict=0, exc handler=0, debug info=1  @ offset 0x000002eb
+  [Debug offsets: source_locs=0x59, scope_desc_data=0x35f]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 12, UInt8: 1>
+==> 00000003: <GetByIdShort>: <Reg8: 9, Reg8: 12, UInt8: 0, string_id: 5>  # String: 'length' (Identifier)
+==> 00000008: <LoadConstZero>: <Reg8: 1>
+==> 0000000a: <Less>: <Reg8: 8, Reg8: 1, Reg8: 9>
+==> 0000000e: <LoadConstUInt8>: <Reg8: 6, UInt8: 1>
+==> 00000011: <LoadConstString>: <Reg8: 11, string_id: 1>  # String: '%' (String)
+==> 00000015: <LoadConstString>: <Reg8: 10, string_id: 0>  # String: ' ' (String)
+==> 00000019: <LoadConstZero>: <Reg8: 2>
+==> 0000001b: <LoadConstZero>: <Reg8: 4>
+==> 0000001d: <JmpFalse>: <Addr8: 44, Reg8: 8>  # Address: 00000049
+==> 00000020: <GetByVal>: <Reg8: 9, Reg8: 12, Reg8: 2>
+==> 00000024: <Mov>: <Reg8: 3, Reg8: 2>
+==> 00000027: <Mov>: <Reg8: 5, Reg8: 3>
+==> 0000002a: <LoadConstZero>: <Reg8: 0>
+==> 0000002c: <JStrictEqual>: <Addr8: 35, Reg8: 9, Reg8: 10>  # Address: 0000004f
+==> 00000030: <Mov>: <Reg8: 5, Reg8: 3>
+==> 00000033: <LoadConstZero>: <Reg8: 0>
+==> 00000035: <JStrictEqual>: <Addr8: 26, Reg8: 9, Reg8: 11>  # Address: 0000004f
+==> 00000039: <AddN>: <Reg8: 2, Reg8: 3, Reg8: 6>
+==> 0000003d: <GetByIdShort>: <Reg8: 9, Reg8: 12, UInt8: 0, string_id: 5>  # String: 'length' (Identifier)
+==> 00000042: <Mov>: <Reg8: 4, Reg8: 2>
+==> 00000045: <JLess>: <Addr8: -37, Reg8: 4, Reg8: 9>  # Address: 00000020
+==> 00000049: <Mov>: <Reg8: 5, Reg8: 4>
+==> 0000004c: <Mov>: <Reg8: 0, Reg8: 6>
+==> 0000004f: <LoadConstUInt8>: <Reg8: 3, UInt8: 10>
+==> 00000052: <LoadConstUInt8>: <Reg8: 2, UInt8: 2>
+==> 00000055: <LoadConstZero>: <Reg8: 1>
+==> 00000057: <AddN>: <Reg8: 4, Reg8: 0, Reg8: 3>
+==> 0000005b: <AddN>: <Reg8: 1, Reg8: 1, Reg8: 6>
+==> 0000005f: <Mov>: <Reg8: 0, Reg8: 4>
+==> 00000062: <JLessN>: <Addr8: -11, Reg8: 1, Reg8: 2>  # Address: 00000057
+==> 00000066: <NewArray>: <Reg8: 9, UInt16: 2>
+==> 0000006a: <DefineOwnInDenseArray>: <Reg8: 9, Reg8: 5, UInt8: 0>
+==> 0000006e: <DefineOwnInDenseArray>: <Reg8: 9, Reg8: 4, UInt8: 1>
+==> 00000072: <Ret>: <Reg8: 9>
+
+

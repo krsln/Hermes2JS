@@ -178,6 +178,7 @@ class _CompoundConditionFolder:
                 if (
                         isinstance(child, BasicBlock)
                         and child not in exclude
+                        and child not in self.cfg.kept_exits
                         and isinstance(child.terminator, TerminatorConditionalBranch)
                         and not is_backward_branch(child)
                 ):

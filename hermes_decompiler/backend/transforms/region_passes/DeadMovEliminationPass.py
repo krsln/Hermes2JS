@@ -8,6 +8,7 @@ from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import LoopKind, LoopRegion, RegionVisitor
 from hermes_decompiler.ir import Node
 from hermes_decompiler.ir.expressions import Identifier
+from hermes_decompiler.ir.terminators import TerminatorConditionalBranch
 from ._base import RegionPass
 
 
@@ -320,6 +321,11 @@ class DeadMovEliminationPass(RegionPass):
                 # Redefined before ever being read on this path - the
                 # candidate copy's value never escapes this point.
                 return True
+
+            if isinstance(instr.terminator, TerminatorConditionalBranch):
+                # A conditional jump no region took (it prints as a labeled `break` or a `goto`): what follows
+                # here is only one of its two paths (F-469).
+                return False
 
         next_block = self._next_sibling_block(block)
 

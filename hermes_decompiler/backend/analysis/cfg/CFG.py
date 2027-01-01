@@ -37,6 +37,8 @@ class CFG:
 
         # `if`s whose arm jumps over what the tree runs behind them, and the blocks copied for them (F-435).
         self.skipped_joins: int = 0
+        # Blocks whose conditional jump no `if` may take the place of: it has to stay a jump (F-469).
+        self.kept_exits: set[BasicBlock] = set()
         self.fallen_into_copies: int = 0
 
         # (copy, replacement) pairs the merge folds recorded; applied by `apply_reread_repoints`.

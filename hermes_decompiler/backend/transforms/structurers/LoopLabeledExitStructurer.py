@@ -179,6 +179,8 @@ class LoopLabeledExitStructurer(RegionStructurer):
         found = self._find_target_loop(loop, block, exit_block)
 
         if found is None:
+            if self._skips_code_behind_the_loop(loop, exit_block):
+                self.cfg.kept_exits.add(block)
             return False
 
         target_loop, kind = found
@@ -301,6 +303,39 @@ class LoopLabeledExitStructurer(RegionStructurer):
             )
 
         return target_loop, kind
+
+    def _skips_code_behind_the_loop(self, loop: LoopRegion, exit_block: BasicBlock) -> bool:
+        """Does the exit go past code the loop's own completion runs first (F-469)?
+
+        `skip: { for (...) { if (c) break skip; ... } p += 10; }`: neither a `break` nor an `if` says that."""
+        merge = self._natural_loop_merge(loop)
+
+        if merge is None:
+            return False
+
+        # A loop inside a `try` is left as it was: the code behind it holds the `finally` copy of the normal
+        # way out (kept as a jump it runs twice) and the jump over the `catch`.
+        address = loop.header_block.address
+
+        if any(h["start"] <= address < h["end"] for h in self.cfg.exception_handlers):
+            return False
+
+        seen: set = set()
+        todo = [b for b in self.cfg.blocks if b.address == merge and b not in loop.body.covered_blocks]
+
+        while todo:
+            current = todo.pop()
+
+            for successor in current.successors:
+                if successor is exit_block:
+                    return True
+
+                # Forward edges only: an outer loop's back edge is no way "behind the loop".
+                if successor.address > current.address and successor not in seen:
+                    seen.add(successor)
+                    todo.append(successor)
+
+        return False
 
     def _exit_body_blocks(self, block: BasicBlock, exit_block: BasicBlock, target_loop: LoopRegion) -> list:
         """The blocks that go before the `break`/`continue`: `exit_block` itself when it can be moved there."""

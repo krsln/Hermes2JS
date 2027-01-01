@@ -1,0 +1,31 @@
+
+=> [Function #9 "val2" of 88 bytes]: 2 params, frame size=18, strict=0, exc handler=0, debug info=1  @ offset 0x0000053f
+  [Debug offsets: source_locs=0x186, scope_desc_data=0x1]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 7, UInt8: 1>
+==> 00000003: <NewArray>: <Reg8: 5, UInt16: 0>
+==> 00000007: <GetByIdShort>: <Reg8: 6, Reg8: 7, UInt8: 0, string_id: 13>  # String: 'length' (Identifier)
+==> 0000000c: <LoadConstZero>: <Reg8: 3>
+==> 0000000e: <Less>: <Reg8: 4, Reg8: 3, Reg8: 6>
+==> 00000012: <LoadConstUInt8>: <Reg8: 2, UInt8: 1>
+==> 00000015: <LoadConstZero>: <Reg8: 0>
+==> 00000017: <JmpFalse>: <Addr8: 49, Reg8: 4>  # Address: 00000048
+==> 0000001a: <GetByVal>: <Reg8: 6, Reg8: 7, Reg8: 0>
+==> 0000001e: <Mov>: <Reg8: 1, Reg8: 0>
+==> 00000021: <JStrictEqual>: <Addr8: 53, Reg8: 6, Reg8: 3>  # Address: 00000056
+==> 00000025: <GetByVal>: <Reg8: 6, Reg8: 7, Reg8: 1>
+==> 00000029: <JLess>: <Addr8: 31, Reg8: 6, Reg8: 3>  # Address: 00000048
+==> 0000002d: <GetByIdShort>: <Reg8: 8, Reg8: 5, UInt8: 1, string_id: 18>  # String: 'push' (Identifier)
+==> 00000032: <GetByVal>: <Reg8: 6, Reg8: 7, Reg8: 1>
+==> 00000036: <Call2>: <Reg8: 6, Reg8: 8, Reg8: 5, Reg8: 6>
+==> 0000003b: <AddN>: <Reg8: 0, Reg8: 1, Reg8: 2>
+==> 0000003f: <GetByIdShort>: <Reg8: 6, Reg8: 7, UInt8: 0, string_id: 13>  # String: 'length' (Identifier)
+==> 00000044: <JLess>: <Addr8: -42, Reg8: 0, Reg8: 6>  # Address: 0000001a
+==> 00000048: <GetByIdShort>: <Reg8: 7, Reg8: 5, UInt8: 1, string_id: 18>  # String: 'push' (Identifier)
+==> 0000004d: <LoadConstString>: <Reg8: 6, string_id: 1>  # String: 'done' (String)
+==> 00000051: <Call2>: <Reg8: 6, Reg8: 7, Reg8: 5, Reg8: 6>
+==> 00000056: <Ret>: <Reg8: 5>
+
+
