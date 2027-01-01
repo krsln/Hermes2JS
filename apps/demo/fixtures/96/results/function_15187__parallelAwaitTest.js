@@ -9,7 +9,7 @@ function _parallelAwaitTest() {
     // CODE → addr: 11 | <GetByIdShort>: <Reg8: 3, Reg8: 2, UInt8: 1, string_id: 107>  # String: 'default' (Identifier)
     r3 = r2.default;
     // CODE → addr: 16 | <CreateEnvironment>: <Reg8: 2>
-    r2 = createEnvironment();
+    createEnvironment();
     // CODE → addr: 18 | <CreateGeneratorClosure>: <Reg8: 2, Reg8: 2, function_id: 15188>  # Function: [#15188  of 9 bytes]: 1 params @ offset 0x0026b50f
     r2 = function_15188;
     // CODE → addr: 23 | <Call2>: <Reg8: 3, Reg8: 3, Reg8: 4, Reg8: 2>

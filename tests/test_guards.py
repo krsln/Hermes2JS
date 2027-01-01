@@ -147,7 +147,7 @@ def test_the_guard_takes_its_exit_into_the_if():
     code = _code()
 
     assert "goto" not in code
-    assert "if (!param1.extrapolateRight) {\n                r5 = Object.assign(r2, param1);\n                return r2;\n            }" in code
+    assert "if (!param1.extrapolateRight) {\n                Object.assign(r2, param1);\n                return r2;\n            }" in code
 
 
 # ----------------------------------------------------------------------------------------------------

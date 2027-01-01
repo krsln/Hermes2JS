@@ -5,6 +5,7 @@ from typing import Any
 from hermes_decompiler.backend.analysis.flow_audit import count_lost_edges
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionGraph
+from hermes_decompiler.backend.transforms.shared import apply_reread_repoints
 from hermes_decompiler.backend.transforms.cfg_passes import (
     RedundantRestoreCfgPass,
     ShortCircuitConditionCfgPass,
@@ -21,6 +22,7 @@ from hermes_decompiler.backend.transforms.region_passes import (
     DeadThisPlaceholderPass,
     DeadMovEliminationPass,
     FreshValueCopyFoldPass,
+    DeadPureStorePass,
     DeadUndefinedStorePass,
     EmptyIfArmRegionPass,
     FlowSnapshot,
@@ -38,6 +40,7 @@ from hermes_decompiler.backend.transforms.region_passes import (
     LoopUpdateFoldPass,
     NullishAssignmentRegionPass,
     RedundantJumpRegionPass,
+    SwitchLoopBreakRegionPass,
     ReturnValueResolutionPass,
     TrailingReturnRegionPass,
 )
@@ -81,6 +84,9 @@ PASS_ORDER: tuple[tuple[str, str, str], ...] = (
     ("SwitchStructurer", "LoopConditionRegionPass", "inner conditions are clean SwitchRegion conditions only after it"),
     ("LoopConditionRegionPass", "LoopGuardInitializerPass", "needs loop.update/initializer populated"),
     ("LoopContinueRegionPass", "LoopUpdateFoldPass", "the fold is only sound for a body without a `continue`"),
+    ("LoopExitBreakRegionPass", "SwitchLoopBreakRegionPass", "names every `break` written before it"),
+    ("ConditionalContinueRegionPass", "SwitchLoopBreakRegionPass", "names every `break` written before it"),
+    ("SwitchLoopBreakRegionPass", "DeadPureStorePass", "the named `break` decides what is read behind it"),
     ("FreshValueCopyFoldPass", "LoopUpdateFoldPass", "a fall-through `continue` is gone and the body's copies are final"),
     ("LoopConditionRegionPass", "LoopInductionAliasPass", "needs loop.update/initializer populated"),
     ("LoopInductionAliasPass", "ForEachRegionPass", "unaliased registers keep its register walk on the right candidate"),
@@ -94,6 +100,10 @@ PASS_ORDER: tuple[tuple[str, str, str], ...] = (
     ("DeadMovEliminationPass", "FreshValueCopyFoldPass", "the copy fold relies on the dead copies being gone"),
     ("DeadMovEliminationPass", "DeadUndefinedStorePass", "needs liveness after every pass that rewrites reads"),
     ("FreshValueCopyFoldPass", "DeadUndefinedStorePass", "can expose more dead stores"),
+    ("DeadUndefinedStorePass", "DeadPureStorePass", "its stores are gone, so what they fed can go too"),
+    ("FreshValueCopyFoldPass", "DeadPureStorePass", "the folds are final: a dead store has no later reader"),
+    ("DeadPureStorePass", "EmptyIfArmRegionPass", "an arm only a dead store filled prints nothing"),
+    ("DeadPureStorePass", "TrailingReturnRegionPass", "that pass still sees the return as a read"),
     ("ReturnValueResolutionPass", "TrailingReturnRegionPass", "turns `return r0;` into `return undefined;` first"),
     ("DeadMovEliminationPass", "TrailingReturnRegionPass", "that pass still sees the return as a read"),
     ("ReturnValueResolutionPass", "EmptyIfArmRegionPass", "must see the final result of the passes above"),
@@ -254,7 +264,7 @@ class StructuralAnalyzer:
         `_run_cleanup_passes`."""
 
         self._fold_expression_passes(graph, flow)
-        self._run_loop_passes(graph)
+        self._run_loop_passes(graph, flow)
         self._run_value_passes(graph, flow)
         self._run_cleanup_passes(graph)
 
@@ -288,6 +298,9 @@ class StructuralAnalyzer:
         # After EVERY fold pass: it repairs only the merges they left as an `if`.
         UnfoldedMergeRepairPass(graph, self.cfg, flow).run()
 
+        # The later reads of a merged literal or name (F-412), now that no fold can mistake them.
+        apply_reread_repoints(self.cfg, graph.root)
+
         # A register a loop overwrites and the code after it reads by name.
         LoopCarriedDefinitionPass(graph, self.cfg).run()
 
@@ -295,7 +308,7 @@ class StructuralAnalyzer:
         DeadThisPlaceholderPass(graph, self.cfg).run()
 
 
-    def _run_loop_passes(self, graph: RegionGraph) -> None:
+    def _run_loop_passes(self, graph: RegionGraph, flow: FlowSnapshot) -> None:
         """Stage 3b: loop condition, induction, `continue`/`break` and `for-of`/`for-in`."""
 
         # Must run after IfStructurer/SwitchStructurer, not just after
@@ -307,7 +320,7 @@ class StructuralAnalyzer:
         # depends on that same ordering to repoint those conditions,
         # not just this pass's own condition/initializer/update
         # extraction.
-        LoopConditionRegionPass(graph, self.cfg).run()
+        LoopConditionRegionPass(graph, self.cfg, flow).run()
 
         # Must run right after LoopConditionRegionPass (needs
         # loop.update/loop.initializer already populated to know the
@@ -341,6 +354,9 @@ class StructuralAnalyzer:
         # LoopContinueRegionPass - grouped here only because both
         # clean up leftover TerminatorJump-only blocks.
         RedundantJumpRegionPass(graph, self.cfg).run()
+
+        # A loop `break` inside a `switch` needs the loop's name; after every pass above that writes a `break`.
+        SwitchLoopBreakRegionPass(graph, self.cfg).run()
 
         # Reclassifies a plain `while` LoopRegion as `for-of`/`for-in`
         # by matching a fixed IteratorNext/GetNextPName instruction
@@ -420,6 +436,9 @@ class StructuralAnalyzer:
 
     def _run_cleanup_passes(self, graph: RegionGraph) -> None:
         """Stage 3d: drops what the passes above left empty, and names the loop variables (last)."""
+
+        # Drops a `rN = 0;`-like store of a plain value that nothing reads afterwards (RegionLiveness).
+        DeadPureStorePass(graph, self.cfg).run()
 
         # Drops the function's own final `return undefined;` (falling off
         # the end of a JS function already IS that). Needs

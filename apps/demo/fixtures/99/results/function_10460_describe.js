@@ -19,8 +19,6 @@ function describe() {
     // CODE → addr: 32 | <PrivateIsIn>: <Reg8: 3, Reg8: 3, Reg8: 2, Reg8: 0>
     r3 = r1[5] in this || throwTypeError("Private element not found");
     // ──────────────── Block 2 ──────────────── 
-    // CODE → addr: 48 | <LoadFromEnvironment>: <Reg8: 1, Reg8: 1, UInt8: 6>
-    r1 = r1[6];
     // CODE → addr: 52 | <GetOwnPrivateBySym>: <Reg8: 2, Reg8: 2, UInt8: 1, Reg8: 1>
     r2 = this.#__private_1__;
     // CODE → addr: 57 | <TryGetById>: <Reg8: 0, Reg8: 0, UInt8: 2, string_id: 17>  # String: 'HermesInternal' (Identifier)

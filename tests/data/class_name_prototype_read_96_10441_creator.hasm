@@ -1,0 +1,28 @@
+
+=> [Function #10432 "" of 81 bytes]: 2 params, frame size=16, strict=1, exc handler=0, debug info=0  @ offset 0x001f5029
+
+Bytecode listing:
+
+==> 00000000: <CreateEnvironment>: <Reg8: 1>
+==> 00000002: <CreateClosure>: <Reg8: 4, Reg8: 1, function_id: 10433>  # Function: [#10433 SharedTransition of 147 bytes]: 1 params @ offset 0x001f507a
+==> 00000007: <StoreToEnvironment>: <Reg8: 1, UInt8: 0, Reg8: 4>
+==> 0000000b: <GetEnvironment>: <Reg8: 0, UInt8: 0>
+==> 0000000e: <LoadFromEnvironment>: <Reg8: 2, Reg8: 0, UInt8: 4>
+==> 00000012: <GetByIdShort>: <Reg8: 5, Reg8: 2, UInt8: 1, string_id: 107>  # String: 'default' (Identifier)
+==> 00000017: <LoadConstUndefined>: <Reg8: 3>
+==> 00000019: <LoadParam>: <Reg8: 2, UInt8: 1>
+==> 0000001c: <Call3>: <Reg8: 2, Reg8: 5, Reg8: 3, Reg8: 4, Reg8: 2>
+==> 00000022: <LoadFromEnvironment>: <Reg8: 0, Reg8: 0, UInt8: 2>
+==> 00000026: <GetByIdShort>: <Reg8: 2, Reg8: 0, UInt8: 1, string_id: 107>  # String: 'default' (Identifier)
+==> 0000002b: <NewObject>: <Reg8: 0>
+==> 0000002d: <LoadConstString>: <Reg8: 5, string_id: 17168>  # String: 'createInstance' (Identifier)
+==> 00000031: <PutNewOwnByIdShort>: <Reg8: 0, Reg8: 5, string_id: 117>  # String: 'key' (Identifier)
+==> 00000035: <CreateClosure>: <Reg8: 1, Reg8: 1, function_id: 10441>  # Function: [#10441 createInstance of 29 bytes]: 1 params @ offset 0x001f5460
+==> 0000003a: <PutNewOwnByIdShort>: <Reg8: 0, Reg8: 1, string_id: 205>  # String: 'value' (Identifier)
+==> 0000003e: <NewArray>: <Reg8: 1, UInt16: 1>
+==> 00000042: <PutOwnByIndex>: <Reg8: 1, Reg8: 0, UInt8: 0>
+==> 00000046: <LoadConstNull>: <Reg8: 0>
+==> 00000048: <Call4>: <Reg8: 0, Reg8: 2, Reg8: 3, Reg8: 4, Reg8: 0, Reg8: 1>
+==> 0000004f: <Ret>: <Reg8: 0>
+
+

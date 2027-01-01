@@ -169,7 +169,7 @@ class StringTable:
 
         Raises `IndexError` for an out-of-range index, and
         `HermesBytecodeError` if the entry's byte range falls outside
-        `storage` (a truncated or corrupt bundle).
+        `storage` or its bytes do not decode (a truncated or corrupt bundle).
         """
         entry = self.entries[index]
         end = entry.offset + entry.length * (2 if entry.is_utf16 else 1)
@@ -179,7 +179,13 @@ class StringTable:
                 f"[{entry.offset}:{end}) exceeds string storage size {len(self.storage)}"
             )
         raw = self.storage[entry.offset:end]
-        return raw.decode("utf-16-le") if entry.is_utf16 else raw.decode("ascii")
+        encoding = "utf-16-le" if entry.is_utf16 else "ascii"
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError as exc:
+            raise HermesBytecodeError(
+                f"string table entry {index}: bytes do not decode as {encoding} ({exc.reason})"
+            ) from exc
 
     @classmethod
     def parse(cls, data: bytes, header: BytecodeFileHeader) -> "StringTable":
@@ -311,6 +317,11 @@ def _resolve_entry(
     small_length = (raw >> 24) & 0xFF
 
     if small_length == _OVERFLOW_LENGTH_SENTINEL:
+        if small_offset >= len(overflow_entries):
+            raise HermesBytecodeError(
+                f"string table: overflow index {small_offset} is outside the overflow table "
+                f"({len(overflow_entries)} entries)"
+            )
         offset, length = overflow_entries[small_offset]
         return StringTableEntry(is_utf16=is_utf16, offset=offset, length=length, is_overflowed=True)
 

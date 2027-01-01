@@ -12,8 +12,6 @@ async function _anon_0_() {
     console.log("__BC:Functions/AsyncTests/asyncTryCatchTest/start");
     try {
         // ──────────────── Block 1 ──────────────── 
-        // CODE → addr: 32 | <GetEnvironment>: <Reg8: 1, UInt8: 2>
-        r1 = getEnvironment(2);
         // CODE → addr: 35 | <LoadFromEnvironment>: <Reg8: 4, Reg8: 1, UInt8: 2>
         // USED → r4 = delay;
         // CODE → addr: 39 | <LoadConstUndefined>: <Reg8: 1>

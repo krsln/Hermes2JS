@@ -293,7 +293,7 @@ def test_the_advance_is_printed_before_the_condition():
     out = _render_5()
 
     assert "r2 = r6.parentElement;" in out
-    assert out.index("r2 = r6.parentElement;") < out.index("} while (r6.parentElement)")
+    assert out.index("r2 = r6.parentElement;") < out.index("} while (r2);")
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
@@ -951,8 +951,9 @@ def test_the_code_after_the_loop_is_reached_by_the_break_only():
 # "some other way onto the block" and none was converted: one stayed a raw `goto`, the other became an
 # `if (c) { rest of the body }` whose else path fell into the loop test (the loop ran on after a failed test).
 #
-# Only on the last retry rung (`cfg.sibling_loop_exits`): the same rule on the first attempt structured
-# 98/10170 worse.
+# The rule runs on the last retry rungs, not on the first attempt: there it structured 98/10170 worse. A tree in which
+# it would have let an exit through is rebuilt with it on the same rung (F-465): two `break`s of a `for` refused each
+# other and both were lost without a `goto` to start a retry.
 # ----------------------------------------------------------------------------------------------------
 
 def test_both_exits_are_breaks_and_nothing_else_is_left():
@@ -993,16 +994,18 @@ def test_update_reads_the_induction_register():
 # `for (; 1 <= s && 0 <= c && l[s] !== a[c]; c--) {}` is lowered as a guard plus a loop whose latch test is only
 # reached when both bound checks passed; the paths that skip it leave the loop. Printing the latch's test as the
 # `while (...)` of the loop evaluated it, with stale registers, on those paths too
-# (98/2474 `describeNativeComponentFrame`: `} while (r9 !== r14[r8]);`).
+# (98/2474 `describeNativeComponentFrame`: `} while (r9 !== r14[r8]);`). With each of those paths printed as a
+# `break` (F-465) the latch test is reached only when the bytecode reaches it, and `do { } while` is right.
 # ----------------------------------------------------------------------------------------------------
 
 def test_the_latch_test_in_an_if_stays_a_branch_and_the_exit_is_a_break():
     hasm = (_DATA / "loop_latch_inside_if_98_2474.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 2474, strict=False), verbose=False, raw=False)
 
-    assert "} while (r9 !== r14[r8]);" not in out
     assert "} while (r9 !== r11[r12]);" not in out
-    assert "if (r9 !== r8) {\n" in out and "continue;" in out
+    assert re.search(
+        r"if \(!\(0 <= r8\)\) \{\s*break;\s*\}\s*r9 = r7;[^{}]*\} while \(r9 !== r14\[r8\]\);", out
+    ), out
 
 
 # ----------------------------------------------------------------------------------------------------
@@ -1020,7 +1023,7 @@ def test_the_loop_reads_the_register_not_the_parameter():
     hasm = (_DATA / "param_copy_rewritten_in_loop_96_1822.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 1822, strict=False), verbose=False, raw=False)
 
-    assert "r3 = r4.push(r2);" in out
+    assert "r4.push(r2);" in out
     assert re.search(r"r2 = .*\(undefined, r2\);", out)
     assert "(param1);" not in out.split("do {")[1].split("} while")[0]
     assert "r4.push(param1)" not in out
@@ -1167,16 +1170,20 @@ def test_a_copy_of_a_loop_temporary_is_read_by_its_own_name_after_the_loop():
 def test_a_for_in_whose_header_carries_loop_variables_is_a_for_in():
     """F-139, 96/1339 `parseDropShadow`: the header holds four copies of the variables the body assigns
     (`r23 = r6; r22 = r5; r3 = r23; r2 = r22`) in front of `.next()`. The loop is `for (const r13 in r16)` and
-    all four copies stay at the top of the body (code after the loop can read them). The `GetPNameList` guard
-    also encloses the `return null` after the loop, so it stays, but as `if (r16 != null)` with no list register."""
+    all four copies stay at the top of the body (code after the loop reads them). Each copy of the loop's last test
+    is `if (r6 == null) { return null; }` in its `switch` case, so the loop's one way out is the exhaustion edge,
+    which runs the `r3 == null || r2 == null` test after it (before, the `break` left only the `switch` and the
+    `return null` after the loop took the place of that test)."""
     hasm = (Path(__file__).parent / "data" / "for_in_loop_carried_copies_96_1339.hasm").read_text()
     code = Decompiler.render(Decompiler.build_context(hasm, 1339, strict=False), verbose=False, raw=False)
 
     assert "for (const r13 in r16) {" in code
     assert "HermesPropertyIterator" not in code
     assert "r17" not in code
-    assert "    if (r16 != null) {\n        for (const r13 in r16) {" in code
-    assert "r23 = r6;\n            r22 = r5;\n            r3 = r23;\n            r2 = r22;" in code
+    assert "if (r16 != null)" not in code
+    assert "r23 = r6;\n        r22 = r5;\n        r3 = r23;\n        r2 = r22;" in code
+    assert "                if (r6 == null) {\n                    return null;\n                }\n                break;" in code
+    assert "    }\n    if (r3 == null || r2 == null) {" in code
     assert ".next()" not in code
 
 
@@ -1287,3 +1294,50 @@ def test_a_continue_guard_goes_when_the_for_in_exit_test_is_already_gone():
 
     assert "HermesPropertyIterator" not in code
     assert "if (r11 === undefined)" not in code
+
+
+def test_a_for_in_header_that_re_primes_a_member_read_is_still_a_for_in():
+    """F-139, 98/2140 `getNativeComponentAttributes`: the header copies a member read (`r11 = r8.bubblingEventTypes`)
+    before `.next()`; the loop stayed a `while (!(r12 === undefined))` that tested a register nothing had set, so it
+    never ran."""
+    hasm = (Path(__file__).parent / "data" / "for_in_carried_member_copy_98_2140.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2140, strict=False), verbose=False, raw=False)
+
+    assert "while (!(r12 === undefined))" not in code
+    assert "for (const r12 in r14) {" in code
+    # the inner loop whose done test is a `continue` of the outer one stays as it is
+    assert "continue loop_93;" in code
+
+
+def test_a_for_in_whose_found_path_leaves_the_loop_breaks_out_with_that_code():
+    """F-139, 98/2404 `getEventTypePropName`: the loop ends with `if (r11 == null) continue;` and the code that runs when
+    it is not taken (`r9 = { bubbled: ... }`) sat behind the loop, so the done path ran it as well and the found path
+    had no `break`. The found path belongs in the body, ahead of `break`."""
+    hasm = (Path(__file__).parent / "data" / "for_in_found_exit_98_2404.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 2404, strict=False), verbose=False, raw=False)
+
+    assert "r9 = r11;\n                break;\n            }" in code
+
+
+# ----------------------------------------------------------------------------------------------------
+# loop_counter_read_by_the_test
+#
+# A counter that only the loop test reads lost its update (F-410). `for (let i = 0; i < 31; i++) lanes.push(x)` is
+# `Call push; Inc r2; JLess -> body`: `_inline_condition_operands` folded `r2 = r2 + 1` into the test
+# (`while (31 > r2 + 1)`) and removed the statement, so the loop never ended.
+# ----------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "name, function_id, update, condition",
+    [
+        ("loop_counter_read_by_the_test_96_1847", 1847, "r2 = r2 + 1;", "} while (31 > r2);"),
+        ("loop_countdown_read_by_the_test_96_3", 3, "r4 = r4 - 1;", "} while (r4 > 0);"),
+    ],
+)
+def test_a_counter_that_only_the_loop_test_reads_keeps_its_update(name, function_id, update, condition):
+    hasm = (_DATA / f"{name}.hasm").read_text(encoding="utf-8")
+    code = Decompiler.render(Decompiler.build_context(hasm, function_id, strict=False), verbose=False, raw=False)
+
+    assert update in code
+    assert condition in code

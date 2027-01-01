@@ -94,8 +94,7 @@ def test_ternary_default_keeps_the_array_not_the_element():
     # i.e. param2 itself, so `.reduce` ran on a non-array.
     out = _decompile((_DATA / "array_literal_resolvePath.hasm").read_text(encoding="utf-8"), 10215)
 
-    assert "r0 = [param2]" in out
-    assert "r3 = r0;\n" in out
+    assert "r3 = [param2];" in out
     assert "r3 = r0[0]" not in out
 
 
@@ -931,7 +930,7 @@ def test_ternary_that_would_print_above_its_test_stays_an_if():
 def test_ternary_read_where_its_reader_stands_still_folds():
     js = _render_3(_TO_STRING, 3602)
 
-    assert '(r4 <= -1 ? "?" : "&")' in js
+    assert '(r4 > -1 ? "&" : "?")' in js
 
 
 # ----------------------------------------------------------------------------------------------------
@@ -1150,7 +1149,7 @@ def test_a_guarded_call_in_the_condition_reads_the_right_register():
     out = _render_5("value_diamond_with_call_98_9957.hasm", 9957)
 
     assert "param1 === r3 && (r1[0] && r1[0].onDismiss)" in out
-    assert "r4 = r1[0];\n            r3 = r4.onDismiss();" in out
+    assert "r4 = r1[0];\n            r4.onDismiss();" in out
 
 
 # ----------------------------------------------------------------------------------------------------

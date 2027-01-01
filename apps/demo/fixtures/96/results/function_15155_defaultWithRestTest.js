@@ -42,7 +42,7 @@ function defaultWithRestTest() {
     // CODE → addr: 68 | <Greater>: <Reg8: 4, Reg8: 3, Reg8: 6>
     // USED → r4 = arguments.length > 1;
     // CODE → addr: 72 | <LoadConstZero>: <Reg8: 8>
-    r8 = arguments.length <= 1 ? 0 : arguments.length - 1;
+    r8 = arguments.length > 1 ? arguments.length - 1 : 0;
     // ──────────────── Block 5 ──────────────── 
     // CODE → addr: 81 | <GetByIdShort>: <Reg8: 4, Reg8: 2, UInt8: 4, string_id: 206>  # String: 'prototype' (Identifier)
     // USED → r4 = Array.prototype;
@@ -51,7 +51,7 @@ function defaultWithRestTest() {
     // CODE → addr: 90 | <Mov>: <Reg8: 12, Reg8: 4>
     // USED → r12 = CreateThis(Array.prototype);
     // CODE → addr: 93 | <Mov>: <Reg8: 11, Reg8: 8>
-    r11 = arguments.length <= 1 ? 0 : arguments.length - 1;
+    r11 = arguments.length > 1 ? arguments.length - 1 : 0;
     // CODE → addr: 96 | <Construct>: <Reg8: 2, Reg8: 2, UInt8: 2>
     // USED → r2 = new Array(r11);
     // CODE → addr:100 | <SelectObject>: <Reg8: 4, Reg8: 4, Reg8: 2>
@@ -79,7 +79,7 @@ function defaultWithRestTest() {
     // CODE → addr:133 | <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 5, string_id: 210>  # String: 'reduce' (Identifier)
     // USED → r3 = r4.reduce;
     // CODE → addr:138 | <CreateEnvironment>: <Reg8: 2>
-    r2 = createEnvironment();
+    createEnvironment();
     // CODE → addr:140 | <CreateClosure>: <Reg8: 2, Reg8: 2, function_id: 15156>  # Function: [#15156  of 12 bytes]: 3 params @ offset 0x00269c66
     // USED → r2 = function_15156;
     // CODE → addr:145 | <Call3>: <Reg8: 3, Reg8: 3, Reg8: 4, Reg8: 2, Reg8: 5>

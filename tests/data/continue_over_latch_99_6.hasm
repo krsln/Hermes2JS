@@ -1,0 +1,44 @@
+
+=> [Function #6 "f" of 110 bytes]: 2 params, frame size=11, strict=0, exc handler=1, debug info=1  @ offset 0x000003c4
+  [Exception handlers: [start=0x20, end=0x2b, target=0x44] ]
+  [Debug offsets: source_locs=0x6a, scope_desc_data=0x432]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 6, UInt8: 1>
+==> 00000003: <LoadConstZero>: <Reg8: 1>
+==> 00000005: <LoadConstZero>: <Reg8: 0>
+==> 00000007: <Less>: <Reg8: 7, Reg8: 1, Reg8: 6>
+==> 0000000b: <LoadConstUInt8>: <Reg8: 5, UInt8: 1>
+==> 0000000e: <LoadConstUInt8>: <Reg8: 4, UInt8: 4>
+==> 00000011: <LoadConstUInt8>: <Reg8: 3, UInt8: 2>
+==> 00000014: <LoadConstZero>: <Reg8: 2>
+==> 00000016: <JmpFalse>: <Addr8: 71, Reg8: 7>  # Address: 0000005d
+==> 00000019: <Mov>: <Reg8: 8, Reg8: 2>
+==> 0000001c: <JStrictEqual>: <Addr8: 51, Reg8: 8, Reg8: 3>  # Address: 0000004f
+==> 00000020: <JLessN>: <Addr8: 24, Reg8: 4, Reg8: 8>  # Address: 00000038
+==> 00000024: <Mov>: <Reg8: 7, Reg8: 0>
+==> 00000027: <AddN>: <Reg8: 0, Reg8: 7, Reg8: 8>
+==> 0000002b: <Mov>: <Reg8: 7, Reg8: 0>
+==> 0000002e: <AddN>: <Reg8: 0, Reg8: 7, Reg8: 5>
+==> 00000032: <AddN>: <Reg8: 7, Reg8: 8, Reg8: 5>
+==> 00000036: <Jmp>: <Addr8: 29>  # Address: 00000053
+==> 00000038: <Mov>: <Reg8: 9, Reg8: 0>
+==> 0000003b: <AddN>: <Reg8: 0, Reg8: 9, Reg8: 5>
+==> 0000003f: <Mov>: <Reg8: 1, Reg8: 8>
+==> 00000042: <Jmp>: <Addr8: 27>  # Address: 0000005d
+==> 00000044: <Catch>: <Reg8: 9>
+==> 00000046: <Mov>: <Reg8: 10, Reg8: 0>
+==> 00000049: <AddN>: <Reg8: 0, Reg8: 10, Reg8: 5>
+==> 0000004d: <Throw>: <Reg8: 9>
+==> 0000004f: <AddN>: <Reg8: 7, Reg8: 8, Reg8: 5>
+==> 00000053: <Mov>: <Reg8: 2, Reg8: 7>
+==> 00000056: <Mov>: <Reg8: 1, Reg8: 2>
+==> 00000059: <JLess>: <Addr8: -64, Reg8: 1, Reg8: 6>  # Address: 00000019
+==> 0000005d: <Mov>: <Reg8: 2, Reg8: 0>
+==> 00000060: <NewArray>: <Reg8: 0, UInt16: 2>
+==> 00000064: <DefineOwnInDenseArray>: <Reg8: 0, Reg8: 2, UInt8: 0>
+==> 00000068: <DefineOwnInDenseArray>: <Reg8: 0, Reg8: 1, UInt8: 1>
+==> 0000006c: <Ret>: <Reg8: 0>
+
+

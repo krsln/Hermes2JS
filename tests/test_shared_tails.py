@@ -1199,10 +1199,10 @@ def test_both_tests_that_jump_to_the_tail_reach_it():
 
     assert "goto" not in out
     # `n()` runs when the state is not writable AND when the second test holds
-    assert out.count("r0 = n();") == 1
+    assert out.count("n();") == 1
     assert 'if ("writable" === r3)' in out
     assert "if (!r2) {" in out
-    assert out.index("r0 = r2(r0, n);") < out.index("r0 = n();")
+    assert out.index("r2(r0, n);") < out.index("n();")
 
 
 # ----------------------------------------------------------------------------------------------------
@@ -1347,7 +1347,7 @@ def test_the_tail_behind_a_try_is_copied_for_the_test_that_skips_it():
 
     assert "goto" not in out
     assert "} catch (caughtException) {" in out
-    assert 'if ("_result" in r0 && r0._result != null) {\n            r2 = r0;\n            r1 = r2._result;\n        } else {\n            r1 = r0;' in out
+    assert 'if ("_result" in r0 && r0._result != null) {\n            r1 = r0._result;\n        } else {\n            r1 = r0;' in out
 
 
 def test_the_instanceof_test_that_falls_into_the_new_set_is_one_if():
@@ -1488,5 +1488,5 @@ def test_the_aborted_arm_is_an_else_that_returns():
     assert "goto" not in out
     assert "if (!r4.aborted) {" in out
     # the arm ends in its own `return`: without it the code after it would run for an aborted signal as well
-    arm = out[out.index("r1 = q.call(0, function_14099, r1, r5);"):]
+    arm = out[out.index("q.call(0, function_14099, r1, r5);"):]
     assert arm.lstrip().split("\n")[1].strip() == "return undefined;"

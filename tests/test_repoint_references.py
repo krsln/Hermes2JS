@@ -847,9 +847,7 @@ Bytecode listing:
 def test_chained_or_fold_does_not_drop_the_inner_call():
     out = render(HEADER, 13033)
 
-    # Three references to the inner closure survive the chained-OR fold: two
-    # bare references (the folded ternary in the assignment and in the `if`
-    # condition) and the call `function_13037(r0)`. (The closure used to be
-    # named `function_13037(param1)` - its arity baked into the name - which
-    # made a plain reference read like a call.)
-    assert len(re.findall(r"\bfunction_13037\b", out)) == 3
+    # The closure is named twice, in the default of `headerLeft`, and the call is still made. It goes through the
+    # register: `headerLeft` may have been passed in, so the callee is not the default closure (F-431).
+    assert "r13 = r2(r0);" in out
+    assert len(re.findall(r"\bfunction_13037\b", out)) == 2

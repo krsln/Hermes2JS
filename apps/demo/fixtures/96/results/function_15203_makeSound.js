@@ -18,8 +18,6 @@ function makeSound() {
     r0 = r0[1];
     // CODE → addr: 32 | <GetByIdShort>: <Reg8: 6, Reg8: 0, UInt8: 3, string_id: 107>  # String: 'default' (Identifier)
     r6 = r0.default;
-    // CODE → addr: 37 | <GetEnvironment>: <Reg8: 0, UInt8: 0>
-    r0 = getEnvironment(0);
     // CODE → addr: 40 | <LoadFromEnvironment>: <Reg8: 10, Reg8: 0, UInt8: 0>
     r10 = Dog;
     // CODE → addr: 44 | <LoadConstUndefined>: <Reg8: 0>
@@ -37,7 +35,7 @@ function makeSound() {
     // CODE → addr: 62 | <NewArray>: <Reg8: 3, UInt16: 0>
     r3 = [];
     // CODE → addr: 66 | <Call2>: <Reg8: 3, Reg8: 4, Reg8: 0, Reg8: 3>
-    r3 = r4(r3);
+    r4(r3);
     // CODE → addr: 71 | <TryGetById>: <Reg8: 5, Reg8: 2, UInt8: 1, string_id: 99>  # String: 'console' (Identifier)
     // USED → r5 = console;
     // CODE → addr: 77 | <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 2, string_id: 90>  # String: 'log' (Identifier)

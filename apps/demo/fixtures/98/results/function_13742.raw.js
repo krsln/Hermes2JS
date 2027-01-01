@@ -27,12 +27,12 @@ async function _anon_0_simpleAsyncTest() {
     // CODE → addr:224 | <LoadConstUInt8>: <Reg8: 7, UInt8: 42>
     // USED → r7 = 42;
     // CODE → addr:227 | <Call2>: <Reg8: 7, Reg8: 8, Reg8: 9, Reg8: 7>
-    await r7[0].call(0, 42);
+    r0 = await r7[0].call(0, 42);
     // ──────────────── Block 5 ──────────────── 
     // CODE → addr: 67 | <LoadFromEnvironment>: <Reg8: 5, Reg8: 1, UInt8: 0>
     r5 = r1[0];
     // CODE → addr: 71 | <StoreToEnvironment>: <Reg8: 5, UInt8: 0, Reg8: 0>
-    r1[0][0] = param2;
+    r1[0][0] = r0;
     // CODE → addr: 75 | <GetGlobalObject>: <Reg8: 7>
     // USED → r7 = globalThis;
     // CODE → addr: 77 | <TryGetById>: <Reg8: 11, Reg8: 7, UInt8: 0, string_id: 108>  # String: 'console' (Identifier)

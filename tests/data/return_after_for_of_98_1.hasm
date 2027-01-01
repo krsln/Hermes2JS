@@ -1,0 +1,32 @@
+
+=> [Function #1 "a" of 72 bytes]: 2 params, frame size=11, strict=0, exc handler=1, debug info=1  @ offset 0x0000022e
+  [Exception handlers: [start=0x2f, end=0x37, target=0x37] ]
+  [Debug offsets: source_locs=0x41, scope_desc_data=0x276]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 5, UInt8: 1>
+==> 00000003: <LoadConstFalse>: <Reg8: 0>
+==> 00000005: <LoadConstZero>: <Reg8: 4>
+==> 00000007: <Less>: <Reg8: 6, Reg8: 4, Reg8: 5>
+==> 0000000b: <LoadConstUInt8>: <Reg8: 3, UInt8: 1>
+==> 0000000e: <LoadConstUndefined>: <Reg8: 1>
+==> 00000010: <JmpFalse>: <Addr8: 54, Reg8: 6>  # Address: 00000046
+==> 00000013: <NewArrayWithBuffer>: <Reg8: 7, UInt16: 3, UInt16: 3, UInt16: 0>  # Array: [1, 2, 3]
+==> 0000001b: <IteratorBegin>: <Reg8: 8, Reg8: 7>
+==> 0000001e: <Mov>: <Reg8: 6, Reg8: 4>
+==> 00000021: <Mov>: <Reg8: 9, Reg8: 7>
+==> 00000024: <IteratorNext>: <Reg8: 9, Reg8: 8, Reg8: 9>
+==> 00000028: <Mov>: <Reg8: 10, Reg8: 8>
+==> 0000002b: <JStrictEqual>: <Addr8: 19, Reg8: 10, Reg8: 1>  # Address: 0000003e
+==> 0000002f: <JStrictNotEqual>: <Addr8: 6, Reg8: 9, Reg8: 6>  # Address: 00000035
+==> 00000033: <LoadConstTrue>: <Reg8: 0>
+==> 00000035: <Jmp>: <Addr8: -20>  # Address: 00000021
+==> 00000037: <Catch>: <Reg8: 7>
+==> 00000039: <IteratorClose>: <Reg8: 8, UInt8: 1>
+==> 0000003c: <Throw>: <Reg8: 7>
+==> 0000003e: <AddN>: <Reg8: 4, Reg8: 6, Reg8: 3>
+==> 00000042: <JLess>: <Addr8: -47, Reg8: 4, Reg8: 5>  # Address: 00000013
+==> 00000046: <Ret>: <Reg8: 0>
+
+

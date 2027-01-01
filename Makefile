@@ -7,6 +7,7 @@
 # outside a venv, so the targets below use .venv automatically when it exists.
 setup:
 	python3 -m venv .venv
+	.venv/bin/python -m pip install --upgrade pip
 	.venv/bin/python -m pip install -e ".[dev]"
 
 PYTHON := $(if $(wildcard .venv/bin/python),.venv/bin/python,python)

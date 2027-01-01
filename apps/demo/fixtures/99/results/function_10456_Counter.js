@@ -24,8 +24,6 @@ function Counter() {
         r2.#__private_1__ = r3[5];
         // CODE → addr: 31 | <LoadFromEnvironment>: <Reg8: 4, Reg8: 3, UInt8: 6>
         // USED → r4 = r3[6];
-        // CODE → addr: 35 | <LoadConstZero>: <Reg8: 0>
-        r0 = 0;
         // CODE → addr: 37 | <AddOwnPrivateBySym>: <Reg8: 2, Reg8: 0, Reg8: 4>
         r2.#__private_0__ = r3[6];
         // CODE → addr: 41 | <GetGlobalObject>: <Reg8: 4>
@@ -40,8 +38,6 @@ function Counter() {
         console.log("__BC:Classes/PrivateStaticTests/Counter/constructor");
         // CODE → addr: 63 | <LoadFromEnvironment>: <Reg8: 5, Reg8: 3, UInt8: 2>
         r5 = r3[2];
-        // CODE → addr: 67 | <LoadFromEnvironment>: <Reg8: 4, Reg8: 3, UInt8: 4>
-        r4 = r3[4];
         // CODE → addr: 71 | <GetOwnPrivateBySym>: <Reg8: 3, Reg8: 5, UInt8: 1, Reg8: 4>
         r3 = r3[2].#__private_4__;
         // CODE → addr: 76 | <Inc>: <Reg8: 3, Reg8: 3>

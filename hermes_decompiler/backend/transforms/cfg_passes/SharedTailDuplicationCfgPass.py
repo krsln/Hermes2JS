@@ -33,7 +33,7 @@ import dataclasses
 
 from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
-from hermes_decompiler.backend.transforms.shared import repoint_node
+from hermes_decompiler.backend.transforms.shared import TRIVIAL_NODE_TYPES, repoint_node
 from hermes_decompiler.ir.expressions import Identifier
 from hermes_decompiler.ir.terminators import (
     TerminatorConditionalBranch,
@@ -101,6 +101,213 @@ class SharedTailDuplicationCfgPass:
                 copied += 1
 
         return copied
+
+    def copy_fallen_into_tails(self) -> int:
+        """`case 1: a = 10; case 2: a += 1; break;` - the block of `case 2` is fallen into by `case 1` and jumped to
+        by its own test, while that test's other way goes round it to the end of the `switch`. No `if` can hold
+        that (the block would run on every way), so each way in gets its own copy of it."""
+        protected = self._protected_blocks()
+        copied = 0
+
+        for tail in list(self.cfg.blocks):
+            if protected and not self._same_handlers(tail, protected):
+                continue
+
+            if not self._is_fallen_into_and_gone_round(tail):
+                continue
+
+            faller = self.cfg.blocks[self.cfg.blocks.index(tail) - 1]
+            ways = [faller, *(p for p in tail.predecessors if p is not faller)]
+            disagreed = self._reads_the_ways_disagree_on(tail, ways)
+
+            if disagreed is None:
+                continue
+
+            self._name_the_reads(self._copy_per_way(tail, ways), *disagreed)
+            copied += 1
+
+        return copied
+
+    def _reads_the_ways_disagree_on(self, tail: BasicBlock, ways: list[BasicBlock]) -> tuple | None:
+        """`(frozen, definitions)` for the registers `tail` reads: IR generation put the value the falling way
+        left into the tail's expressions (`r1 * 3` as `10 * 3`), which is wrong in the copies the other ways get.
+        `frozen` pairs such a value with its register, `definitions` are the writes that have to print for the
+        names to hold something. None when that cannot be done without running a write twice."""
+        latest = self._writes_at_the_end_of(ways[0])
+        own: set[int] = set()
+        written: list = []  # the values the tail computes itself
+        frozen: list = []
+        registers: set[int] = set()
+
+        for instruction in tail.instructions:
+            pending = [n for n in (instruction.value, instruction.statement) if n is not None]
+
+            while pending:
+                node = pending.pop()
+
+                if isinstance(node, Identifier):
+                    named = node.name[1:]
+                    if node.name[:1] == "r" and named.isdigit() and int(named) not in own:
+                        registers.add(int(named))
+                    continue
+
+                if any(node is value for value in written):
+                    continue
+
+                holders = [n for n, write in latest.items() if write.value is node and n not in own]
+
+                if holders:
+                    disagreeing = [n for n in holders if not self._ways_agree(ways, n)]
+                    if len(disagreeing) > 1:
+                        return None
+                    if disagreeing:
+                        frozen.append((node, disagreeing[0]))
+                        registers.add(disagreeing[0])
+                    continue
+
+                pending.extend(_children(node))
+
+            if instruction.dest_reg is not None:
+                own.add(instruction.dest_reg)
+                written.append(instruction.value)
+
+        definitions = []
+
+        for register in registers:
+            for way in ways:
+                writes = self._reaching_writes(way, register)
+                if writes is None:
+                    return None
+                definitions.extend(writes)
+
+        if any(w.definition_used and not isinstance(w.value, TRIVIAL_NODE_TYPES) for w in definitions):
+            return None
+
+        return frozen, definitions
+
+    @staticmethod
+    def _writes_at_the_end_of(block: BasicBlock) -> dict:
+        """Register -> its last write on the straight run of blocks that ends with `block`."""
+        latest: dict = {}
+        seen: set = set()
+
+        while block not in seen:
+            seen.add(block)
+
+            for instruction in reversed(block.instructions):
+                if instruction.dest_reg is not None and instruction.value is not None:
+                    latest.setdefault(instruction.dest_reg, instruction)
+
+            if len(block.predecessors) != 1:
+                break
+
+            block = block.predecessors[0]
+
+        return latest
+
+    @staticmethod
+    def _reaching_writes(block: BasicBlock, register: int) -> list | None:
+        """The writes of `register` that reach the end of `block`; None when a way there has none."""
+        found: list = []
+        seen: set = set()
+        pending = [block]
+
+        while pending:
+            current = pending.pop()
+
+            if current in seen:
+                continue
+
+            seen.add(current)
+            write = next((i for i in reversed(current.instructions) if i.dest_reg == register), None)
+
+            if write is not None:
+                found.append(write)
+            elif not current.predecessors:
+                return None
+            else:
+                pending.extend(current.predecessors)
+
+        return found
+
+    def _ways_agree(self, ways: list[BasicBlock], register: int) -> bool:
+        values: list = []
+
+        for way in ways:
+            writes = self._reaching_writes(way, register)
+            if writes is None:
+                return False
+            values.extend(w.value for w in writes)
+
+        return all(v is not None and v.structurally_equal(values[0]) for v in values)
+
+    @staticmethod
+    def _name_the_reads(clones: list, frozen: list, definitions: list) -> None:
+        for write in definitions:
+            write.definition_used = False
+
+        for clone, memo in clones:
+            for instruction in clone.instructions:
+                for original, register in frozen:
+                    value = memo.get(id(original), original)
+                    name = Identifier(name=f"r{register}")
+
+                    if instruction.value is not None and _holds(instruction.value, value):
+                        instruction.value = repoint_node(instruction.value, value, name, structural=False)[0]
+                    if instruction.statement is not None and _holds(instruction.statement, value):
+                        instruction.statement = repoint_node(instruction.statement, value, name, structural=False)[0]
+
+    def _is_fallen_into_and_gone_round(self, tail: BasicBlock) -> bool:
+        blocks = self.cfg.blocks
+
+        if tail not in blocks or len(tail.predecessors) < 2 or not self._is_short_straight(tail):
+            return False
+
+        index = blocks.index(tail)
+        faller = blocks[index - 1] if index else None
+
+        if faller is None or faller not in tail.predecessors or isinstance(faller.terminator,
+                                                                           TerminatorConditionalBranch):
+            return False
+
+        jumpers = [p for p in tail.predecessors if p is not faller]
+
+        for pred in jumpers:
+            # A plain jump: a copy an earlier split made (`case`s that fall through one another).
+            terminator = pred.terminator
+            if not isinstance(terminator, (TerminatorConditionalBranch, TerminatorJump)):
+                return False
+            if terminator.target != tail.address or terminator.target <= pred.address:
+                return False
+
+        if any(tail.address - 1 - len(jumpers) <= b.address < tail.address for b in blocks):
+            return False  # no free addresses in front of the tail
+
+        end = tail.successors[0]
+
+        # A test whose other way reaches the end without the tail, and which the faller is not behind.
+        return any(
+            self._reaches(other, end, avoiding=tail) and not self._reaches(pred, faller, avoiding=tail)
+            for pred in jumpers if isinstance(pred.terminator, TerminatorConditionalBranch)
+            for other in pred.successors if other is not tail
+        )
+
+    @staticmethod
+    def _reaches(start: BasicBlock, goal: BasicBlock, avoiding: BasicBlock) -> bool:
+        """Whether forward edges lead from `start` to `goal` without entering `avoiding`."""
+        seen = {avoiding}
+        pending = [start]
+
+        while pending:
+            block = pending.pop()
+            if block is goal:
+                return True
+            if block in seen:
+                continue
+            seen.add(block)
+            pending.extend(s for s in block.successors if s.address > block.address)
+
+        return False
 
     def _protected_blocks(self) -> dict[BasicBlock, frozenset]:
         """Block -> the handlers that protect it or start at it (the fragments of a merged range are not looked
@@ -459,16 +666,22 @@ class SharedTailDuplicationCfgPass:
 
         return True
 
-    def _split_per_predecessor(self, tail: BasicBlock) -> bool:
-        blocks = self.cfg.blocks
-
-        if tail not in blocks or len(tail.predecessors) < 3 or len(tail.instructions) > 3:
+    @staticmethod
+    def _is_short_straight(tail: BasicBlock) -> bool:
+        """A few plain instructions that run on into one block further on."""
+        if len(tail.instructions) > 3:
             return False
         if tail.terminator is not None and not isinstance(tail.terminator, TerminatorJump):
             return False
         if any(i.terminator is not None and i.terminator is not tail.terminator for i in tail.instructions):
             return False
-        if len(tail.successors) != 1 or tail.successors[0].address <= tail.address:
+
+        return len(tail.successors) == 1 and tail.successors[0].address > tail.address
+
+    def _split_per_predecessor(self, tail: BasicBlock) -> bool:
+        blocks = self.cfg.blocks
+
+        if tail not in blocks or len(tail.predecessors) < 3 or not self._is_short_straight(tail):
             return False
 
         index = blocks.index(tail)
@@ -499,15 +712,30 @@ class SharedTailDuplicationCfgPass:
         if any(tail.address - len(ways) <= b.address < tail.address for b in blocks):
             return False  # no free addresses in front of the tail
 
+        self._copy_per_way(tail, ways)
+
+        return True
+
+    def _copy_per_way(self, tail: BasicBlock, ways: list[BasicBlock]) -> list:
+        """Replace `tail` by one copy per block of `ways` (its predecessors, the one that falls into it first).
+
+        Returns each copy with the `deepcopy` memo of its values (the original node's id -> the copy's)."""
+        blocks = self.cfg.blocks
+        end = tail.successors[0]
+        faller = ways[0]
+
         first_id = max(b.id for b in blocks) + 1
         clones = []
+        memos = []
 
         for n, pred in enumerate(ways):
             clone = BasicBlock(first_id + n, tail.address - len(ways) + n)
             clone.tail_copy = True
+            memo: dict = {}
+            memos.append(memo)
 
             for instruction in tail.instructions:
-                clone.instructions.append(clone_instruction(instruction, terminator=None))
+                clone.instructions.append(clone_instruction(instruction, terminator=None, memo=memo))
 
             clone.terminator = TerminatorJump(target=end.address)
             clone.successors = [end]
@@ -533,7 +761,7 @@ class SharedTailDuplicationCfgPass:
         tail.predecessors.clear()
         tail.successors.clear()
 
-        return True
+        return list(zip(clones, memos))
 
     @staticmethod
     def _name_the_register_after_the_join(tail: BasicBlock, clones: list[BasicBlock], blocks) -> None:
@@ -573,6 +801,20 @@ class SharedTailDuplicationCfgPass:
                     for duplicate in clone.instructions:
                         if duplicate.dest_reg == instruction.dest_reg:
                             duplicate.definition_used = False
+
+
+def _children(node) -> list:
+    if not dataclasses.is_dataclass(node):
+        return []
+
+    found: list = []
+
+    for field in dataclasses.fields(node):
+        child = getattr(node, field.name)
+        children = child if isinstance(child, tuple) else (child,)
+        found.extend(c for c in children if c is not None and not isinstance(c, (str, int, float, bool)))
+
+    return found
 
 
 def _holds(node, target) -> bool:

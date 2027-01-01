@@ -16,6 +16,8 @@ from .OpcodeTypes import OpcodeContext, ArgsPattern, OperandMode
 
 logger = get_logger(__name__)
 
+_PARAMETER_NAME = re.compile(r"param\d+")
+
 
 class OpcodeHandler(ABC):
     """
@@ -59,6 +61,16 @@ class OpcodeHandler(ABC):
         # would silently stay unregistered too.
         if cls.__dict__.get("_abstract", False):
             return
+
+        # The registry is keyed by class name: a second class with the same name would silently replace the
+        # first handler. A reload of the same module (same qualified name) is not a clash.
+        previous = OpcodeHandler.registry.get(cls.__name__)
+
+        if previous is not None and (type(previous).__module__, type(previous).__qualname__) != (
+                cls.__module__, cls.__qualname__):
+            raise TypeError(
+                f"Two opcode handlers are named {cls.__name__!r}: {type(previous).__module__} and {cls.__module__}"
+            )
 
         OpcodeHandler.registry[cls.__name__] = cls()
 
@@ -144,6 +156,17 @@ class OpcodeHandler(ABC):
             if isinstance(earlier.value, UndefinedLiteral) and earlier.definition.definition_used:
                 earlier.materialize()
 
+    @staticmethod
+    def _restore_skipped_member_read(analysis: AnalysisState, state) -> None:
+        """A branch test names a register two paths merged into: the write the skipping path carries (the one just
+        before the arm's) has to print too. A member read a test already consumed (`r1 = r4._nativeTag` folded
+        into `undefined === r4._nativeTag`) prints nothing else (96/2706 `getNodeFromInstance`: `if (r1)` named a
+        register whose first write was never printed)."""
+        earlier = analysis.history.get(state.definition.name, ())[state.version - 1]
+
+        if isinstance(earlier.value, MemberExpression) and earlier.definition.definition_used:
+            earlier.materialize()
+
     @classmethod
     def get_register_reference(cls, analysis: AnalysisState, reg: int, materialize: bool = True) -> Identifier:
         """Always symbolic - never inlines the defining expression.
@@ -200,6 +223,14 @@ class OpcodeHandler(ABC):
         earlier = analysis.history.get(state.definition.name, ())[state.version - 1]
 
         return earlier.handler == "Mov" and earlier.value != value
+
+    @staticmethod
+    def _string_is_a_merge(analysis: AnalysisState, state) -> bool:
+        """A string constant the `else` arm of a join wrote, read after the join: the read sees both arms."""
+        return bool(
+            isinstance(state.value, StringLiteral) and state.handler == "LoadConstString"
+            and (analysis.is_else_arm_value_passed(state) or analysis.is_overwrite_passed(state))
+        )
 
     @staticmethod
     def _null_is_a_merge(analysis: AnalysisState, state) -> bool:
@@ -298,6 +329,8 @@ class OpcodeHandler(ABC):
 
         if state is None:
             return Identifier(name=f"r{reg}_undefined")
+
+        analysis.note_carried_read(reg, state)
 
         value = state.value
         if value is None:
@@ -403,6 +436,14 @@ class OpcodeHandler(ABC):
             analysis.history.get(state.definition.name, ())[state.version - 1].materialize()
             return Identifier(name=f"r{reg}")
 
+        # `if (c) { r12 = m[2] } else { r12 = "" }` (the `else` arm laid out after the `then` arm's jump) read after the
+        # join: the `""` is what only one path wrote (98/11875 `filterTs6`: `"" === "deg"`).
+        if cls._string_is_a_merge(analysis, state):
+            state.mark_read()
+            state.materialize()
+            analysis.history.get(state.definition.name, ())[state.version - 1].materialize()
+            return Identifier(name=f"r{reg}")
+
         # Try-boundary guard: a read that can throw stays where the `try` put it, so the
         # reader outside the range reads the register (98/13768 `typeof p.aborted`).
         # A register that held another value before the `try` and is written inside it: the reader after the `try` sees
@@ -493,7 +534,31 @@ class OpcodeHandler(ABC):
                 state.materialize()
                 return Identifier(name=f"r{reg}")
 
-            return dataclasses.replace(value)
+            duplicate = dataclasses.replace(value)
+
+            # A read after the join of an arm (`r = a; if (!r) r = 7; [r, b, r]`): the fold that turns the arm
+            # into `a || 7` finds its readers by identity, the only key a literal or a name has, so the arm's
+            # write records this copy of it (F-412). Not for a `Mov`: its value travels on to reads of another
+            # register, which a later merge of that register may not share.
+            if (
+                    isinstance(value, (Literal, Identifier, UndefinedLiteral)) and analysis.is_join_value(state)
+                    and analysis.current_entry is not None and not analysis.current_entry.opcode.startswith("Mov")
+            ):
+                state.definition.reread_copies += (duplicate,)
+
+            return duplicate
+
+        # `var n = "d"; if (a) n = o; var u = n + "?"; push(n)` with `Mov rN, rO` for `n = o`: the second read
+        # prints the arm's write (the scratch pass saw that), so this first one reads `rN` too (F-440).
+        if (
+                isinstance(value, Identifier) and _PARAMETER_NAME.fullmatch(value.name)
+                and state.handler in ("Mov", "MovLong") and state.version > 0 and analysis.is_join_value(state)
+                and analysis.current_entry is not None and not analysis.current_entry.opcode.startswith(("Mov", "Jmp"))
+                and (state.definition.name, state.definition.address) in analysis.printed_definitions
+        ):
+            state.mark_read()
+            state.materialize()
+            return Identifier(name=f"r{reg}")
 
         state.mark_read()
         state.mark_used()
@@ -513,6 +578,19 @@ class OpcodeHandler(ABC):
 
         if state is None:
             return Identifier(name=f"r{reg}_undefined")
+
+        # A class name a `LoadFromEnvironment` resolved is as stable as a global: `r0.prototype` reads `Counter.prototype`
+        # and the load does not have to print for it (96/10441 `createInstance`: `r0 = SharedTransition;`).
+        if (
+                state.handler == "LoadFromEnvironment"
+                and isinstance(state.value, Identifier)
+                and not (state.value.name.startswith("r") and state.value.name[1:].isdigit())
+                and analysis.may_inline(state)
+        ):
+            state.mark_read()
+            state.mark_used()
+
+            return dataclasses.replace(state.value)
 
         # _GET_BY_ARGUMENT_INLINE_OPCODES
         if analysis.may_inline(state) and not cls._parameter_is_rewritten(analysis, state,
@@ -621,6 +699,8 @@ class OpcodeHandler(ABC):
         if state is None:
             return Identifier(name=f"r{reg}_undefined")
 
+        analysis.note_carried_read(reg, state)
+
         # Const-load literals: always safe to inline, regardless of
         # mode - a genuine LoadConstX opcode produces one immutable
         # value that can never be redefined by a loop iteration between
@@ -628,7 +708,7 @@ class OpcodeHandler(ABC):
         # definition being read).
         value = state.value
         # _CONDITION_ARGUMENT_INLINE_OPCODES
-        if analysis.may_inline(state) and not (isinstance(value, NullLiteral) and cls._null_is_a_merge(analysis, state)) and not cls._parameter_is_rewritten(analysis, state,
+        if analysis.may_inline(state) and not (isinstance(value, NullLiteral) and cls._null_is_a_merge(analysis, state)) and not cls._string_is_a_merge(analysis, state) and not cls._parameter_is_rewritten(analysis, state,
                                                                           reg) and state.handler in frozenset({
             "LoadParam",
             "LoadConstZero",

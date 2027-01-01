@@ -195,6 +195,13 @@ def _decode_v96(index: int, raw: bytes) -> FunctionHeaderEntry:
     )
 
 
+def _function_kind(value: int) -> FunctionKind:
+    try:
+        return FunctionKind(value)
+    except ValueError as exc:
+        raise HermesBytecodeError(f"function header: {value} is not a known function kind") from exc
+
+
 def _decode_v98(index: int, raw: bytes) -> FunctionHeaderEntry:
     w1, w2 = struct.unpack_from("<II", raw, 0)
     b1 = raw[8]
@@ -215,7 +222,7 @@ def _decode_v98(index: int, raw: bytes) -> FunctionHeaderEntry:
         strict_mode=bool((flags >> 2) & 1),
         has_exception_handler=bool((flags >> 3) & 1),
         has_debug_info=bool((flags >> 4) & 1),
-        kind=FunctionKind((flags >> 6) & 0b11),
+        kind=_function_kind((flags >> 6) & 0b11),
     )
 
 

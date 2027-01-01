@@ -1,0 +1,22 @@
+
+=> [Function #1 "k" of 54 bytes]: 3 params, frame size=12, strict=0, exc handler=0, debug info=1  @ offset 0x000001bc
+  [Debug offsets: source_locs=0x1d, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 0, UInt8: 2>
+==> 00000003: <LoadConstString>: <Reg8: 1, string_id: 0>  # String: 'd' (String)
+==> 00000007: <LoadParam>: <Reg8: 2, UInt8: 1>
+==> 0000000a: <JmpFalse>: <Addr8: 6, Reg8: 2>  # Address: 00000010
+==> 0000000d: <Mov>: <Reg8: 1, Reg8: 0>
+==> 00000010: <NewArray>: <Reg8: 3, UInt16: 1>
+==> 00000014: <PutOwnByIndex>: <Reg8: 3, Reg8: 1, UInt8: 0>
+==> 00000018: <GetByIdShort>: <Reg8: 0, Reg8: 3, UInt8: 1, string_id: 8>  # String: 'push' (Identifier)
+==> 0000001d: <Call2>: <Reg8: 0, Reg8: 0, Reg8: 3, Reg8: 1>
+==> 00000022: <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 2, string_id: 4>  # String: 'join' (Identifier)
+==> 00000027: <LoadConstString>: <Reg8: 0, string_id: 2>  # String: '|' (String)
+==> 0000002b: <Call2>: <Reg8: 0, Reg8: 2, Reg8: 3, Reg8: 0>
+==> 00000030: <Add>: <Reg8: 0, Reg8: 0, Reg8: 1>
+==> 00000034: <Ret>: <Reg8: 0>
+
+

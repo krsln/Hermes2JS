@@ -9,26 +9,25 @@ from hermes_decompiler.ir.expressions import BinaryExpression, Expression, Unary
 # Condition negation - shared by IfStructurer and BooleanChainFolder
 # ============================================================================
 
+# Only equality flips are exact: with `NaN` or `undefined` on either side all four
+# ordering comparisons are false, so `!(a >= b)` is not `a < b`.
 _INVERSE_COMPARISON: dict[BinaryOperator, BinaryOperator] = {
     BinaryOperator.EQUAL: BinaryOperator.NOT_EQUAL,
     BinaryOperator.NOT_EQUAL: BinaryOperator.EQUAL,
     BinaryOperator.STRICT_EQUAL: BinaryOperator.STRICT_NOT_EQUAL,
     BinaryOperator.STRICT_NOT_EQUAL: BinaryOperator.STRICT_EQUAL,
-    BinaryOperator.LESS_THAN: BinaryOperator.GREATER_EQUAL,
-    BinaryOperator.GREATER_EQUAL: BinaryOperator.LESS_THAN,
-    BinaryOperator.LESS_EQUAL: BinaryOperator.GREATER_THAN,
-    BinaryOperator.GREATER_THAN: BinaryOperator.LESS_EQUAL,
 }
 
-_EQUALITY = frozenset({
-    BinaryOperator.EQUAL, BinaryOperator.NOT_EQUAL, BinaryOperator.STRICT_EQUAL, BinaryOperator.STRICT_NOT_EQUAL,
+_ORDERING = frozenset({
+    BinaryOperator.LESS_THAN, BinaryOperator.LESS_EQUAL,
+    BinaryOperator.GREATER_THAN, BinaryOperator.GREATER_EQUAL,
 })
 
 
 def negate_condition(expr: Expression) -> Expression:
     """
     Produce the logical negation of `expr`, preferring a flipped
-    comparison operator (`!==` instead of `!(===)`) or unwrapping an
+    equality operator (`!==` instead of `!(===)`) or unwrapping an
     existing `!` over a generic `UnaryExpression(NOT, expr)` wrap, to
     match how a human would actually write the condition.
 
@@ -44,6 +43,11 @@ def negate_condition(expr: Expression) -> Expression:
         operator = cast(BinaryOperator, expr.operator)
 
         return BinaryExpression(left=expr.left, operator=_INVERSE_COMPARISON[operator], right=expr.right)
+
+    # A `!` over a NEW comparison node: the passes tell the readers of a value apart by the node, and
+    # the one inside this condition is not a reader of the instruction that built the comparison.
+    if isinstance(expr, BinaryExpression) and expr.operator in _ORDERING:
+        expr = BinaryExpression(left=expr.left, operator=expr.operator, right=expr.right)
 
     return UnaryExpression(UnaryOperator.LOGICAL_NOT, expr)
 
@@ -62,14 +66,23 @@ def negate_for_display(expr: Expression) -> Expression:
 
             return BinaryExpression(left=left, operator=flipped, right=right)
 
-    # Equality flips are exact; `!(a < b)` is not `a >= b` for NaN, so an ordering
-    # comparison written with a `!` keeps it.
-    if isinstance(expr, BinaryExpression) and expr.operator in _INVERSE_COMPARISON and expr.operator not in _EQUALITY:
-        return UnaryExpression(UnaryOperator.LOGICAL_NOT, expr)
-
     return negate_condition(expr)
+
+
+def negated_ordering(expr: object) -> Expression | None:
+    """`a < b` for `!(a < b)` (any of the four ordering comparisons), else None. A printer
+    that has both arms writes this test and swaps them, instead of the `!`."""
+    if not (isinstance(expr, UnaryExpression) and expr.operator == UnaryOperator.LOGICAL_NOT):
+        return None
+
+    operand = expr.operand
+
+    if isinstance(operand, BinaryExpression) and operand.operator in _ORDERING:
+        return operand
+
+    return None
 
 
 def _is_free(original: Expression, negated: Expression) -> bool:
     """The negation is not just a `!` put in front of the original."""
-    return not (isinstance(negated, UnaryExpression) and negated.operand is original)
+    return not (isinstance(negated, UnaryExpression) and negated.operand.structurally_equal(original))

@@ -4,11 +4,30 @@ from typing import Any
 
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import RegionVisitor, LoopRegion
+from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
 from hermes_decompiler.backend.regions.LoopKind import LoopKind
+from hermes_decompiler.ir.expressions import Identifier, Literal
 from hermes_decompiler.ir.statements import ContinueStatement
 from hermes_decompiler.backend.transforms.shared import has_side_effects
 from hermes_decompiler.ir.terminators import TerminatorConditionalBranch, TerminatorJump
 from ._base import RegionPass
+
+
+def body_statements(block: BasicBlock) -> list:
+    """What a latch block still prints in the body after the loop took its update and test."""
+    return [
+        instr for instr in block.instructions
+        if instr.terminator is None and not instr.definition_used
+        and (instr.statement is not None or instr.dest_reg is not None)
+    ]
+
+
+def repeated_copies(statements: list) -> list | None:
+    """The statements once more, for a `continue` that would skip them; `None` unless all are register copies."""
+    if not all(i.statement is None and isinstance(i.value, (Identifier, Literal)) for i in statements):
+        return None
+
+    return [clone_instruction(i, terminator=None, statement=False) for i in statements]
 
 
 class LoopContinueRegionPass(RegionPass, RegionVisitor):
@@ -87,6 +106,22 @@ class LoopContinueRegionPass(RegionPass, RegionVisitor):
             if not self._is_continue_edge(loop, block, target):
                 continue
 
+            # The block the jump goes to prints statements in the body ahead of the update: `continue` would skip
+            # them. From the tail of an arm it is the fall-through into them (F-418).
+            if self._prints_in_body(loop, target):
+                if self._is_tail_of_body(block, loop, target):
+                    self._drop_jump(block, terminator)
+                    continue
+
+                # Elsewhere the way of the jump runs those statements too: register copies are printed again in
+                # front of `continue`; anything else has no `continue` to stand for it and stays a jump (F-443).
+                copies = repeated_copies(body_statements(target))
+
+                if copies is None:
+                    continue
+
+                block.instructions[-1:-1] = copies
+
             self._convert(block, terminator)
 
     def _drop_jumps_into_the_latch_statements(self, loop: LoopRegion) -> None:
@@ -114,12 +149,24 @@ class LoopContinueRegionPass(RegionPass, RegionVisitor):
             ):
                 continue
 
+            self._drop_jump(block, terminator)
+
+    @staticmethod
+    def _drop_jump(block: BasicBlock, terminator) -> None:
+        if block.instructions and block.instructions[-1].terminator is terminator:
             block.instructions.pop()
             block.terminator = None
 
+    def _prints_in_body(self, loop: LoopRegion, block: BasicBlock) -> bool:
+        """Is `block` the last item of the body, with statements of its own left after the loop took its update and
+        test?"""
+        children: list = getattr(loop.body, "children", None) or []
+
+        return bool(children) and children[-1] is block and bool(body_statements(block))
+
     def _is_tail_of_body(self, block: BasicBlock, loop: LoopRegion, latch: BasicBlock) -> bool:
-        """Is `block` the last thing run in its arm, and every `if` holding it the last item of the body (bar the
-        latch, which the body ends with)?"""
+        """Is `block` the last thing run in its arm, and every `if` and `try` block holding it the last item of the
+        body (bar the latch, which the body ends with)?"""
         node: Any = block
         region = self.graph.owner(block)
 
@@ -127,7 +174,12 @@ class LoopContinueRegionPass(RegionPass, RegionVisitor):
             if region is loop:
                 return False
 
-            if region.__class__.__name__ not in ("SequenceRegion", "IfRegion"):
+            if region.__class__.__name__ == "TryRegion":
+                # From the end of the `try` block control leaves the `try` (running its `finally`); a handler's end
+                # is left alone.
+                if node is not getattr(region, "try_body"):
+                    return False
+            elif region.__class__.__name__ not in ("SequenceRegion", "IfRegion"):
                 return False
 
             children = getattr(region, "children", None)

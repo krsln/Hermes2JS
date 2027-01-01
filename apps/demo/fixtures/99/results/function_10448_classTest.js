@@ -21,7 +21,7 @@ function classTest() {
         // CODE → addr: 41 | <LoadConstString>: <Reg8: 8, string_id: 5537>  # String: 'Trying to call a non-function' (String)
         // USED → r8 = "Trying to call a non-function";
         // CODE → addr: 45 | <CallBuiltin>: <Reg8: 4, UInt8: 44, UInt8: 2>  # Built-in function: [#44 throwTypeError]
-        r4 = throwTypeError("Trying to call a non-function");
+        throwTypeError("Trying to call a non-function");
     }
     // ──────────────── Block 2 ──────────────── 
     // CODE → addr: 49 | <GetByIdShort>: <Reg8: 3, Reg8: 3, UInt8: 2, string_id: 3>  # String: 'prototype' (Identifier)
@@ -47,7 +47,7 @@ function classTest() {
     // CODE → addr: 97 | <GetById>: <Reg8: 4, Reg8: 3, UInt8: 3, string_id: 12170>  # String: 'makeSound' (Identifier)
     // USED → r4 = r3.makeSound;
     // CODE → addr:103 | <Call1>: <Reg8: 4, Reg8: 4, Reg8: 3>
-    r4 = r3.makeSound();
+    r3.makeSound();
     // CODE → addr:107 | <TryGetById>: <Reg8: 5, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
     // USED → r5 = console;
     // CODE → addr:113 | <GetByIdShort>: <Reg8: 4, Reg8: 5, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)
@@ -65,7 +65,7 @@ function classTest() {
         // CODE → addr:145 | <LoadConstString>: <Reg8: 8, string_id: 5537>  # String: 'Trying to call a non-function' (String)
         // USED → r8 = "Trying to call a non-function";
         // CODE → addr:149 | <CallBuiltin>: <Reg8: 3, UInt8: 44, UInt8: 2>  # Built-in function: [#44 throwTypeError]
-        r3 = throwTypeError("Trying to call a non-function");
+        throwTypeError("Trying to call a non-function");
     }
     // ──────────────── Block 4 ──────────────── 
     // CODE → addr:153 | <LoadFromEnvironment>: <Reg8: 2, Reg8: 2, UInt8: 4>
@@ -101,11 +101,11 @@ function classTest() {
     // CODE → addr:219 | <GetById>: <Reg8: 2, Reg8: 3, UInt8: 3, string_id: 12170>  # String: 'makeSound' (Identifier)
     // USED → r2 = r3.makeSound;
     // CODE → addr:225 | <Call1>: <Reg8: 2, Reg8: 2, Reg8: 3>
-    r2 = r3.makeSound();
+    r3.makeSound();
     // CODE → addr:229 | <GetById>: <Reg8: 2, Reg8: 3, UInt8: 3, string_id: 12170>  # String: 'makeSound' (Identifier)
     // USED → r2 = r3.makeSound;
     // CODE → addr:235 | <Call1>: <Reg8: 2, Reg8: 2, Reg8: 3>
-    r2 = r3.makeSound();
+    r3.makeSound();
     // CODE → addr:239 | <GetByIdShort>: <Reg8: 3, Reg8: 4, UInt8: 5, string_id: 114>  # String: 'create' (Identifier)
     // USED → r3 = r4.create;
     // CODE → addr:244 | <LoadConstString>: <Reg8: 2, string_id: 3865>  # String: 'Buddy' (String)
@@ -115,7 +115,7 @@ function classTest() {
     // CODE → addr:253 | <GetById>: <Reg8: 2, Reg8: 3, UInt8: 3, string_id: 12170>  # String: 'makeSound' (Identifier)
     // USED → r2 = r3.makeSound;
     // CODE → addr:259 | <Call1>: <Reg8: 2, Reg8: 2, Reg8: 3>
-    r2 = r3.makeSound();
+    r3.makeSound();
     // CODE → addr:263 | <TryGetById>: <Reg8: 3, Reg8: 1, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
     // USED → r3 = console;
     // CODE → addr:269 | <GetByIdShort>: <Reg8: 2, Reg8: 3, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)

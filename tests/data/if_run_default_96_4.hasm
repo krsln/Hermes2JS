@@ -1,0 +1,20 @@
+
+=> [Function #4 "neq" of 38 bytes]: 2 params, frame size=3, strict=0, exc handler=0, debug info=1  @ offset 0x000001e8
+  [Debug offsets: source_locs=0x44, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 2, UInt8: 1>
+==> 00000003: <LoadConstUInt8>: <Reg8: 0, UInt8: 1>
+==> 00000006: <Greater>: <Reg8: 1, Reg8: 2, Reg8: 0>
+==> 0000000a: <JmpFalse>: <Addr8: 6, Reg8: 1>  # Address: 00000010
+==> 0000000d: <LoadConstUInt8>: <Reg8: 0, UInt8: 2>
+==> 00000010: <LoadConstUInt8>: <Reg8: 1, UInt8: 3>
+==> 00000013: <JNotGreater>: <Addr8: 7, Reg8: 2, Reg8: 1>  # Address: 0000001a
+==> 00000017: <LoadConstUInt8>: <Reg8: 0, UInt8: 4>
+==> 0000001a: <LoadConstUInt8>: <Reg8: 1, UInt8: 5>
+==> 0000001d: <JNotGreater>: <Addr8: 7, Reg8: 2, Reg8: 1>  # Address: 00000024
+==> 00000021: <LoadConstUInt8>: <Reg8: 0, UInt8: 6>
+==> 00000024: <Ret>: <Reg8: 0>
+
+

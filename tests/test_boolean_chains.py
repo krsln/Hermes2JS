@@ -36,7 +36,7 @@ def test_the_value_tests_become_one_condition_with_an_else():
     out = _render("and_chain_value_ternary_96_12624.hasm", 12624)
 
     assert "goto label" not in out
-    assert 'if ("params" in r2 && typeof r2.params === "object" && r4.params) {\n        r2 = r4;\n        r1 = r2.params;\n    } else {\n        r1 = {  };\n    }' in out
+    assert 'if ("params" in r2 && typeof r2.params === "object" && r4.params) {\n        r1 = r4.params;\n    } else {\n        r1 = {  };\n    }' in out
 
 
 # ----------------------------------------------------------------------------------------------------
@@ -567,7 +567,7 @@ def test_98_8193_has_no_goto_and_keeps_every_path():
 
     assert "goto label" not in out
     # r10 true: r11 false -> -1, r11 true -> the comparison; r10 false: r11 true -> 1
-    assert "r1 = !r11 ? -1 : r8 >= r9 ? 1 : -1;" in out
+    assert "r1 = !r11 ? -1 : r8 < r9 ? -1 : 1;" in out
     assert "                } else {\n                    r3 = 1;\n                }\n                r1 = r3;" in out
 
 
@@ -722,7 +722,7 @@ def test_the_first_test_of_the_loop_guards_the_whole_body():
     out = _render_6()
 
     assert not re.search(r"if \(1 <= r8\) \{\s*r8 = r12;\s*\}", out)
-    assert re.search(r"if \(1 <= r8\) \{\s*r8 = r12;\s*if \(!\(0 <= r8\)\) \{\s*break;", out)
+    assert re.search(r"if \(!\(1 <= r8\)\) \{\s*break;\s*\}\s*r8 = r12;\s*if \(!\(0 <= r8\)\) \{\s*break;", out)
 
 
 # ----------------------------------------------------------------------------------------------------

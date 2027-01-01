@@ -4,6 +4,7 @@ from typing import Any
 
 import dataclasses
 
+from hermes_decompiler.backend.analysis.RegionLiveness import RegionLiveness
 from hermes_decompiler.backend.analysis.cfg import BasicBlock
 from hermes_decompiler.backend.regions import (
     IfRegion,
@@ -65,11 +66,8 @@ class InductionVariableNamingPass(RegionPass, RegionVisitor):
     matching how far the induction register's OWN lifetime is actually
     known to extend. A `for`-loop's induction register can, in
     principle, still be read after the loop ends too (`for (...) {...}
-    console.log(i)`), but confirming that final value safely would
-    need tracking the register past the loop's own exit, including
-    whichever branch(es) actually exit it (`break`, a natural
-    completion, ...) - not attempted here; a register genuinely read
-    after the loop stays as `rN` there.
+    console.log(i)`): the loop then keeps `rN`, which is what that
+    reader names (`RegionLiveness.live_after_loop`, F-439).
 
     Nested loops each get their own name (`i`, `j`, `k`, ... in
     nesting order) - `self._depth` only increments across a
@@ -97,6 +95,8 @@ class InductionVariableNamingPass(RegionPass, RegionVisitor):
 
     def run(self) -> None:
         self._depth = 0
+        # asked before any rename: it goes by `rN`
+        self._liveness = RegionLiveness(self.graph.root, printed=True)
         self.visit(self.graph.root)
 
     # ------------------------------------------------------------------
@@ -153,8 +153,10 @@ class InductionVariableNamingPass(RegionPass, RegionVisitor):
                 if getattr(instruction, "name", None) != name or instruction.value is None:
                     continue
 
-                # the loop's own update / initializer instruction stays in its block
-                if any(instruction.value is expr or instruction.value.structurally_equal(expr) for expr in own):
+                # The update or initializer left in its block and not printed. A printed write with the same
+                # text is another one (`c = s[e]` read on top of the next element's `c = s[e]`, F-467).
+                if getattr(instruction, "definition_used", False) and any(
+                        instruction.value is expr or instruction.value.structurally_equal(expr) for expr in own):
                     # the update gives the counter its next value again
                     overwritten = False
                     continue
@@ -177,20 +179,6 @@ class InductionVariableNamingPass(RegionPass, RegionVisitor):
             for child in (value if isinstance(value, tuple) else (value,)):
                 if child is not None and not isinstance(child, (str, int, float, bool)) and cls._reads(child, name):
                     return True
-
-        return False
-
-    def _read_after_the_loop(self, node: LoopRegion, register: int) -> bool:
-        """True when an enclosing loop tests `rN`, which the inner loop leaves behind for it."""
-        # An enclosing loop's own test was folded out of its latch block: the block reads nothing any more.
-        ancestor = node.parent
-
-        while ancestor is not None:
-            if isinstance(ancestor, LoopRegion) and ancestor.condition is not None \
-                    and self._reads(ancestor.condition, f"r{register}"):
-                return True
-
-            ancestor = ancestor.parent
 
         return False
 
@@ -223,9 +211,11 @@ class InductionVariableNamingPass(RegionPass, RegionVisitor):
         if self._body_writes(node, old_name):
             return False
 
-        # Code behind the loop reads the register (98/2632: the enclosing `do { } while (null !== r1)`
-        # tests what the inner loop's update left in it): `i` would never hold that value.
-        if self._read_after_the_loop(node, int(old_name[1:])):
+        # Code behind the loop reads the register (`return r7`, or the enclosing `do { } while (null !== r1)` of
+        # 98/2632): `i` would never hold that value.
+        after = self._liveness.live_after_loop(node)
+
+        if after is None or int(old_name[1:]) in after:
             return False
 
         new_name = self._NAMES[self._depth]

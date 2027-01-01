@@ -34,9 +34,10 @@ from __future__ import annotations
 
 import dataclasses
 import re
-from typing import Any
+from typing import Any, cast
 
 from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
+from hermes_decompiler.backend.transforms.shared._repoint import repoint_node, repoint_terminator
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
 from hermes_decompiler.backend.transforms.cfg_passes._generator_dispatch import (
     GeneratorDispatch, SuspendSite, _operands, _STORE_ENV_HANDLERS, _LOAD_ENV_HANDLERS, _LOAD_CONST_HANDLERS,
@@ -191,8 +192,9 @@ class GeneratorStateDispatchCfgPass:
             )
             return False
 
-        # Read BEFORE the rewrite deletes the dispatch prologue it lives in.
+        # Read BEFORE the rewrite deletes the dispatch prologue they live in.
         prelude = self._read_prelude()
+        sent_load = self._read_sent_value_load()
 
         # Nothing above this point touched `cfg`.
         #
@@ -232,10 +234,121 @@ class GeneratorStateDispatchCfgPass:
                 ):
                     entry_block.instructions.insert(0, instruction)
                     restored = True
+        if sent_load is not None:
+            self._bind_resumed_value(sent_load, entry_block, foldable)
+
         self._order_by_control_flow(entry_block)
         self._order_try_blocks()
 
         return True
+
+    def _read_sent_value_load(self) -> OpcodeResult | None:
+        """The `rS = LoadParam 2` of the prologue: what `next(v)` resumes the body with, read by name (`param2`)."""
+        loads = [
+            instruction for block in self.cfg.blocks for instruction in block.instructions
+            if instruction.handler == "LoadParam" and _operands(instruction)[1:2] == [2]
+        ]
+
+        return loads[0] if len(loads) == 1 else None
+
+    @staticmethod
+    def _named(block: BasicBlock, name: str):
+        """Every `Identifier` called `name` that the block's instructions and terminator hold."""
+        trees: list[Node] = [tree for i in block.instructions for tree in (i.value, i.statement) if tree is not None]
+
+        if block.terminator is not None:
+            trees += [
+                value for field in dataclasses.fields(cast(Any, block.terminator))
+                if isinstance(value := getattr(block.terminator, field.name), Node)
+            ]
+
+        while trees:
+            node = trees.pop()
+
+            if isinstance(node, Identifier):
+                if node.name == name:
+                    yield node
+
+                continue
+
+            for field in dataclasses.fields(node):
+                value = getattr(node, field.name)
+                trees += [item for item in (value if isinstance(value, tuple) else (value,)) if isinstance(item, Node)]
+
+    def _bind_resumed_value(self, sent_load: OpcodeResult, entry_block: BasicBlock, foldable: list) -> None:
+        """`x = await y;`: give the suspends whose resumed value is read a register to keep it in (F-423).
+
+        The prologue loads the sent value into a register once, and every read of it - in any continuation - names
+        `param2`, which no signature declares. Registers do not survive a suspend here (the state lives in the
+        environment), so a read between a resume and the next suspend is that suspend's value: it becomes
+        `rS = await y`, and the reads become `rS`. A read ahead of the first suspend (`function.sent`) has no
+        statement to bind it, so then everything stays as it was.
+        """
+        sent = sent_load.value
+        if not isinstance(sent, Identifier):
+            return
+
+        def reads(block: BasicBlock) -> bool:
+            return any(True for _ in self._named(block, sent.name))
+
+        suspends = {site.block.id for site, _, _, _ in foldable}
+
+        def until_suspended(start: BasicBlock) -> list[BasicBlock]:
+            seen, stack = {start.id: start}, [start]
+
+            while stack:
+                block = stack.pop()
+
+                if block.id in suspends:
+                    continue
+
+                for successor in block.successors:
+                    if successor.id not in seen:
+                        seen[successor.id] = successor
+                        stack.append(successor)
+
+            return list(seen.values())
+
+        if any(reads(block) for block in until_suspended(entry_block)):
+            return
+
+        resumed = [
+            result for _, continuation, _, result in foldable
+            if any(reads(block) for block in until_suspended(continuation))
+        ]
+
+        if not resumed:
+            return
+
+        written = [i.dest_reg for block in self.cfg.blocks for i in block.instructions if i.dest_reg is not None]
+        register = sent_load.dest_reg
+
+        if register in written:
+            register = max(written) + 1
+
+        name = Identifier(name=f"r{register}")
+
+        for block in self.cfg.blocks:
+            # One `LoadParam`, but not one object: a handler may name the register's content afresh.
+            for read in list(self._named(block, sent.name)):
+                for instruction in block.instructions:
+                    if instruction.value is not None:
+                        instruction.value = repoint_node(instruction.value, read, name, structural=False)[0]
+
+                    if instruction.statement is not None:
+                        instruction.statement = repoint_node(instruction.statement, read, name, structural=False)[0]
+
+                if block.terminator is not None:
+                    terminator = repoint_terminator(block.terminator, read, name, False)
+
+                    for instruction in block.instructions:
+                        if instruction.terminator is block.terminator:
+                            instruction.terminator = terminator
+
+                    block.terminator = terminator
+
+        for result in resumed:
+            result.dest_reg = register
 
     def _order_try_blocks(self) -> None:
         """`try_blocks` was listed in address order when the CFG was built; the structurer starts the `try` at its

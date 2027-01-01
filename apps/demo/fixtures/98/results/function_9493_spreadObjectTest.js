@@ -15,7 +15,7 @@ function spreadObjectTest() {
     // CODE → addr: 24 | <NewObjectWithBuffer>: <Reg8: 8, UInt16: 61, UInt16: 42665>  # Object: {'x': 1, 'y': 2}
     r8 = { "x": 1, "y": 2 };
     // CODE → addr: 33 | <CallBuiltin>: <Reg8: 3, UInt8: 46, UInt8: 3>  # Built-in function: [#46 copyDataProperties]
-    r3 = copyDataProperties(r5, r8);
+    copyDataProperties(r5, r8);
     // CODE → addr: 37 | <LoadConstUInt8>: <Reg8: 0, UInt8: 3>
     // USED → r0 = 3;
     // CODE → addr: 40 | <DefineOwnById>: <Reg8: 5, Reg8: 0, UInt8: 0, string_id: 6711>  # String: 'z' (Identifier)

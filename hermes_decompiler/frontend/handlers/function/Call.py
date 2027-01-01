@@ -1,5 +1,5 @@
 from hermes_decompiler.ir import Expression
-from hermes_decompiler.frontend.handlers import OpcodeHandler, OpcodeContext, ArgsPattern, sequence, REG, UINT8
+from hermes_decompiler.frontend.handlers import OpcodeHandler, OpcodeContext, ArgsPattern, sequence, REG, UINT8, UINT32
 from hermes_decompiler.frontend.opcode import OpcodeResult
 from hermes_decompiler.ir.expressions import CallExpression, Identifier, MemberExpression, UndefinedLiteral
 
@@ -33,10 +33,8 @@ class Call(OpcodeHandler):
 
         dest_reg, func_reg, num_args = map(int, match.groups())
 
-        highest = max(
-            int(r[1:])
-            for r in ctx.analysis.registers
-        )
+        # No register written yet (a call at the start of a function): `build_invalid_args_result` below.
+        highest = max((int(r[1:]) for r in ctx.analysis.registers), default=-1)
 
         if highest + 1 < num_args:
             return self.build_invalid_args_result(ctx.analysis, ctx.entry)
@@ -63,6 +61,15 @@ class Call(OpcodeHandler):
         ctx.analysis.add_result(result)
 
         return result
+
+
+# Reg8, Reg8, UInt32 (total size 6)
+# DEFINE_OPCODE_3(CallLong, Reg8, Reg8, UInt32)
+# Bytecode 96 only. Not used by apps/testy.
+class CallLong(Call):
+    """`Call` with a 32-bit argument count."""
+
+    ARGUMENTS = ArgsPattern(sequence(REG, REG, UINT32), "Reg8, Reg8, UInt32")
 
 
 # Reg8, Reg8, Reg8 (total size 3)

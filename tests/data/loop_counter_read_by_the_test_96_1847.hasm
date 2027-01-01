@@ -1,0 +1,16 @@
+
+=> [Function #1847 "createLaneMap" of 31 bytes]: 2 params, frame size=13, strict=1, exc handler=0, debug info=0  @ offset 0x00122502
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 3, UInt8: 1>
+==> 00000003: <NewArray>: <Reg8: 0, UInt16: 0>
+==> 00000007: <LoadConstUInt8>: <Reg8: 1, UInt8: 31>
+==> 0000000a: <LoadConstZero>: <Reg8: 2>
+==> 0000000c: <GetByIdShort>: <Reg8: 4, Reg8: 0, UInt8: 1, string_id: 207>  # String: 'push' (Identifier)
+==> 00000011: <Call2>: <Reg8: 4, Reg8: 4, Reg8: 0, Reg8: 3>
+==> 00000016: <Inc>: <Reg8: 2, Reg8: 2>
+==> 00000019: <JGreater>: <Addr8: -13, Reg8: 1, Reg8: 2>  # Address: 0000000c
+==> 0000001d: <Ret>: <Reg8: 0>
+
+

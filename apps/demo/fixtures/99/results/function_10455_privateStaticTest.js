@@ -37,7 +37,7 @@ function privateStaticTest() {
         // CODE → addr:395 | <LoadConstString>: <Reg8: 13, string_id: 3948>  # String: 'Cannot initialize private field twice.' (String)
         // USED → r13 = "Cannot initialize private field twice.";
         // CODE → addr:399 | <CallBuiltin>: <Reg8: 3, UInt8: 44, UInt8: 2>  # Built-in function: [#44 throwTypeError]
-        r3 = throwTypeError("Cannot initialize private field twice.");
+        throwTypeError("Cannot initialize private field twice.");
     } else {
         // ──────────────── Block 3 ──────────────── 
         // CODE → addr: 72 | <LoadConstUndefined>: <Reg8: 1>
@@ -46,8 +46,6 @@ function privateStaticTest() {
         r9.#__private_1__ = r5[5];
         // CODE → addr: 78 | <LoadFromEnvironment>: <Reg8: 10, Reg8: 5, UInt8: 6>
         r10 = r5[6];
-        // CODE → addr: 82 | <LoadConstZero>: <Reg8: 0>
-        r0 = 0;
         // CODE → addr: 84 | <AddOwnPrivateBySym>: <Reg8: 9, Reg8: 0, Reg8: 10>
         r9.#__private_0__ = r5[6];
         // CODE → addr: 88 | <TryGetById>: <Reg8: 7, Reg8: 3, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
@@ -60,8 +58,6 @@ function privateStaticTest() {
         console.log("__BC:Classes/PrivateStaticTests/Counter/constructor");
         // CODE → addr:108 | <LoadFromEnvironment>: <Reg8: 8, Reg8: 5, UInt8: 2>
         r8 = r5[2];
-        // CODE → addr:112 | <LoadFromEnvironment>: <Reg8: 7, Reg8: 5, UInt8: 4>
-        r7 = r5[4];
         // CODE → addr:116 | <GetOwnPrivateBySym>: <Reg8: 6, Reg8: 8, UInt8: 1, Reg8: 7>
         r6 = r5[2].#__private_7__;
         // CODE → addr:121 | <Inc>: <Reg8: 6, Reg8: 6>
@@ -75,7 +71,7 @@ function privateStaticTest() {
             // CODE → addr:141 | <LoadConstString>: <Reg8: 13, string_id: 5537>  # String: 'Trying to call a non-function' (String)
             // USED → r13 = "Trying to call a non-function";
             // CODE → addr:145 | <CallBuiltin>: <Reg8: 6, UInt8: 44, UInt8: 2>  # Built-in function: [#44 throwTypeError]
-            r6 = throwTypeError("Trying to call a non-function");
+            throwTypeError("Trying to call a non-function");
         }
         // ──────────────── Block 5 ──────────────── 
         // CODE → addr:149 | <GetByIdShort>: <Reg8: 6, Reg8: 4, UInt8: 2, string_id: 3>  # String: 'prototype' (Identifier)
@@ -89,7 +85,7 @@ function privateStaticTest() {
             // CODE → addr:387 | <LoadConstString>: <Reg8: 13, string_id: 3948>  # String: 'Cannot initialize private field twice.' (String)
             // USED → r13 = "Cannot initialize private field twice.";
             // CODE → addr:391 | <CallBuiltin>: <Reg8: 3, UInt8: 44, UInt8: 2>  # Built-in function: [#44 throwTypeError]
-            r3 = throwTypeError("Cannot initialize private field twice.");
+            throwTypeError("Cannot initialize private field twice.");
         } else {
             // ──────────────── Block 6 ──────────────── 
             // CODE → addr:168 | <AddOwnPrivateBySym>: <Reg8: 6, Reg8: 1, Reg8: 12>
@@ -111,11 +107,11 @@ function privateStaticTest() {
             // CODE → addr:205 | <GetById>: <Reg8: 6, Reg8: 9, UInt8: 3, string_id: 12688>  # String: 'increment' (Identifier)
             // USED → r6 = r9.increment;
             // CODE → addr:211 | <Call1>: <Reg8: 6, Reg8: 6, Reg8: 9>
-            r6 = r9.increment();
+            r9.increment();
             // CODE → addr:215 | <GetById>: <Reg8: 6, Reg8: 9, UInt8: 3, string_id: 12688>  # String: 'increment' (Identifier)
             // USED → r6 = r9.increment;
             // CODE → addr:221 | <Call1>: <Reg8: 6, Reg8: 6, Reg8: 9>
-            r6 = r9.increment();
+            r9.increment();
             // CODE → addr:225 | <LoadConstUInt8>: <Reg8: 0, UInt8: 200>
             // USED → r0 = 200;
             // CODE → addr:228 | <PutByIdStrict>: <Reg8: 9, Reg8: 0, UInt8: 0, string_id: 253>  # String: 'value' (Identifier)
@@ -161,7 +157,7 @@ function privateStaticTest() {
             // CODE → addr:333 | <GetById>: <Reg8: 5, Reg8: 4, UInt8: 8, string_id: 8458>  # String: 'reset' (Identifier)
             // USED → r5 = r4.reset;
             // CODE → addr:339 | <Call1>: <Reg8: 5, Reg8: 5, Reg8: 4>
-            r5 = r4.reset();
+            r4.reset();
             // CODE → addr:343 | <TryGetById>: <Reg8: 6, Reg8: 3, UInt8: 0, string_id: 109>  # String: 'console' (Identifier)
             // USED → r6 = console;
             // CODE → addr:349 | <GetByIdShort>: <Reg8: 5, Reg8: 6, UInt8: 1, string_id: 146>  # String: 'log' (Identifier)

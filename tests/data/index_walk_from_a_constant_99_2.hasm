@@ -1,0 +1,25 @@
+
+=> [Function #2 "number" of 52 bytes]: 4 params, frame size=8, strict=0, exc handler=0, debug info=1  @ offset 0x000002b2
+  [Debug offsets: source_locs=0x52, scope_desc_data=0x2e6]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 5, UInt8: 1>
+==> 00000003: <LoadParam>: <Reg8: 4, UInt8: 2>
+==> 00000006: <LoadParam>: <Reg8: 3, UInt8: 3>
+==> 00000009: <LoadConstUInt8>: <Reg8: 1, UInt8: 1>
+==> 0000000c: <LoadConstZero>: <Reg8: 0>
+==> 0000000e: <Mov>: <Reg8: 2, Reg8: 1>
+==> 00000011: <GetByVal>: <Reg8: 7, Reg8: 4, Reg8: 2>
+==> 00000015: <Mov>: <Reg8: 6, Reg8: 2>
+==> 00000018: <JStrictEqual>: <Addr8: 26, Reg8: 7, Reg8: 3>  # Address: 00000032
+==> 0000001c: <GetByVal>: <Reg8: 7, Reg8: 4, Reg8: 6>
+==> 00000020: <JStrictEqual>: <Addr8: 13, Reg8: 7, Reg8: 0>  # Address: 0000002d
+==> 00000024: <GetByVal>: <Reg8: 2, Reg8: 5, Reg8: 6>
+==> 00000028: <JmpTrue>: <Addr8: -23, Reg8: 2>  # Address: 00000011
+==> 0000002b: <Ret>: <Reg8: 0>
+==> 0000002d: <LoadConstUInt8>: <Reg8: 0, UInt8: 2>
+==> 00000030: <Ret>: <Reg8: 0>
+==> 00000032: <Ret>: <Reg8: 1>
+
+

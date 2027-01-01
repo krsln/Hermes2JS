@@ -2,6 +2,74 @@
 
 ## [Unreleased]
 
+## - 2027-01-01
+
+### Added
+
+* Added region-tree liveness analysis to determine whether register values remain live after an instruction, accounting
+  for branches, loops, switches, `break`, `continue`, and exception handlers.
+* Added dead pure-store elimination for unused assignments, including dead call-result assignments and removable
+  environment reads.
+* Added handlers for 12 previously unsupported or unhandled opcodes, including long variants and slot-based property
+  access.
+* Added a `Debugger` opcode handler that emits a JavaScript `debugger` statement.
+* Added explicit tracking of opcodes that intentionally remain without handlers, with reasons documented in the handler
+  registry.
+* Added regression coverage for loop counter updates, loop exits, branch joins, register reads, switch fall-through,
+  destructuring, and opcode handling.
+
+### Changed
+
+* Improved register liveness and value propagation across control-flow joins, copied registers, and loop boundaries.
+* Improved copy folding by using region-tree liveness in addition to CFG-level liveness.
+* Improved dead-store elimination to remove assignments whose values are never read, while preserving calls and other
+  potentially side-effecting expressions.
+* Improved loop reconstruction, including loop counter updates, induction-variable handling, `break` and `continue`
+  paths, and loop-condition evaluation.
+* Improved handling of `for-in` loops, nested loops, and exits that cross loop or switch boundaries.
+* Improved conditional and boolean expression reconstruction, including nested branches and short-circuit conditions.
+* Improved generator and async reconstruction, including resumed values and control-flow paths around suspension.
+* Improved destructuring and default-value handling across branches and exception-handling regions.
+* Improved switch reconstruction, including mixed case types, fall-through paths, and loop exits inside switch
+  statements.
+* Improved opcode handler registration by detecting duplicate handler names.
+* Improved invalid call handling so calls with no previously written registers produce an invalid-call diagnostic
+  instead of crashing.
+* Updated Hermes 96, 98, and 99 demo outputs and regression fixtures.
+* Updated findings documentation and metrics with the latest analysis and regression results.
+
+### Fixed
+
+* Fixed missing register assignments when a branch reads a value that was written on another control-flow path.
+* Fixed unsafe register-copy folding that could remove a value still needed by a later reader.
+* Fixed dead-store elimination around inlined instructions, preventing removal of assignments still referenced by
+  generated expressions.
+* Fixed loop counters and update expressions that could be lost during conditional folding.
+* Fixed loop conditions that read stale values from previous iterations.
+* Fixed `break` and `continue` reconstruction when exits cross nested loops, switches, or shared control-flow paths.
+* Fixed loop reconstruction cases where statements after an exit were lost, duplicated, or executed on the wrong path.
+* Fixed `for-in` and `for-of` reconstruction involving carried values, iterator cleanup, and nested exits.
+* Fixed switch reconstruction where mixed case types or fall-through paths caused case branches to be lost.
+* Fixed conditional expressions and boolean chains that could resolve to the wrong operand or lose a branch's value.
+* Fixed generator and async resumed-value handling in complex control-flow paths.
+* Fixed destructuring and default-value reconstruction involving holes, rest elements, and nested conditions.
+* Fixed opcode handler gaps for several previously unsupported opcodes and long variants.
+* Fixed a potential handler crash when a call is encountered before any register has been written.
+
+### Testing
+
+* Updated or added 51 regression test modules.
+* Added or updated 98 Hermes assembly fixtures.
+* Updated 180 demo files across the Hermes 96, 98, and 99 fixture sets.
+* Added regression tests for region-tree liveness, dead pure stores, register-copy folding, and opcode handler coverage.
+* Added tests for loop updates, nested loop exits, `break` and `continue`, switch fall-through, and register reads after
+  control-flow joins.
+* Documented full-section warning counts:
+    * Hermes 96: 63 → 58.
+    * Hermes 98: 60 → 52.
+    * Hermes 99: 68 → 56.
+* Latest documented test run: 1,840 passed.
+
 ## - 2026-12-15
 
 ### Added

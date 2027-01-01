@@ -1,0 +1,23 @@
+
+=> [Function #9 "j" of 56 bytes]: 3 params, frame size=12, strict=0, exc handler=0, debug info=1  @ offset 0x00000446
+  [Debug offsets: source_locs=0x1b9, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 0, UInt8: 2>
+==> 00000003: <LoadConstString>: <Reg8: 3, string_id: 9>  # String: 'd' (Identifier)
+==> 00000007: <LoadParam>: <Reg8: 1, UInt8: 1>
+==> 0000000a: <JmpFalse>: <Addr8: 6, Reg8: 1>  # Address: 00000010
+==> 0000000d: <Mov>: <Reg8: 3, Reg8: 0>
+==> 00000010: <NewArray>: <Reg8: 1, UInt16: 0>
+==> 00000014: <NewArray>: <Reg8: 2, UInt16: 2>
+==> 00000018: <PutOwnByIndex>: <Reg8: 2, Reg8: 0, UInt8: 0>
+==> 0000001c: <PutOwnByIndex>: <Reg8: 2, Reg8: 3, UInt8: 1>
+==> 00000020: <GetByIdShort>: <Reg8: 0, Reg8: 1, UInt8: 1, string_id: 16>  # String: 'push' (Identifier)
+==> 00000025: <Call2>: <Reg8: 0, Reg8: 0, Reg8: 1, Reg8: 3>
+==> 0000002a: <NewArray>: <Reg8: 0, UInt16: 2>
+==> 0000002e: <PutOwnByIndex>: <Reg8: 0, Reg8: 2, UInt8: 0>
+==> 00000032: <PutOwnByIndex>: <Reg8: 0, Reg8: 1, UInt8: 1>
+==> 00000036: <Ret>: <Reg8: 0>
+
+

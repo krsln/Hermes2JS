@@ -1,0 +1,21 @@
+
+=> [Function #1 "plain" of 44 bytes]: 2 params, frame size=5, strict=0, exc handler=0, debug info=0  @ offset 0x00000134
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 4, UInt8: 1>
+==> 00000003: <LoadConstUInt8>: <Reg8: 2, UInt8: 1>
+==> 00000006: <JStrictEqual>: <Addr8: 29, Reg8: 2, Reg8: 4>  # Address: 00000023
+==> 0000000a: <LoadConstUInt8>: <Reg8: 0, UInt8: 7>
+==> 0000000d: <LoadConstUInt8>: <Reg8: 3, UInt8: 2>
+==> 00000010: <Mov>: <Reg8: 1, Reg8: 0>
+==> 00000013: <JStrictEqual>: <Addr8: 19, Reg8: 3, Reg8: 4>  # Address: 00000026
+==> 00000017: <LoadConstUInt8>: <Reg8: 3, UInt8: 3>
+==> 0000001a: <JStrictNotEqual>: <Addr8: 16, Reg8: 3, Reg8: 4>  # Address: 0000002a
+==> 0000001e: <LoadConstUInt8>: <Reg8: 0, UInt8: 30>
+==> 00000021: <Jmp>: <Addr8: 9>  # Address: 0000002a
+==> 00000023: <LoadConstUInt8>: <Reg8: 1, UInt8: 10>
+==> 00000026: <AddN>: <Reg8: 0, Reg8: 1, Reg8: 2>
+==> 0000002a: <Ret>: <Reg8: 0>
+
+

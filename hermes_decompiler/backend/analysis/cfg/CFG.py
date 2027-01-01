@@ -19,6 +19,8 @@ class CFG:
     folded_values: list
     unresolved_dispatch: bool
     sibling_loop_exits: bool
+    refused_sibling_exits: bool
+    test_moved_past_code: bool
     loop_stubs: bool
     finally_copy_addresses: set
 
@@ -32,6 +34,13 @@ class CFG:
         self.post_dominator_tree: "PostDominatorTree | None" = None
 
         self.exception_handlers: list[dict] = []
+
+        # `if`s whose arm jumps over what the tree runs behind them, and the blocks copied for them (F-435).
+        self.skipped_joins: int = 0
+        self.fallen_into_copies: int = 0
+
+        # (copy, replacement) pairs the merge folds recorded; applied by `apply_reread_repoints`.
+        self.reread_repoints: list[tuple] = []
 
         # dest_reg -> [(address, BasicBlock, OpcodeResult), ...]
         # Entries are stored in program order. Unlike

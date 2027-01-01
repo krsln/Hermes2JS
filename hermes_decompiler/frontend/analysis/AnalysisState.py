@@ -9,6 +9,25 @@ from hermes_decompiler.ir.expressions import (
 from hermes_decompiler.ir.memory import may_alias, read_members, stored_member
 from .RegisterState import RegisterState
 
+def _register_names(node: Any) -> set[int]:
+    """The numbers of the registers an expression names (`r30.presentation` -> {30})."""
+    names: set[int] = set()
+    stack = [node]
+
+    while stack:
+        current = stack.pop()
+
+        if isinstance(current, Identifier) and re.fullmatch(r"r\d+", current.name):
+            names.add(int(current.name[1:]))
+
+        children = getattr(current, "children", None)
+
+        if callable(children):
+            stack.extend(children())
+
+    return names
+
+
 _MEMBER_OR_PARAMETER_LOADS = frozenset({"LoadParam", "LoadParamLong", "GetById", "GetByIdShort", "GetByIdLong", "GetByVal"})
 
 
@@ -54,6 +73,7 @@ class AnalysisState:
         # strictly inside one is skipped on the path that takes the jump, so
         # a write there is conditional (see `_is_phi_write`).
         self.skip_ranges: list[tuple[int, int]] = []
+        self.jump_operands: dict[int, tuple[int, ...]] = {}
         # `LoadConstNull R` addresses that default `R` after a jump testing it (`if (R == null) R = null`).
         self.default_null_writes: set[int] = set()
         self.chain_tail_writes: set[int] = set()
@@ -68,6 +88,9 @@ class AnalysisState:
         # Bare reads in a loop of a register the loop rewrites below the read (`(name, address)`): a write of that
         # register further down the same loop is what the read sees on the next iteration, so it prints.
         self.loop_top_reads: list[tuple[str, int]] = []
+        # Reads in a loop of a value from in front of it, of a register the loop rewrites (`(name, address)`):
+        # what a branch test below must not fold the rewrite away from (F-468, `next_iteration_reads`).
+        self.carried_reads: list[tuple[str, int]] = []
         # Every definition of each register, in order. `RegisterState.version`
         # is the index into this list, so `history[name][v + 1:]` is exactly
         # what redefined version `v` (see `stale_kind`).
@@ -354,6 +377,54 @@ class AnalysisState:
             start < address < end < current for start, end in self.skip_ranges
         )
 
+    def is_else_arm_value_passed(self, state: RegisterState) -> bool:
+        """The definition starts an `else` arm (a forward jump lands exactly on it) and the `then` arm's jump over
+        it ended BEFORE the current read: the register holds what either arm wrote, so the arm's value alone is not
+        what it holds (`if (c) { r12 = m[2] } else { r12 = "" }` read after the join, 98/11875). A default
+        (`r = a; if (!r) r = "x"`) is skipped by its jump, not landed on, so it is not this shape."""
+        current = self.current_address
+
+        if current is None or state.version == 0:
+            return False
+
+        address = state.definition.address
+
+        # (two constants fold into one `?:`, which needs the value inlined: `c ? "black" : "white"`)
+        if self.history.get(state.definition.name, ())[state.version - 1].handler.startswith("LoadConst"):
+            return False
+
+        return (
+            any(end == address for _, end in self.skip_ranges)
+            and any(start < address < end < current for start, end in self.skip_ranges)
+        )
+
+    def is_overwrite_passed(self, state: RegisterState) -> bool:
+        """A one-path write whose skipped span ended BEFORE the read, over an earlier definition holding something
+        else; the skipping jump is a compare that does not read the register (96/14160)."""
+        current = self.current_address
+
+        if current is None or state.version == 0:
+            return False
+
+        address = state.definition.address
+        earlier = self.history.get(state.definition.name, ())[state.version - 1]
+
+        # (two constants fold into one `?:`, which needs the value inlined: `c ? "black" : "white"`)
+        if earlier.value == state.value or earlier.handler.startswith("LoadConst"):
+            return False
+
+        register = int(state.definition.name[1:])
+        # ...and not of what the earlier value was copied from (`r4 = r2; if (r2 === "exps:") r4 = "https:"`).
+        sources = _register_names(earlier.value)
+
+        return any(
+            start < address < end < current
+            and start in self.jump_operands
+            and register not in self.jump_operands[start]
+            and not sources.intersection(self.jump_operands[start])
+            for start, end in self.skip_ranges
+        )
+
     def is_nested_join_value(self, state: RegisterState) -> bool:
         """The definition sits inside two or more forward jumps that all end at or
         before the current read, and an earlier definition exists: three or more
@@ -435,6 +506,23 @@ class AnalysisState:
             and (definition_address is None or not start <= definition_address <= end)
             and any(start <= write <= end for write in self.loop_carried_writes.get(f"r{reg}", ()))
             for start, end in self.loop_ranges
+        )
+
+    def note_carried_read(self, reg: int, state: RegisterState) -> None:
+        """Records the read being handled if it sits in a loop that rewrites `reg` and takes the value
+        from in front of it."""
+        if self.current_address is not None and self.is_rewritten_in_loop(reg, state.definition.address):
+            self.carried_reads.append((f"r{reg}", self.current_address))
+
+    def next_iteration_reads(self, state: RegisterState) -> bool:
+        """True if `state` is written in a loop that reads the register above the write (`c = n.child;
+        do { c.id ...; c = c.sibling } while (c)`): the statement is what the next iteration reads."""
+        name, written, current = state.definition.name, state.definition.address, self.current_address
+
+        return current is not None and any(
+            read_name == name and read < written
+            and any(start <= read and written <= end and start <= current <= end for start, end in self.loop_ranges)
+            for read_name, read in self.carried_reads
         )
 
     def is_unsafe_loop_register(self, reg: int, definition_address: int) -> bool:

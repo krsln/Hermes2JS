@@ -1,0 +1,20 @@
+
+=> [Function #3 "whileDec" of 37 bytes]: 2 params, frame size=7, strict=0, exc handler=0, debug info=1  @ offset 0x000005f1
+  [Debug offsets: source_locs=0xad, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 4, UInt8: 1>
+==> 00000003: <LoadConstZero>: <Reg8: 3>
+==> 00000005: <Greater>: <Reg8: 5, Reg8: 4, Reg8: 3>
+==> 00000009: <LoadConstUInt8>: <Reg8: 1, UInt8: 1>
+==> 0000000c: <LoadConstUInt8>: <Reg8: 2, UInt8: 2>
+==> 0000000f: <Mov>: <Reg8: 0, Reg8: 1>
+==> 00000012: <JmpFalse>: <Addr8: 17, Reg8: 5>  # Address: 00000023
+==> 00000015: <MulN>: <Reg8: 1, Reg8: 1, Reg8: 2>
+==> 00000019: <Dec>: <Reg8: 4, Reg8: 4>
+==> 0000001c: <Mov>: <Reg8: 0, Reg8: 1>
+==> 0000001f: <JGreater>: <Addr8: -10, Reg8: 4, Reg8: 3>  # Address: 00000015
+==> 00000023: <Ret>: <Reg8: 0>
+
+

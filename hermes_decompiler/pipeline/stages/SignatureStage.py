@@ -1,9 +1,14 @@
+import re
+
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.core.Naming import to_js_identifier
 from hermes_decompiler.pipeline.PipelineContext import PipelineContext
 from hermes_decompiler.pipeline.PipelineStage import PipelineStage
 
 logger = get_logger(__name__)
+
+# `<LoadParam>: <Reg8: 6, UInt8: 2>`: the index counts `this` as 0.
+_LOADED_PARAMETER = re.compile(r"<LoadParam(?:Long)?>: <Reg8: \d+, UInt(?:8|32): (\d+)>")
 
 
 class SignatureStage(PipelineStage):
@@ -23,12 +28,6 @@ class SignatureStage(PipelineStage):
         # another function's name already gets (see CreateGenerator.py/
         # CreateGeneratorClosure.py/CreateClosure.py).
         context.function_name = to_js_identifier(function_name)
-
-        param_count = metadata.get('param_count', 0)
-        context.params = [
-            f"param{i}"
-            for i in range(1, param_count)
-        ]
 
         # This only detects "is *some* flavor of generator", not "is async".
         #
@@ -89,4 +88,25 @@ class SignatureStage(PipelineStage):
             # header is the only signal available.
             context.is_generator = True
 
+        context.params = self._parameters(context, joined)
+
         return context
+
+    @staticmethod
+    def _parameters(context: PipelineContext, joined: str) -> list[str]:
+        """`param1`..`paramN`, up to the highest one the header counts or the body loads.
+
+        The header counts `this` and the parameters up to the first default or rest one (the `length` of the
+        function); the body loads those behind it all the same (F-413). Not so in a lowered generator body (hbc97+,
+        no `StartGenerator`): what it loads beyond the header is the resume protocol's value and action, which the
+        fold into `yield` consumes.
+        """
+        param_count = context.analysis.metadata.get('param_count', 0)
+        facts = context.creator_facts
+        lowered_generator_body = facts is not None and facts.is_generator and '<StartGenerator>' not in joined
+
+        if not lowered_generator_body:
+            loaded = max(map(int, _LOADED_PARAMETER.findall(joined)), default=0)
+            param_count = max(param_count, loaded + 1)
+
+        return [f"param{i}" for i in range(1, param_count)]

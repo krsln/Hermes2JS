@@ -15,7 +15,7 @@ from hermes_decompiler.backend.regions import (
 )
 from hermes_decompiler.core.logging import get_logger
 from hermes_decompiler.ir import AssignmentOperator, Node
-from hermes_decompiler.ir.Operators import UnaryOperator
+from hermes_decompiler.ir.Operators import BinaryOperator, UnaryOperator
 from hermes_decompiler.ir.expressions import (
     Expression,
     UnaryExpression,
@@ -25,7 +25,9 @@ from hermes_decompiler.ir.expressions import (
     NumericLiteral, NullLiteral,
     UndefinedLiteral, StringLiteral, BooleanLiteral,
 )
-from hermes_decompiler.backend.transforms.shared import has_side_effects, substitute_register
+from hermes_decompiler.backend.transforms.shared import (
+    has_side_effects, is_dead_around, is_dead_from, reads_operand, substitute_register,
+)
 from hermes_decompiler.backend.transforms.shared._repoint import _reads_register_by_name
 from hermes_decompiler.ir.statements import BreakStatement
 from hermes_decompiler.ir.terminators import TerminatorConditionalBranch
@@ -37,6 +39,25 @@ _SAFE_INIT_VALUE_TYPES = (
     NumericLiteral, StringLiteral, BooleanLiteral,
     NullLiteral, UndefinedLiteral, Identifier,  # Identifier = plain register/Mov copy
 )
+
+
+_NEGATED_EQUALITY = {
+    BinaryOperator.STRICT_NOT_EQUAL: BinaryOperator.STRICT_EQUAL,
+    BinaryOperator.NOT_EQUAL: BinaryOperator.EQUAL,
+}
+
+
+def _test_of(condition: Expression | None, negated: bool) -> tuple[Expression | None, bool]:
+    """`condition`, negated or not, with its `!`s counted out, so that two spellings of one test compare equal."""
+    while isinstance(condition, UnaryExpression) and condition.operator == UnaryOperator.LOGICAL_NOT:
+        condition, negated = condition.operand, not negated
+
+    if isinstance(condition, BinaryExpression) and isinstance(condition.operator, BinaryOperator) \
+            and condition.operator in _NEGATED_EQUALITY:
+        condition = dataclasses.replace(condition, operator=_NEGATED_EQUALITY[condition.operator])
+        negated = not negated
+
+    return condition, negated
 
 
 class _IfRegionsOf(RegionVisitor):
@@ -111,6 +132,11 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
     `for (init; cond; update)` header instead of leaving those slots
     empty.
     """
+
+    def __init__(self, graph, cfg, flow) -> None:
+        super().__init__(graph, cfg)
+        # the flow before structuring: which registers the way around a loop still reads
+        self.flow = flow
 
     def run(self) -> None:
         self.visit(self.graph.root)
@@ -489,6 +515,8 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             self._break_at_end_of_body(loop)
             return False
 
+        self._note_code_behind_the_latch(loop, latch)
+
         if update_block is not None and self._consume_guard(
                 latch, loop, LoopKind.FOR, update_block=update_block):
             if not self._settle_as_for(loop, update_block):
@@ -501,6 +529,15 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             return True
 
         return False
+
+    def _note_code_behind_the_latch(self, loop: LoopRegion, latch: BasicBlock) -> None:
+        """Code follows the latch in the body (`goto` targets laid out behind it): a test moved to the end of the
+        loop is run by the paths through that code too, which left the loop before. Recorded, so that the
+        sibling-exit retry does not choose such a tree (F-465, 98/3523 `parseURL`)."""
+        children = loop.body.children
+
+        if latch in children and children[-1] is not latch:
+            self.cfg.test_moved_past_code = True
 
     def _settle_as_for(self, loop: LoopRegion, update_block: BasicBlock) -> bool:
         """`_consume_guard` took the latch as a `for` guard: True when the loop stays a `for` (header
@@ -515,6 +552,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         safe = (
                 induction_reg is not None
                 and self._condition_boundary_registers_safe(loop, induction_reg)
+                and not self._tests_a_scratch_register(loop, induction_reg)
         )
 
         if safe:
@@ -537,7 +575,8 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
 
                 # A definition laid out AFTER the header only reaches it over an outer loop's back edge, never on
                 # the first entry (96/2131: `r15 = r13.return` further down feeds `for (; r15 < r13; )`).
-                if definition is None or definition.address > loop.header_block.address:
+                # Nor does one folded into its readers: it is not printed, the header would read it unset (F-459).
+                if definition is None or definition.definition_used or definition.address > loop.header_block.address:
                     safe = False
 
         if safe:
@@ -549,6 +588,77 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
             return True
 
         return False
+
+    def _tests_a_scratch_register(self, loop: LoopRegion, reg: int) -> bool:
+        """The register the latch tests is a temporary of the body, not a loop variable: nothing in the loop reads what
+        it holds on entry, and the guard in front neither reads it nor tests the value it starts with. A header would
+        test that unrelated value first (F-462: `for (; r25 > 0; r25 = r39.length)` with the default shape in `r25`,
+        so the loop never ran)."""
+        header = loop.header_block
+
+        if not is_dead_from(self.flow, header.id, reg):
+            return False
+
+        inside = {block.id for block in loop.body.covered_blocks}
+
+        for bid, successors, instructions in self.flow.blocks:
+            if bid in inside or header.id not in successors or not instructions:
+                continue
+
+            branch = instructions[-1].terminator
+
+            if isinstance(branch, TerminatorConditionalBranch) and (
+                    reads_operand(instructions[-1], reg)
+                    or self._tests_the_first_value(loop, reg, branch.condition, branch.target != header.address)
+            ):
+                return False
+
+        return True
+
+    def _tests_the_first_value(self, loop: LoopRegion, reg: int, guard: Expression, negated: bool) -> bool:
+        """The guard makes the loop's test with the value `reg` starts with: `if (0 < n)` for `r7 = 0; r7 < r3`
+        (F-439). The other side of the comparison is `_condition_boundary_registers_safe`'s question."""
+        definition = self._find_pre_loop_definition(loop, reg)
+
+        if definition is None or definition.value is None:
+            return False
+
+        entry_test, entry_negated = _test_of(guard, negated)
+        loop_test, loop_negated = _test_of(loop.condition, False)
+        tested = repr(Identifier(name=f"r{reg}"))
+
+        if entry_negated != loop_negated:
+            return False
+
+        if repr(loop_test) == tested:
+            operands: list[Expression] = [entry_test] if entry_test is not None else []
+        elif isinstance(entry_test, BinaryExpression) and isinstance(loop_test, BinaryExpression) \
+                and entry_test.operator == loop_test.operator:
+            operands = [
+                getattr(entry_test, side) for side in ("left", "right") if repr(getattr(loop_test, side)) == tested
+            ]
+        else:
+            return False
+
+        first = self._value_in_front(loop, definition.value)
+
+        return any(self._value_in_front(loop, operand) == first for operand in operands)
+
+    def _value_in_front(self, loop: LoopRegion, value: Expression) -> str:
+        """`value` as text, followed back through the copies made in front of the loop (`r56 = r39; r39 = 0`)."""
+        seen: set[str] = set()
+
+        while isinstance(value, Identifier) and value.name[:1] == "r" and value.name[1:].isdigit() \
+                and value.name not in seen:
+            seen.add(value.name)
+            definition = self._find_pre_loop_definition(loop, int(value.name[1:]))
+
+            if definition is None or not isinstance(definition.value, _SAFE_INIT_VALUE_TYPES):
+                break
+
+            value = definition.value
+
+        return repr(value)
 
     def _demote_to_do_while(self, loop: LoopRegion, latch: BasicBlock) -> None:
         """The `for` reading was rejected: the same condition, checked after the body."""
@@ -644,9 +754,17 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
     def _definition_is_read_elsewhere(self, loop: LoopRegion, reg: int, definition) -> bool:
         """True when something other than the (already extracted) loop
         condition may read what `definition` writes to `r{reg}`: code after it
-        in bytecode order, or the loop's own code before it - reached through
-        the back edge - up to the next write of the register."""
+        in bytecode order, or the loop's own code up to and including it -
+        reached through the back edge - up to the next write of the register.
+        The definition itself counts: `r2 = r2 + 1` reads what the previous
+        iteration wrote, so folding it into the condition would drop the
+        update (F-410)."""
         if _reads_register_by_name(self.cfg, reg, definition.address):
+            return True
+
+        # A test behind the loop an `if` already took into its region (`if (r2 !== r10)`) is in no instruction any
+        # more (99/3616 `parseUrlencoded`): ask the flow as it was before structuring.
+        if any(not is_dead_around(self.flow, latch.id, loop.header_block.id, reg) for latch in loop.latches):
             return True
 
         loop_instructions = sorted(
@@ -654,7 +772,7 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
                 instruction
                 for block in loop.covered_blocks
                 for instruction in block.instructions
-                if instruction.address < definition.address
+                if instruction.address <= definition.address
             ),
             key=lambda instruction: instruction.address,
         )
@@ -1218,6 +1336,10 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
         The fix: decide at the most recent write - use it if its type
         is safe, otherwise leave loop.initializer as None (empty
         header slot, still correct) - and never look further back.
+
+        The write also stays where it is when the block ends with the
+        loop's entry guard and the path around the loop reads the
+        register: in the header it would not run there (F-439).
         """
         header = loop.header_block
 
@@ -1254,6 +1376,12 @@ class LoopConditionRegionPass(RegionPass, RegionVisitor):
                     instruction.value is not None
                     and isinstance(instruction.value, _SAFE_INIT_VALUE_TYPES)
             ):
+                if not is_dead_around(self.flow, predecessor.id, header.id, induction_reg):
+                    # It stays in front of the guard, so it has to print even when the guard's test took its value in.
+                    instruction.definition_used = False
+                    instruction.definition_pinned = True
+                    return
+
                 loop.initializer = AssignmentExpression(
                     left=Identifier(name=f"r{induction_reg}"),
                     operator=AssignmentOperator.ASSIGN,

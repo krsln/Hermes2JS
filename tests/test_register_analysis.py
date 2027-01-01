@@ -536,7 +536,7 @@ def test_arm_write_read_by_a_mov_is_printed_and_the_reader_names_the_register():
     code = _code(_SCROLL_TO_HASM, 5704)
 
     assert "if (!r5) {\n            r5 = 0;\n        }" in code
-    assert "r0 = r2.scrollTo(r2, r3, r5, r4, r9);" in code  # the Mov `r11 = r5` folds into the call that reads it
+    assert "r2.scrollTo(r2, r3, r5, r4, r9);" in code  # the Mov `r11 = r5` folds into the call that reads it
     assert "if (!r5) {\n        }" not in code
 
 
@@ -933,7 +933,7 @@ def test_a_copied_temporary_that_is_read_later_stays():
     hasm = (Path(__file__).parent / "data" / "live_temporary_copy_96_599.hasm").read_text(encoding="utf-8")
     out = Decompiler.render(Decompiler.build_context(hasm, 599, strict=False), verbose=False, raw=False)
 
-    assert "r0 = [];\n    r3 = arraySpread(r0, r4, 0);" in out  # the window copy `r12 = r0` folds into the call
+    assert "r0 = [];\n    arraySpread(r0, r4, 0);" in out  # the window copy `r12 = r0` folds into the call
     assert "r12 = [];" not in out
 
 
@@ -955,7 +955,7 @@ def test_a_copy_read_once_by_the_next_instruction_is_folded_into_the_read():
     hasm = (Path(__file__).parent / "data" / "copy_forward_96_12859.hasm").read_text()
     code = Decompiler.render(Decompiler.build_context(hasm, 12859, strict=False), verbose=False, raw=False)
 
-    assert "r6 = copyDataProperties(r0, r8);" in code
+    assert "copyDataProperties(r0, r8);" in code
     assert "r9" not in code
 
 
@@ -969,7 +969,7 @@ def test_a_window_copy_is_folded_past_the_other_copies_that_fill_the_window():
     hasm = (Path(__file__).parent / "data" / "copy_forward_window_96_11733.hasm").read_text()
     code = Decompiler.render(Decompiler.build_context(hasm, 11733, strict=False), verbose=False, raw=False)
 
-    assert "r6 = arraySpread(r0, r7, 0);" in code
+    assert "arraySpread(r0, r7, 0);" in code
     assert "r13 = r0;" not in code and "r12 = r7;" not in code
 
 
@@ -1057,3 +1057,24 @@ def test_a_ternary_is_not_folded_into_its_own_alternate_again():
 
     assert "undefined : arguments.length <= 0 ? undefined" not in code
     assert "r3 = arguments.length <= 0 ? undefined : arguments[0];" in code
+
+
+def test_a_string_written_by_one_arm_of_a_join_is_not_inlined_into_later_reads():
+    """98/11875 `filterTs6`: `r12 = ""` on one arm and `r12 = r6[2]` on the other; the tests after the join printed
+    `"" === "deg"`, `"" !== "px"` and so on, as if the unit were always empty."""
+    hasm = (Path(__file__).parent / "data" / "string_merge_after_else_arm_98_11875.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 11875, strict=False), verbose=False, raw=False)
+
+    assert '"" === "deg"' not in code
+    assert '"" !== "px"' not in code
+    assert 'r12 === "deg"' in code
+
+
+def test_a_copy_whose_reader_was_inlined_elsewhere_stays_printed():
+    """96/10399 `start`: `r6 = r5; r7 = r6.id; r6 = fn; r6 = r9.addListener(r7, r6)`. `r7 = r6.id` is inlined into the
+    call, which holds its own copy of the expression; folding the copy into the instruction left the call naming
+    an `r6` nothing assigned (found while the region-tree liveness was wired in)."""
+    hasm = (Path(__file__).parent / "data" / "copy_read_by_inlined_reader_96_10399.hasm").read_text()
+    code = Decompiler.render(Decompiler.build_context(hasm, 10399, strict=False), verbose=False, raw=False)
+
+    assert "r6 = r5;\n        r6 = r9.addListener(r6.id, function_10400);" in code

@@ -60,3 +60,17 @@ class CreateClosure(OpcodeHandler):
 class CreateClosureLongIndex(CreateClosure):
     def handle(self, ctx: OpcodeContext) -> OpcodeResult:
         return super().handle(ctx)
+
+
+# Reg8, Reg8, UInt16 (function_id) (total size 4)
+# DEFINE_OPCODE_3(CreateAsyncClosure, Reg8, Reg8, UInt16)
+# Bytecode 96 only. Not used by apps/testy.
+class CreateAsyncClosure(CreateClosure):
+    """The closure of an `async` function: printed as the bare function reference like `CreateClosure` (the
+    `async` is the function's own kind)."""
+
+
+# Reg8, Reg8, UInt32 (function_id) (total size 6)
+# DEFINE_OPCODE_3(CreateAsyncClosureLongIndex, Reg8, Reg8, UInt32)
+class CreateAsyncClosureLongIndex(CreateAsyncClosure):
+    pass

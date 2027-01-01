@@ -14,8 +14,6 @@ function increment() {
     console.log("__BC:Classes/PrivateStaticTests/Counter/increment");
     // CODE → addr: 25 | <GetParentEnvironment>: <Reg8: 0, UInt8: 0>
     r0 = getParentEnvironment(0);
-    // CODE → addr: 28 | <LoadFromEnvironment>: <Reg8: 1, Reg8: 0, UInt8: 6>
-    r1 = r0[6];
     // CODE → addr: 32 | <GetOwnPrivateBySym>: <Reg8: 0, Reg8: 2, UInt8: 0, Reg8: 1>
     r0 = this.#__private_1__;
     // CODE → addr: 37 | <Inc>: <Reg8: 0, Reg8: 0>

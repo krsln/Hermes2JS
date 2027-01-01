@@ -88,6 +88,9 @@ class HermesAnalysis(AnalysisState, RetryLadder):
     @staticmethod
     def _run_layout_passes(cfg: CFG, rung: _Rung) -> None:
         """The CFG passes of one retry rung: the copies of shared returns/tails, then the layout fix-ups."""
+        if rung.fallen_into_tails:
+            cfg.fallen_into_copies = SharedTailDuplicationCfgPass(cfg).copy_fallen_into_tails()
+
         if rung.copies:
             SharedReturnDuplicationCfgPass(
                 cfg, widen=rung.widen, statements=rung.statements, own_values=rung.own_values
@@ -159,7 +162,9 @@ class HermesAnalysis(AnalysisState, RetryLadder):
         EnvArrayDestructuringCfgPass(cfg).run()
         self._run_layout_passes(cfg, rung)
         # The last rung also lets one loop exit be a `break` while others leave for the same block (LoopBreakStructurer).
-        cfg.sibling_loop_exits = rung.sibling_loop_exits
+        cfg.sibling_loop_exits = rung.sibling_loop_exits or self._force_sibling_exits
+        cfg.refused_sibling_exits = False
+        cfg.test_moved_past_code = False
         cfg.loop_stubs = rung.loop_stubs
         cfg.verify()
         cfg.compute_dominators()
@@ -177,12 +182,20 @@ class HermesAnalysis(AnalysisState, RetryLadder):
         cfg.compute_loops()
 
         self._lost_edges = 0
+        self._skipped_joins = 0
+        self._fallen_into_copies = 0
+        self._refused_sibling_exits = False
+        self._test_moved_past_code = False
 
         if raw:
             root = SequenceStructurer(cfg).run()
         else:
             root = StructuralAnalyzer(cfg).build()
             self._lost_edges = getattr(cfg, "lost_edges", 0)
+            self._skipped_joins = cfg.skipped_joins
+            self._fallen_into_copies = cfg.fallen_into_copies
+            self._refused_sibling_exits = cfg.refused_sibling_exits
+            self._test_moved_past_code = cfg.test_moved_past_code
 
         lines = JSEmitter(verbose).emit(root, labeled_exits=labeled_exits)
 

@@ -1,0 +1,49 @@
+
+=> [Function #1 "k1" of 142 bytes]: 2 params, frame size=26, strict=0, exc handler=0, debug info=1  @ offset 0x000001ce
+  [Debug offsets: source_locs=0x29, scope_desc_data=0x25c]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 6, UInt8: 1>
+==> 00000003: <LoadConstZero>: <Reg8: 3>
+==> 00000005: <LoadConstUInt8>: <Reg8: 2, UInt8: 1>
+==> 00000008: <LoadConstUInt8>: <Reg8: 4, UInt8: 3>
+==> 0000000b: <LoadConstString>: <Reg8: 11, string_id: 1>  # String: '.' (String)
+==> 0000000f: <LoadConstUInt8>: <Reg8: 5, UInt8: 2>
+==> 00000012: <LoadConstZero>: <Reg8: 0>
+==> 00000014: <LoadConstZero>: <Reg8: 10>
+==> 00000016: <LoadConstZero>: <Reg8: 7>
+==> 00000018: <GetByIdShort>: <Reg8: 8, Reg8: 6, UInt8: 0, string_id: 8>  # String: 'indexOf' (Identifier)
+==> 0000001d: <Call3>: <Reg8: 13, Reg8: 8, Reg8: 6, Reg8: 11, Reg8: 7>
+==> 00000023: <Mov>: <Reg8: 1, Reg8: 0>
+==> 00000026: <Mov>: <Reg8: 15, Reg8: 10>
+==> 00000029: <Mov>: <Reg8: 9, Reg8: 7>
+==> 0000002c: <JNotLess>: <Addr8: 9, Reg8: 13, Reg8: 3>  # Address: 00000035
+==> 00000030: <GetByIdShort>: <Reg8: 13, Reg8: 6, UInt8: 1, string_id: 7>  # String: 'length' (Identifier)
+==> 00000035: <Mov>: <Reg8: 8, Reg8: 15>
+==> 00000038: <JStrictEqual>: <Addr8: 48, Reg8: 13, Reg8: 9>  # Address: 00000068
+==> 0000003c: <Mov>: <Reg8: 12, Reg8: 13>
+==> 0000003f: <JNotLessN>: <Addr8: 21, Reg8: 1, Reg8: 5>  # Address: 00000054
+==> 00000043: <GetByVal>: <Reg8: 14, Reg8: 6, Reg8: 13>
+==> 00000047: <Mov>: <Reg8: 8, Reg8: 15>
+==> 0000004a: <Mov>: <Reg8: 9, Reg8: 13>
+==> 0000004d: <JStrictNotEqual>: <Addr8: 27, Reg8: 14, Reg8: 11>  # Address: 00000068
+==> 00000051: <Inc>: <Reg8: 12, Reg8: 13>
+==> 00000054: <AddN>: <Reg8: 0, Reg8: 1, Reg8: 2>
+==> 00000058: <Mov>: <Reg8: 10, Reg8: 12>
+==> 0000005b: <Mov>: <Reg8: 7, Reg8: 10>
+==> 0000005e: <Mov>: <Reg8: 8, Reg8: 7>
+==> 00000061: <Mov>: <Reg8: 9, Reg8: 8>
+==> 00000064: <JLessN>: <Addr8: -76, Reg8: 0, Reg8: 4>  # Address: 00000018
+==> 00000068: <GetByVal>: <Reg8: 10, Reg8: 6, Reg8: 9>
+==> 0000006c: <LoadConstString>: <Reg8: 7, string_id: 4>  # String: 'none' (String)
+==> 00000070: <LoadConstString>: <Reg8: 6, string_id: 0>  # String: '-' (String)
+==> 00000074: <JStrictNotEqual>: <Addr8: 8, Reg8: 10, Reg8: 6>  # Address: 0000007c
+==> 00000078: <LoadConstString>: <Reg8: 7, string_id: 5>  # String: 'pre' (String)
+==> 0000007c: <NewArray>: <Reg8: 6, UInt16: 3>
+==> 00000080: <DefineOwnInDenseArray>: <Reg8: 6, Reg8: 9, UInt8: 0>
+==> 00000084: <DefineOwnInDenseArray>: <Reg8: 6, Reg8: 8, UInt8: 1>
+==> 00000088: <DefineOwnInDenseArray>: <Reg8: 6, Reg8: 7, UInt8: 2>
+==> 0000008c: <Ret>: <Reg8: 6>
+
+

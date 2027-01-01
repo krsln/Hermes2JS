@@ -1,0 +1,47 @@
+
+=> [Function #4 "d" of 122 bytes]: 2 params, frame size=17, strict=0, exc handler=0, debug info=1  @ offset 0x000002e0
+  [Debug offsets: source_locs=0x52, scope_desc_data=0x35a]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 16, UInt8: 1>
+==> 00000003: <LoadConstZero>: <Reg8: 10>
+==> 00000005: <Less>: <Reg8: 15, Reg8: 10, Reg8: 16>
+==> 00000009: <LoadConstUInt8>: <Reg8: 9, UInt8: 1>
+==> 0000000c: <LoadConstUInt8>: <Reg8: 13, UInt8: 4>
+==> 0000000f: <LoadConstUInt8>: <Reg8: 14, UInt8: 2>
+==> 00000012: <LoadConstZero>: <Reg8: 3>
+==> 00000014: <LoadConstZero>: <Reg8: 4>
+==> 00000016: <LoadConstZero>: <Reg8: 5>
+==> 00000018: <LoadConstZero>: <Reg8: 12>
+==> 0000001a: <LoadConstZero>: <Reg8: 11>
+==> 0000001c: <JmpFalse>: <Addr8: 76, Reg8: 15>  # Address: 00000068
+==> 0000001f: <Mov>: <Reg8: 7, Reg8: 3>
+==> 00000022: <Mov>: <Reg8: 6, Reg8: 4>
+==> 00000025: <Mov>: <Reg8: 8, Reg8: 5>
+==> 00000028: <JStrictEqual>: <Addr8: 31, Reg8: 6, Reg8: 14>  # Address: 00000047
+==> 0000002c: <Mov>: <Reg8: 11, Reg8: 6>
+==> 0000002f: <Mov>: <Reg8: 10, Reg8: 8>
+==> 00000032: <Mov>: <Reg8: 12, Reg8: 7>
+==> 00000035: <JLessN>: <Addr8: 51, Reg8: 13, Reg8: 12>  # Address: 00000068
+==> 00000039: <AddN>: <Reg8: 0, Reg8: 7, Reg8: 6>
+==> 0000003d: <AddN>: <Reg8: 2, Reg8: 6, Reg8: 9>
+==> 00000041: <AddN>: <Reg8: 1, Reg8: 8, Reg8: 6>
+==> 00000045: <Jmp>: <Addr8: 13>  # Address: 00000052
+==> 00000047: <AddN>: <Reg8: 2, Reg8: 6, Reg8: 9>
+==> 0000004b: <AddN>: <Reg8: 0, Reg8: 7, Reg8: 9>
+==> 0000004f: <Mov>: <Reg8: 1, Reg8: 8>
+==> 00000052: <Mov>: <Reg8: 3, Reg8: 0>
+==> 00000055: <Mov>: <Reg8: 4, Reg8: 2>
+==> 00000058: <Mov>: <Reg8: 5, Reg8: 1>
+==> 0000005b: <Mov>: <Reg8: 12, Reg8: 3>
+==> 0000005e: <Mov>: <Reg8: 10, Reg8: 5>
+==> 00000061: <Mov>: <Reg8: 11, Reg8: 4>
+==> 00000064: <JLess>: <Addr8: -69, Reg8: 11, Reg8: 16>  # Address: 0000001f
+==> 00000068: <NewArray>: <Reg8: 16, UInt16: 3>
+==> 0000006c: <DefineOwnInDenseArray>: <Reg8: 16, Reg8: 10, UInt8: 0>
+==> 00000070: <DefineOwnInDenseArray>: <Reg8: 16, Reg8: 11, UInt8: 1>
+==> 00000074: <DefineOwnInDenseArray>: <Reg8: 16, Reg8: 12, UInt8: 2>
+==> 00000078: <Ret>: <Reg8: 16>
+
+

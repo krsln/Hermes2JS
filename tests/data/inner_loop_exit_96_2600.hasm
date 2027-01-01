@@ -1,0 +1,77 @@
+
+=> [Function #2600 "getHostSibling" of 295 bytes]: 2 params, frame size=22, strict=1, exc handler=0, debug info=0  @ offset 0x001422c0
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 10, UInt8: 1>
+==> 00000003: <LoadConstUInt8>: <Reg8: 9, UInt8: 2>
+==> 00000006: <LoadConstUInt8>: <Reg8: 8, UInt8: 18>
+==> 00000009: <LoadConstUInt8>: <Reg8: 7, UInt8: 6>
+==> 0000000c: <LoadConstUInt8>: <Reg8: 6, UInt8: 5>
+==> 0000000f: <LoadConstUInt8>: <Reg8: 5, UInt8: 4>
+==> 00000012: <LoadConstNull>: <Reg8: 0>
+==> 00000014: <GetEnvironment>: <Reg8: 4, UInt8: 0>
+==> 00000017: <LoadConstUndefined>: <Reg8: 3>
+==> 00000019: <GetByIdShort>: <Reg8: 2, Reg8: 10, UInt8: 1, string_id: 225>  # String: 'sibling' (Identifier)
+==> 0000001e: <Mov>: <Reg8: 11, Reg8: 10>
+==> 00000021: <Mov>: <Reg8: 1, Reg8: 11>
+==> 00000024: <JStrictNotEqual>: <Addr8: 60, Reg8: 0, Reg8: 2>  # Address: 00000060
+==> 00000028: <GetByIdShort>: <Reg8: 12, Reg8: 11, UInt8: 2, string_id: 214>  # String: 'return' (Identifier)
+==> 0000002d: <Mov>: <Reg8: 2, Reg8: 11>
+==> 00000030: <JStrictEqualLong>: <Addr32: 245, Reg8: 0, Reg8: 12>  # Address: 00000125
+==> 00000037: <LoadFromEnvironmentL>: <Reg8: 13, Reg8: 4, UInt16: 434>
+==> 0000003c: <GetByIdShort>: <Reg8: 12, Reg8: 2, UInt8: 2, string_id: 214>  # String: 'return' (Identifier)
+==> 00000041: <Call2>: <Reg8: 12, Reg8: 13, Reg8: 3, Reg8: 12>
+==> 00000046: <JmpTrueLong>: <Addr32: 223, Reg8: 12>  # Address: 00000125
+==> 0000004c: <GetByIdShort>: <Reg8: 12, Reg8: 2, UInt8: 2, string_id: 214>  # String: 'return' (Identifier)
+==> 00000051: <GetByIdShort>: <Reg8: 2, Reg8: 12, UInt8: 1, string_id: 225>  # String: 'sibling' (Identifier)
+==> 00000056: <Mov>: <Reg8: 11, Reg8: 12>
+==> 00000059: <Mov>: <Reg8: 1, Reg8: 11>
+==> 0000005c: <JStrictEqual>: <Addr8: -52, Reg8: 0, Reg8: 2>  # Address: 00000028
+==> 00000060: <GetByIdShort>: <Reg8: 11, Reg8: 1, UInt8: 1, string_id: 225>  # String: 'sibling' (Identifier)
+==> 00000065: <GetByIdShort>: <Reg8: 2, Reg8: 1, UInt8: 2, string_id: 214>  # String: 'return' (Identifier)
+==> 0000006a: <PutById>: <Reg8: 11, Reg8: 2, UInt8: 1, string_id: 214>  # String: 'return' (Identifier)
+==> 00000070: <GetByIdShort>: <Reg8: 12, Reg8: 1, UInt8: 1, string_id: 225>  # String: 'sibling' (Identifier)
+==> 00000075: <GetByIdShort>: <Reg8: 2, Reg8: 12, UInt8: 3, string_id: 187>  # String: 'tag' (Identifier)
+==> 0000007a: <Mov>: <Reg8: 1, Reg8: 12>
+==> 0000007d: <JStrictEqualLong>: <Addr32: 143, Reg8: 6, Reg8: 2>  # Address: 0000010c
+==> 00000084: <GetByIdShort>: <Reg8: 2, Reg8: 12, UInt8: 3, string_id: 187>  # String: 'tag' (Identifier)
+==> 00000089: <Mov>: <Reg8: 1, Reg8: 12>
+==> 0000008c: <JStrictEqualLong>: <Addr32: 128, Reg8: 7, Reg8: 2>  # Address: 0000010c
+==> 00000093: <GetByIdShort>: <Reg8: 2, Reg8: 12, UInt8: 3, string_id: 187>  # String: 'tag' (Identifier)
+==> 00000098: <Mov>: <Reg8: 11, Reg8: 12>
+==> 0000009b: <Mov>: <Reg8: 1, Reg8: 11>
+==> 0000009e: <JStrictEqual>: <Addr8: 110, Reg8: 8, Reg8: 2>  # Address: 0000010c
+==> 000000a2: <GetByIdShort>: <Reg8: 2, Reg8: 11, UInt8: 4, string_id: 139>  # String: 'flags' (Identifier)
+==> 000000a7: <BitAnd>: <Reg8: 12, Reg8: 2, Reg8: 9>
+==> 000000ab: <Mov>: <Reg8: 2, Reg8: 11>
+==> 000000ae: <Mov>: <Reg8: 10, Reg8: 2>
+==> 000000b1: <JmpTrueLong>: <Addr32: -152, Reg8: 12>  # Address: 00000019
+==> 000000b7: <GetByIdShort>: <Reg8: 12, Reg8: 2, UInt8: 5, string_id: 87>  # String: 'child' (Identifier)
+==> 000000bc: <Mov>: <Reg8: 10, Reg8: 2>
+==> 000000bf: <JStrictEqualLong>: <Addr32: -166, Reg8: 0, Reg8: 12>  # Address: 00000019
+==> 000000c6: <GetByIdShort>: <Reg8: 12, Reg8: 2, UInt8: 3, string_id: 187>  # String: 'tag' (Identifier)
+==> 000000cb: <Mov>: <Reg8: 10, Reg8: 2>
+==> 000000ce: <JStrictEqualLong>: <Addr32: -181, Reg8: 5, Reg8: 12>  # Address: 00000019
+==> 000000d5: <GetByIdShort>: <Reg8: 12, Reg8: 2, UInt8: 5, string_id: 87>  # String: 'child' (Identifier)
+==> 000000da: <PutById>: <Reg8: 12, Reg8: 2, UInt8: 1, string_id: 214>  # String: 'return' (Identifier)
+==> 000000e0: <GetByIdShort>: <Reg8: 12, Reg8: 2, UInt8: 5, string_id: 87>  # String: 'child' (Identifier)
+==> 000000e5: <GetByIdShort>: <Reg8: 2, Reg8: 12, UInt8: 3, string_id: 187>  # String: 'tag' (Identifier)
+==> 000000ea: <Mov>: <Reg8: 1, Reg8: 12>
+==> 000000ed: <JStrictEqual>: <Addr8: 31, Reg8: 6, Reg8: 2>  # Address: 0000010c
+==> 000000f1: <GetByIdShort>: <Reg8: 2, Reg8: 12, UInt8: 3, string_id: 187>  # String: 'tag' (Identifier)
+==> 000000f6: <Mov>: <Reg8: 1, Reg8: 12>
+==> 000000f9: <JStrictEqual>: <Addr8: 19, Reg8: 7, Reg8: 2>  # Address: 0000010c
+==> 000000fd: <GetByIdShort>: <Reg8: 2, Reg8: 12, UInt8: 3, string_id: 187>  # String: 'tag' (Identifier)
+==> 00000102: <Mov>: <Reg8: 11, Reg8: 12>
+==> 00000105: <Mov>: <Reg8: 1, Reg8: 11>
+==> 00000108: <JStrictNotEqual>: <Addr8: -102, Reg8: 8, Reg8: 2>  # Address: 000000a2
+==> 0000010c: <GetByIdShort>: <Reg8: 2, Reg8: 1, UInt8: 4, string_id: 139>  # String: 'flags' (Identifier)
+==> 00000111: <BitAnd>: <Reg8: 2, Reg8: 2, Reg8: 9>
+==> 00000115: <Mov>: <Reg8: 10, Reg8: 1>
+==> 00000118: <JmpTrueLong>: <Addr32: -255, Reg8: 2>  # Address: 00000019
+==> 0000011e: <GetByIdShort>: <Reg8: 1, Reg8: 1, UInt8: 6, string_id: 234>  # String: 'stateNode' (Identifier)
+==> 00000123: <Ret>: <Reg8: 1>
+==> 00000125: <Ret>: <Reg8: 0>
+
+

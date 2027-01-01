@@ -10,8 +10,6 @@ async function _anon_0_() {
     // USED → r1 = "__BC:Functions/AsyncTests/callAsyncTests/start";
     // CODE → addr: 27 | <Call2>: <Reg8: 1, Reg8: 2, Reg8: 3, Reg8: 1>
     console.log("__BC:Functions/AsyncTests/callAsyncTests/start");
-    // CODE → addr: 32 | <GetEnvironment>: <Reg8: 4, UInt8: 2>
-    r4 = getEnvironment(2);
     // CODE → addr: 35 | <LoadFromEnvironment>: <Reg8: 1, Reg8: 4, UInt8: 3>
     // USED → r1 = simpleAsyncTest;
     // CODE → addr: 39 | <LoadConstUndefined>: <Reg8: 5>

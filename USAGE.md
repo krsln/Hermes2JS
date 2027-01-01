@@ -99,7 +99,7 @@ python scripts/decompile_sections.py -i ./apps/testy/output/sections/ -o ./apps/
 tree -I '__pycache__|__init__.py' hermes_decompiler
 
 # diff | working branch
-git diff main...feature/from-2026-12-01 > ~/Downloads/hermes2js.diff
+git diff master...feature/from-2027-01-01 > ~/Downloads/hermes2js.diff
 
 # ———— fixtures 96—————————————————————————————————————————————————————————
 python scripts/decompile_sections.py -i ./apps/demo/fixtures/96/focused -o ./apps/demo/fixtures/96/results
@@ -128,20 +128,20 @@ python scripts/decompile_sections.py -i ./apps/demo/fixtures/98/sections -o ./ap
 ## 96
 python scripts/decompile_sections.py -i ./apps/testy/96/output/sections/ -o ./apps/testy/96/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/96/output/sections/ -o ./apps/testy/96/output/results/ --log-level WARNING
-# WARNING  | count: 63
-# Elapsed: 2m 10s
+# WARNING  | count: 58
+# Elapsed: 2m 44s
 
 ## 98
 python scripts/decompile_sections.py -i ./apps/testy/98/output/sections/ -o ./apps/testy/98/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/98/output/sections/ -o ./apps/testy/98/output/results/ --log-level WARNING
-# WARNING  | count: 60
-# Elapsed: 3m 49s
+# WARNING  | count: 52
+# Elapsed: 5m 00s
 
 ## 99
 python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/
 python scripts/decompile_sections.py -i ./apps/testy/99/output/sections/ -o ./apps/testy/99/output/results/ --log-level WARNING
-# WARNING  | count: 68
-# Elapsed: 3m 47s
+# WARNING  | count: 56
+# Elapsed: 4m 53s
 
 ```
  

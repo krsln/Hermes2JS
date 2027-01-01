@@ -14,8 +14,6 @@ function reset() {
     console.log("__BC:Classes/PrivateStaticTests/Counter/static-reset");
     // CODE → addr: 25 | <LoadFromEnvironment>: <Reg8: 3, Reg8: 2, UInt8: 2>
     r3 = r2[2];
-    // CODE → addr: 29 | <LoadFromEnvironment>: <Reg8: 2, Reg8: 2, UInt8: 4>
-    r2 = r2[4];
     // CODE → addr: 33 | <LoadConstZero>: <Reg8: 0>
     // USED → r0 = 0;
     // CODE → addr: 35 | <PutOwnPrivateBySym>: <Reg8: 3, Reg8: 0, UInt8: 0, Reg8: 2>

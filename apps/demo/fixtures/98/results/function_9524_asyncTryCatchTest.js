@@ -8,8 +8,6 @@ async function asyncTryCatchTest() {
     r4 = arguments;
     // CODE → addr:  9 | <GetBuiltinClosure>: <Reg8: 3, UInt8: 57>  # Built-in function: [#57 spawnAsync]
     // USED → r3 = spawnAsync;
-    // CODE → addr: 12 | <GetParentEnvironment>: <Reg8: 1, UInt8: 0>
-    r1 = getParentEnvironment(0);
     // CODE → addr: 15 | <CreateClosure>: <Reg8: 2, Reg8: 1, function_id: 12486>  # Function: [#12486 ?anon_0_asyncTryCatchTest of 24 bytes]: 1 params @ offset 0x00244394
     // USED → r2 = _anon_0_asyncTryCatchTest;
     // CODE → addr: 20 | <LoadParam>: <Reg8: 1, UInt8: 0>
