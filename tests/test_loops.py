@@ -293,7 +293,7 @@ def test_the_advance_is_printed_before_the_condition():
     out = _render_5()
 
     assert "r2 = r6.parentElement;" in out
-    assert out.index("r2 = r6.parentElement;") < out.index("} while (r6.parentElement)")
+    assert out.index("r2 = r6.parentElement;") < out.index("} while (r2);")
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

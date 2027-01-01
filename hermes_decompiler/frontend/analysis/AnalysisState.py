@@ -88,6 +88,9 @@ class AnalysisState:
         # Bare reads in a loop of a register the loop rewrites below the read (`(name, address)`): a write of that
         # register further down the same loop is what the read sees on the next iteration, so it prints.
         self.loop_top_reads: list[tuple[str, int]] = []
+        # Reads in a loop of a value from in front of it, of a register the loop rewrites (`(name, address)`):
+        # what a branch test below must not fold the rewrite away from (F-468, `next_iteration_reads`).
+        self.carried_reads: list[tuple[str, int]] = []
         # Every definition of each register, in order. `RegisterState.version`
         # is the index into this list, so `history[name][v + 1:]` is exactly
         # what redefined version `v` (see `stale_kind`).
@@ -503,6 +506,23 @@ class AnalysisState:
             and (definition_address is None or not start <= definition_address <= end)
             and any(start <= write <= end for write in self.loop_carried_writes.get(f"r{reg}", ()))
             for start, end in self.loop_ranges
+        )
+
+    def note_carried_read(self, reg: int, state: RegisterState) -> None:
+        """Records the read being handled if it sits in a loop that rewrites `reg` and takes the value
+        from in front of it."""
+        if self.current_address is not None and self.is_rewritten_in_loop(reg, state.definition.address):
+            self.carried_reads.append((f"r{reg}", self.current_address))
+
+    def next_iteration_reads(self, state: RegisterState) -> bool:
+        """True if `state` is written in a loop that reads the register above the write (`c = n.child;
+        do { c.id ...; c = c.sibling } while (c)`): the statement is what the next iteration reads."""
+        name, written, current = state.definition.name, state.definition.address, self.current_address
+
+        return current is not None and any(
+            read_name == name and read < written
+            and any(start <= read and written <= end and start <= current <= end for start, end in self.loop_ranges)
+            for read_name, read in self.carried_reads
         )
 
     def is_unsafe_loop_register(self, reg: int, definition_address: int) -> bool:

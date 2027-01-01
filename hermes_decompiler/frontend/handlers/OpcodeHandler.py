@@ -330,6 +330,8 @@ class OpcodeHandler(ABC):
         if state is None:
             return Identifier(name=f"r{reg}_undefined")
 
+        analysis.note_carried_read(reg, state)
+
         value = state.value
         if value is None:
             logger.error("Register r%d has no value (handler=%s)", reg, state.handler)
@@ -696,6 +698,8 @@ class OpcodeHandler(ABC):
 
         if state is None:
             return Identifier(name=f"r{reg}_undefined")
+
+        analysis.note_carried_read(reg, state)
 
         # Const-load literals: always safe to inline, regardless of
         # mode - a genuine LoadConstX opcode produces one immutable

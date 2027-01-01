@@ -93,6 +93,11 @@ class JmpTrue(OpcodeHandler):
             state.mark_read()
             self._restore_skipped_member_read(ctx.analysis, state)
             value: Expression = Identifier(name=f"r{reg}")
+        elif state is not None and ctx.analysis.next_iteration_reads(state):
+            # Folded into the test, the write would be gone and the loop would never step (F-468).
+            state.mark_read()
+            state.materialize()
+            value = Identifier(name=f"r{reg}")
         else:
             value = self.get_register_expression(ctx.analysis, reg)
 

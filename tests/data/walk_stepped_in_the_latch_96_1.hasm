@@ -1,0 +1,26 @@
+
+=> [Function #1 "member" of 60 bytes]: 4 params, frame size=5, strict=0, exc handler=0, debug info=1  @ offset 0x00000290
+  [Debug offsets: source_locs=0x36, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 2, UInt8: 2>
+==> 00000003: <LoadParam>: <Reg8: 1, UInt8: 3>
+==> 00000006: <LoadParam>: <Reg8: 0, UInt8: 1>
+==> 00000009: <GetByIdShort>: <Reg8: 0, Reg8: 0, UInt8: 1, string_id: 6>  # String: 'child' (Identifier)
+==> 0000000e: <JmpFalse>: <Addr8: 32, Reg8: 0>  # Address: 0000002e
+==> 00000011: <GetByIdShort>: <Reg8: 4, Reg8: 0, UInt8: 2, string_id: 7>  # String: 'id' (Identifier)
+==> 00000016: <Mov>: <Reg8: 3, Reg8: 0>
+==> 00000019: <JStrictEqual>: <Addr8: 30, Reg8: 4, Reg8: 2>  # Address: 00000037
+==> 0000001d: <GetByIdShort>: <Reg8: 4, Reg8: 3, UInt8: 2, string_id: 7>  # String: 'id' (Identifier)
+==> 00000022: <JStrictEqual>: <Addr8: 16, Reg8: 4, Reg8: 1>  # Address: 00000032
+==> 00000026: <GetByIdShort>: <Reg8: 0, Reg8: 3, UInt8: 3, string_id: 2>  # String: 'sibling' (Identifier)
+==> 0000002b: <JmpTrue>: <Addr8: -26, Reg8: 0>  # Address: 00000011
+==> 0000002e: <LoadConstZero>: <Reg8: 0>
+==> 00000030: <Ret>: <Reg8: 0>
+==> 00000032: <LoadConstUInt8>: <Reg8: 0, UInt8: 2>
+==> 00000035: <Ret>: <Reg8: 0>
+==> 00000037: <LoadConstUInt8>: <Reg8: 0, UInt8: 1>
+==> 0000003a: <Ret>: <Reg8: 0>
+
+
