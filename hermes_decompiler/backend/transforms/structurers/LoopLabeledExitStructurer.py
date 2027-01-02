@@ -180,7 +180,7 @@ class LoopLabeledExitStructurer(RegionStructurer):
 
         if found is None:
             if self._skips_code_behind_the_loop(loop, exit_block):
-                self.cfg.kept_exits.add(block)
+                self.cfg.kept_exits[block] = exit_block
             return False
 
         target_loop, kind = found

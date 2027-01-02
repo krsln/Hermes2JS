@@ -180,7 +180,7 @@ class _DominanceIfBuilder(RegionStructurer):
     # -------------------------------------------------------------
 
     @staticmethod
-    def _find_candidate(region: SequenceRegion, exclude: frozenset, kept: set) -> BasicBlock | None:
+    def _find_candidate(region: SequenceRegion, exclude: frozenset, kept: dict) -> BasicBlock | None:
         """Return the first convertible conditional block, or None."""
 
         for item in region.children:
@@ -416,7 +416,43 @@ class _DominanceIfBuilder(RegionStructurer):
         if merge_block is None and goto_block is not None:
             merge_block = self._join_of_both_arms(block, then_entry, goto_block)
 
+        if merge_block is not goto_block and goto_block is not None and self._joins_but_for_kept_exits(then_entry, goto_block):
+            merge_block = goto_block
+
         return (merge_block,)
+
+    def _joins_but_for_kept_exits(self, then_entry: BasicBlock, goto_block: BasicBlock) -> bool:
+        """Does the fall-through arm run into the branch target on every way but a labelled exit that goes past it?
+
+        `skip: { if (a !== null) { for (...) { if (c) break skip; } } x = n + 10; }`: the exit keeps the
+        post-dominator behind the block, so the target read as an `else` arm and the code behind the loop ran on the
+        `a === null` way only (F-472)."""
+        kept = self.cfg.kept_exits
+
+        if not kept:
+            return False
+
+        dominators = self.cfg.dominator_tree
+        seen = {then_entry}
+        todo = [then_entry]
+        joins = skips = False
+
+        while todo:
+            current = todo.pop()
+
+            if not dominators.dominates(then_entry, current):
+                return False
+
+            for successor in current.successors:
+                if successor is goto_block:
+                    joins = True
+                elif kept.get(current) is successor:
+                    skips = True
+                elif successor not in seen:
+                    seen.add(successor)
+                    todo.append(successor)
+
+        return joins and skips
 
     def _resolve_else(self, region, block, then_root, then_entry, goto_block, merge_block, has_else) -> Any:
         """`(else_entry, merge_block, has_else)` once the branch target is placed, None when it cannot be."""

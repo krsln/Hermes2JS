@@ -8,8 +8,8 @@ Next free id: **F-473**.
 
 | Status | Entries | Where |
 |---|---|---|
-| Open | 45 | `FINDINGS.md` |
-| Resolved | 188 | `FINDINGS-archive.md` |
+| Open | 44 | `FINDINGS.md` |
+| Resolved | 189 | `FINDINGS-archive.md` |
 | Non-reproducible | 13 | `FINDINGS-archive.md` |
 
 ## Open
@@ -60,7 +60,6 @@ Next free id: **F-473**.
 | F-469 | wrong or misleading output | An exit that goes past the code behind the loop is not printed (partly fixed 2027-01-01) |
 | F-470 | wrong or misleading output | An inlined walk reads a register that the skipped loop never set |
 | F-471 | wrong or misleading output | A value written on one path is folded into its reader behind the join (partly fixed 2027-01-01) |
-| F-472 | wrong or misleading output | The statements behind a loop that runs out are missing in 99/2586 `getViewTransitionClassName` |
 
 ## Resolved
 
@@ -254,6 +253,7 @@ Next free id: **F-473**.
 | F-466 |  | A direct match in an inlined ancestor search was reported as no match (fixed 2027-01-01) |
 | F-467 |  | A `while` that reads the next element tested the previous one (fixed 2027-01-01) |
 | F-468 |  | The step of a loop was lost, so the loop never ended (fixed 2027-01-01) |
+| F-472 |  | The statements behind a loop that runs out were printed in one arm only (fixed 2027-01-02) |
 
 ## Non-reproducible
 
