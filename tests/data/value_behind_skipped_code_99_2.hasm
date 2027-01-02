@@ -1,0 +1,38 @@
+
+=> [Function #2 "k2" of 105 bytes]: 3 params, frame size=12, strict=0, exc handler=0, debug info=1  @ offset 0x00000209
+  [Debug offsets: source_locs=0x50, scope_desc_data=0x272]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 7, UInt8: 1>
+==> 00000003: <LoadConstNull>: <Reg8: 3>
+==> 00000005: <Mov>: <Reg8: 6, Reg8: 7>
+==> 00000008: <JEqual>: <Addr8: 87, Reg8: 3, Reg8: 6>  # Address: 0000005f
+==> 0000000c: <LoadParam>: <Reg8: 10, UInt8: 2>
+==> 0000000f: <LoadConstNull>: <Reg8: 5>
+==> 00000011: <JStrictEqual>: <Addr8: 66, Reg8: 5, Reg8: 10>  # Address: 00000053
+==> 00000015: <GetByIdShort>: <Reg8: 8, Reg8: 10, UInt8: 0, string_id: 3>  # String: 'length' (Identifier)
+==> 0000001a: <LoadConstZero>: <Reg8: 0>
+==> 0000001c: <Less>: <Reg8: 4, Reg8: 0, Reg8: 8>
+==> 00000020: <LoadConstUInt8>: <Reg8: 2, UInt8: 1>
+==> 00000023: <LoadConstString>: <Reg8: 9, string_id: 2>  # String: 'none' (String)
+==> 00000027: <LoadConstNull>: <Reg8: 5>
+==> 00000029: <JmpFalse>: <Addr8: 42, Reg8: 4>  # Address: 00000053
+==> 0000002c: <GetByVal>: <Reg8: 8, Reg8: 10, Reg8: 0>
+==> 00000030: <GetByVal>: <Reg8: 8, Reg8: 7, Reg8: 8>
+==> 00000034: <Mov>: <Reg8: 1, Reg8: 0>
+==> 00000037: <Mov>: <Reg8: 6, Reg8: 9>
+==> 0000003a: <JStrictEqual>: <Addr8: 37, Reg8: 6, Reg8: 8>  # Address: 0000005f
+==> 0000003e: <GetByVal>: <Reg8: 8, Reg8: 10, Reg8: 1>
+==> 00000042: <GetByVal>: <Reg8: 5, Reg8: 7, Reg8: 8>
+==> 00000046: <AddN>: <Reg8: 0, Reg8: 1, Reg8: 2>
+==> 0000004a: <GetByIdShort>: <Reg8: 8, Reg8: 10, UInt8: 0, string_id: 3>  # String: 'length' (Identifier)
+==> 0000004f: <JLess>: <Addr8: -35, Reg8: 0, Reg8: 8>  # Address: 0000002c
+==> 00000053: <JNotEqual>: <Addr8: 9, Reg8: 3, Reg8: 5>  # Address: 0000005c
+==> 00000057: <GetByIdShort>: <Reg8: 5, Reg8: 7, UInt8: 1, string_id: 4>  # String: 'default' (Identifier)
+==> 0000005c: <Mov>: <Reg8: 6, Reg8: 5>
+==> 0000005f: <NewArray>: <Reg8: 5, UInt16: 1>
+==> 00000063: <DefineOwnInDenseArray>: <Reg8: 5, Reg8: 6, UInt8: 0>
+==> 00000067: <Ret>: <Reg8: 5>
+
+

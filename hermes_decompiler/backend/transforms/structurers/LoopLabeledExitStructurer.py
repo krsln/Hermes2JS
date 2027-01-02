@@ -181,6 +181,7 @@ class LoopLabeledExitStructurer(RegionStructurer):
         if found is None:
             if self._skips_code_behind_the_loop(loop, exit_block):
                 self.cfg.kept_exits[block] = exit_block
+                self.cfg.skipped_by_exits.append((self._code_behind_the_loop(loop, exit_block), exit_block))
             return False
 
         target_loop, kind = found
@@ -336,6 +337,23 @@ class LoopLabeledExitStructurer(RegionStructurer):
                     todo.append(successor)
 
         return False
+
+    def _code_behind_the_loop(self, loop: LoopRegion, exit_block: BasicBlock) -> list:
+        """The blocks the loop's own completion runs before it reaches `exit_block`."""
+        merge = self._natural_loop_merge(loop)
+        todo = [b for b in self.cfg.blocks if b.address == merge and b not in loop.body.covered_blocks]
+        found: dict = {}
+
+        while todo:
+            current = todo.pop()
+
+            if current is exit_block or current in found:
+                continue
+
+            found[current] = None
+            todo.extend(s for s in current.successors if s.address > current.address)
+
+        return list(found)
 
     def _exit_body_blocks(self, block: BasicBlock, exit_block: BasicBlock, target_loop: LoopRegion) -> list:
         """The blocks that go before the `break`/`continue`: `exit_block` itself when it can be moved there."""

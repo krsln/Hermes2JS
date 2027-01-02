@@ -59,7 +59,7 @@ Next free id: **F-473**.
 | F-463 | wrong or misleading output | The returned `shape` is printed as the literal `"circle"` on every path (96/1305, 98/2181 and 99/2243 `pars... |
 | F-469 | wrong or misleading output | An exit that goes past the code behind the loop is not printed (partly fixed 2027-01-01) |
 | F-470 | wrong or misleading output | An inlined walk reads a register that the skipped loop never set |
-| F-471 | wrong or misleading output | A value written on one path is folded into its reader behind the join (partly fixed 2027-01-01) |
+| F-471 | wrong or misleading output | A value written on one path is folded into its reader behind the join (partly fixed 2027-01-01 and 2027-01-02) |
 
 ## Resolved
 

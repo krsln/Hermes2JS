@@ -1,0 +1,31 @@
+
+=> [Function #4 "h4" of 80 bytes]: 3 params, frame size=9, strict=0, exc handler=0, debug info=1  @ offset 0x000002e8
+  [Debug offsets: source_locs=0x101, scope_desc_data=0x0]
+
+Bytecode listing:
+
+==> 00000000: <LoadParam>: <Reg8: 6, UInt8: 1>
+==> 00000003: <GetByIdShort>: <Reg8: 0, Reg8: 6, UInt8: 1, string_id: 7>  # String: 'length' (Identifier)
+==> 00000008: <LoadConstZero>: <Reg8: 5>
+==> 0000000a: <Less>: <Reg8: 1, Reg8: 5, Reg8: 0>
+==> 0000000e: <LoadConstNull>: <Reg8: 2>
+==> 00000010: <LoadConstString>: <Reg8: 4, string_id: 2>  # String: 'none' (String)
+==> 00000014: <LoadConstNull>: <Reg8: 0>
+==> 00000016: <JmpFalse>: <Addr8: 33, Reg8: 1>  # Address: 00000037
+==> 00000019: <GetByVal>: <Reg8: 7, Reg8: 6, Reg8: 5>
+==> 0000001d: <Mov>: <Reg8: 3, Reg8: 5>
+==> 00000020: <Mov>: <Reg8: 1, Reg8: 4>
+==> 00000023: <JStrictEqual>: <Addr8: 35, Reg8: 1, Reg8: 7>  # Address: 00000046
+==> 00000027: <GetByVal>: <Reg8: 0, Reg8: 6, Reg8: 3>
+==> 0000002b: <Inc>: <Reg8: 5, Reg8: 3>
+==> 0000002e: <GetByIdShort>: <Reg8: 3, Reg8: 6, UInt8: 1, string_id: 7>  # String: 'length' (Identifier)
+==> 00000033: <JLess>: <Addr8: -26, Reg8: 5, Reg8: 3>  # Address: 00000019
+==> 00000037: <JNotEqual>: <Addr8: 12, Reg8: 2, Reg8: 0>  # Address: 00000043
+==> 0000003b: <LoadParam>: <Reg8: 2, UInt8: 2>
+==> 0000003e: <GetByIdShort>: <Reg8: 0, Reg8: 2, UInt8: 2, string_id: 9>  # String: 'd' (Identifier)
+==> 00000043: <Mov>: <Reg8: 1, Reg8: 0>
+==> 00000046: <NewArray>: <Reg8: 0, UInt16: 1>
+==> 0000004a: <PutOwnByIndex>: <Reg8: 0, Reg8: 1, UInt8: 0>
+==> 0000004e: <Ret>: <Reg8: 0>
+
+

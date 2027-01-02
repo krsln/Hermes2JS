@@ -28,7 +28,12 @@ from typing import Any, cast
 from collections import deque
 
 from hermes_decompiler.backend.transforms.cfg_passes._instruction_clone import clone_instruction
+from hermes_decompiler.backend.transforms.cfg_passes.SharedTailDuplicationCfgPass import (
+    SharedTailDuplicationCfgPass,
+    _holds,
+)
 from hermes_decompiler.backend.analysis.cfg import BasicBlock, CFG
+from hermes_decompiler.backend.transforms.shared import repoint_node
 from hermes_decompiler.backend.transforms.shared._absorb import substitute_register
 from hermes_decompiler.backend.transforms.shared._purity import TRIVIAL_NODE_TYPES
 from hermes_decompiler.backend.transforms.shared._structural_key import structural_key
@@ -308,6 +313,92 @@ class SharedReturnDuplicationCfgPass:
 
         return found
 
+    _OPERAND_REGISTER = re.compile(r"Reg8?:\s*(\d+)|Reg32:\s*(\d+)")
+
+    def _stale_reads(self, pred: BasicBlock, block: BasicBlock) -> list[tuple]:
+        """`(value, register)` where the tail holds a value its copy for `pred` must not: `pred` leaves a loop past
+        the code laid out before the tail (`break skip`), and IR generation put what that code leaves in a register
+        into the tail's expressions (`r5 = [param1.default]` where the exit had set `r6 = "none"`, F-471). An `if`
+        arm that skips code is repaired behind its join instead (96/43). The writes of `pred`'s way are made to
+        print; one that is inlined somewhere else already cannot."""
+        before = max((b for b in self.cfg.blocks if b.address < block.address), key=lambda b: b.address, default=None)
+
+        if before is None or before not in block.predecessors or not self._leaves_a_loop_past(pred, before):
+            return []
+
+        latest = SharedTailDuplicationCfgPass._writes_at_the_end_of(before)
+        own: set[int] = set()
+        stale: list[tuple] = []
+
+        for instruction in block.instructions:
+            returned = getattr(instruction.terminator, "value", None)
+            nodes = [n for n in (instruction.value, instruction.statement, returned) if n is not None]
+
+            for register in {int(a or b) for a, b in self._OPERAND_REGISTER.findall(instruction.entry.args)} - own:
+                write = latest.get(register)
+
+                if write is None or write.value is None or isinstance(write.value, Identifier):
+                    continue
+                if not any(_holds(node, write.value) for node in nodes):
+                    continue
+
+                reaching = SharedTailDuplicationCfgPass._reaching_writes(pred, register)
+
+                if reaching is None or all(
+                        w.value is not None and w.value.structurally_equal(write.value) for w in reaching
+                ):
+                    continue
+                if any(w.definition_used and not isinstance(w.value, TRIVIAL_NODE_TYPES) for w in reaching):
+                    continue
+
+                for way in reaching:
+                    way.definition_used = False
+                stale.append((write.value, register))
+
+            if instruction.dest_reg is not None:
+                own.add(instruction.dest_reg)
+
+        return stale
+
+    @staticmethod
+    def _leaves_a_loop_past(pred: BasicBlock, code: BasicBlock) -> bool:
+        """`pred` is in a loop and `code` is not: no way leads from `code` back to it."""
+        def reaches_pred(start: BasicBlock) -> bool:
+            seen: set = set()
+            pending = list(start.successors)
+
+            while pending:
+                block = pending.pop()
+
+                if block is pred:
+                    return True
+                if block not in seen:
+                    seen.add(block)
+                    pending.extend(block.successors)
+
+            return False
+
+        return code is not pred and reaches_pred(pred) and not reaches_pred(code)
+
+    @staticmethod
+    def _name_stale_reads(clone: BasicBlock, stale: list[tuple], memo: dict) -> None:
+        for original, register in stale:
+            value = memo.get(id(original), original)
+            name = Identifier(name=f"r{register}")
+
+            def named(node) -> Any:
+                if node is None or not _holds(node, value):
+                    return node
+                return repoint_node(node, value, name, structural=False)[0]
+
+            for instruction in clone.instructions:
+                instruction.value = named(instruction.value)
+                instruction.statement = named(instruction.statement)
+                returned = getattr(instruction.terminator, "value", None)
+                if returned is not None and _holds(returned, value):
+                    instruction.terminator = dataclasses.replace(
+                        cast(Any, instruction.terminator), value=named(returned))
+
     @staticmethod
     def _is_copyable(instruction) -> bool:
         """An ordinary instruction (no control transfer of its own)."""
@@ -345,9 +436,13 @@ class SharedReturnDuplicationCfgPass:
         new_id = max(b.id for b in blocks) + 1
         new_address = max(b.address for b in blocks) + 1
 
+        stale = self._stale_reads(pred, block)
+        memo: dict = {}
+
         clone = BasicBlock(new_id, new_address)
         for instruction in block.instructions:
-            clone.instructions.append(clone_instruction(instruction))
+            clone.instructions.append(clone_instruction(instruction, memo=memo))
+        self._name_stale_reads(clone, stale, memo)
         clone.terminator = clone.instructions[-1].terminator
 
         if self.cfg.exception_handlers:

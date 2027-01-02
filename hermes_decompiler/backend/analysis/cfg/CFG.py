@@ -40,6 +40,8 @@ class CFG:
         # Blocks whose conditional jump no `if` may take the place of: it has to stay a jump (F-469). Each maps to
         # the block that jump leaves to (F-472).
         self.kept_exits: dict[BasicBlock, BasicBlock] = {}
+        # (blocks a kept exit goes past, the block it goes to): code that does not run on every way there (F-471).
+        self.skipped_by_exits: list[tuple[list[BasicBlock], BasicBlock]] = []
         self.fallen_into_copies: int = 0
 
         # (copy, replacement) pairs the merge folds recorded; applied by `apply_reread_repoints`.

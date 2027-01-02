@@ -315,6 +315,42 @@ class UnfoldedMergeRepairPass(RegionPass):
         for if_region in reversed(collector.branches):
             self._repair(if_region)
 
+        for blocks, target in self.cfg.skipped_by_exits:
+            self._repair_skipped_code(blocks, target)
+
+    def _repair_skipped_code(self, blocks: list, target: BasicBlock) -> None:
+        """`skip: { for (...) { if (c) { r = 7; break skip; } } r = n + 10; }`: the code behind the loop is one way to
+        `target`, like an arm, but no `if` holds it. A reader there that took a value of that code gets the register
+        back and the write prints (F-471)."""
+        instructions = [i for blk in blocks for i in blk.instructions]
+        skipped = set(instructions)
+        written: set[int] = set()
+
+        for write in reversed(instructions):
+            if write.dest_reg is None or write.value is None or write.dest_reg in written:
+                continue
+
+            written.add(write.dest_reg)
+
+            if (
+                    not write.definition_used
+                    or write.join_read_address < target.address
+                    or isinstance(write.value, TRIVIAL_NODE_TYPES)
+                    or isinstance(write.value, ThisPlaceholder)
+            ):
+                continue
+
+            replacement = Identifier(name=f"r{write.dest_reg}")
+            self._made.add(id(replacement))
+            repoint_references(
+                self.cfg, self.graph.root, write.value, replacement,
+                min_block_id=min(b.id for b in blocks),
+                exclude=skipped,
+                register=write.dest_reg,
+            )
+            self._drop_indexes()
+            write.definition_used = False
+
     def _repair(self, if_region: IfRegion | SwitchRegion) -> None:
         bodies = _arms(if_region)
         other_blocks = {blk for body in bodies for blk in _blocks_of(body)}
